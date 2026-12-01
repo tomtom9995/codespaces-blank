@@ -1,0 +1,14 @@
+{
+  "name": "Restaurant-Simulator",
+  "short_name": "Restaurant",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6e7d4",
+  "theme_color": "#f6e7d4",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

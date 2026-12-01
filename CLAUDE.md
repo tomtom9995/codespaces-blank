@@ -1,0 +1,32 @@
+# Arbeitsregeln für Claude
+
+Projekt: mobiler Restaurant-Simulator als Web-App (TypeScript + Vite + Three.js). Spezifikation und Fortschritt: siehe `PLAN.md`.
+
+## Ablauf
+- **Ein Meilenstein pro Session.** Am Ende: PR öffnen und stoppen.
+- Vor jedem Commit: `npm run check` (Typecheck + Tests) und `npm run build` müssen grün sein.
+- `PLAN.md`-Checkboxen pflegen.
+- PR-Beschreibung endet mit dem Abschnitt **„So testest du am Handy“**: 3–5 konkrete Prüfschritte.
+
+## Architektur (verbindlich)
+- `src/sim/`: reine Spiellogik. Keine Imports aus `three`, `src/render`, `src/ui`, `src/input`, kein DOM/`window`/`localStorage`. Fester Tick (10/s), deterministisch über Seed-RNG (`src/sim/rng.ts`), Zustand JSON-serialisierbar (keine Klassen/Maps im State). Wird von `tests/architecture.test.ts` geprüft.
+- `src/render/`: Three.js, liest nur den Sim-Zustand.
+- `src/ui/`: HTML/CSS-Overlay, spricht über Commands/Events mit der Sim.
+- `src/input/`: Gesten (DOM-freie Logik in `gestures.ts`, DOM-Bindung in `touch.ts`).
+- Keine weiteren Frameworks (kein React, keine Game-Engine), keine externen Assets.
+
+## Tests
+- Vitest, Tests liegen in `tests/`.
+- Balancing-Test (ab M4): 7 Spieltage headless mit festem Seed – Standard-Setup macht Gewinn, ohne Kellner gehen Gäste verloren.
+
+## Screenshots
+- `npm run build && npm run shot` → `screenshots/demo.png` (iPhone-Viewport 390×844, Touch, `?scenario=demo`).
+- Optionen: `npm run shot -- --query "scenario=demo&debug=1" --name debug --scale 1`
+- Nutzt `playwright-core` mit dem vorinstallierten Chrome (`$CHROME_PATH`), WebGL über `--use-angle=swiftshader --enable-unsafe-swiftshader`. Bricht bei Seitenfehlern ab.
+- Screenshots selbst ansehen und Fehler beheben. `screenshots/` ist nicht eingecheckt.
+
+## Konventionen
+- Code und Kommentare Englisch, UI-Texte Deutsch.
+- Beträge über `formatMoney` (`Intl.NumberFormat('de-DE')`).
+- Mobile: Touch-Ziele ≥ 44 px, Safe-Area-Insets beachten, kein Service Worker.
+- URL-Parameter: `?debug=1`, `?scenario=demo`, `?seed=<n>`.
