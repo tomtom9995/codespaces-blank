@@ -170,6 +170,14 @@ Vorbild sind die Systeme klassischer Restaurant-Aufbausims wie *Restaurant Empir
 - [x] Check → „Stadt“: Ruf, Image, laufende Effekte, Chronik; „Buch“: Reservierungen
 - [x] Spielstand v7 → v8
 
+### M15 Grafik
+- [x] Perspektivische Kamera statt Iso-Ortho, mit zwei Fingern drehbar; Wände zur Kamera klappen automatisch weg (Puppenhaus-Ansicht)
+- [x] Prozedurale Texturen: Dielen/Fliesen je Look, Holzdeck, Rasen, Kies, Pflaster, Asphalt
+- [x] Tag-Nacht-Licht nach Spielzeit (Sonnenlauf, Himmelsverlauf, Nebel), leuchtende Fenster/Lampen/Kamin/Lichterketten mit Bloom
+- [x] Neutral-Tonemapping + Umgebungslicht, feinere Schatten; Grafik-Option „Schön/Schnell“
+- [x] Umgebung: Straße, Bäume, Laternen, Nachbarhäuser, Markise über der Tür, Pflanzkübel an der Terrasse
+- [x] Figuren mit Beinen/Armen und Laufbewegung
+
 ### Ideen für später
 - [ ] Mehrere Restaurants / Filialen, Standortwechsel
 - [ ] Größere bzw. erweiterbare Räume

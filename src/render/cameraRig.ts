@@ -1,38 +1,31 @@
 import * as THREE from 'three';
 
 /**
- * Isometric orthographic camera that orbits a target on the ground plane (y = 0).
- * Pan and zoom are expressed in screen pixels and are anchored to the ground
- * point under the finger, so the world sticks to the finger.
+ * Perspective camera orbiting a target on the ground (y = 0).
+ * - pan: the ground point under the finger stays under the finger
+ * - zoom: changes the distance, anchored at the pinch centre
+ * - rotate: two-finger twist turns the view around the target (yaw)
  */
 export class CameraRig {
-  readonly camera: THREE.OrthographicCamera;
+  readonly camera: THREE.PerspectiveCamera;
   readonly target = new THREE.Vector3();
-  /** World units visible across the screen width at zoom 1. */
-  private readonly baseWidth: number;
-  private readonly offset: THREE.Vector3;
+  yaw = Math.PI / 4;
+  pitch = THREE.MathUtils.degToRad(52);
+  distance = 34;
+  minDistance = 8;
+  maxDistance = 60;
+  private fitted = false;
   private readonly bounds: THREE.Box2;
   private width = 1;
   private height = 1;
-  minZoom = 0.6;
-  maxZoom = 3.5;
 
   private readonly ray = new THREE.Raycaster();
   private readonly plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private readonly ndc = new THREE.Vector2();
 
-  constructor(center: THREE.Vector3, baseWidth: number, bounds: THREE.Box2) {
-    this.baseWidth = baseWidth;
+  constructor(center: THREE.Vector3, bounds: THREE.Box2) {
     this.bounds = bounds;
-    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 500);
-    // Classic isometric: 45° yaw, ~35.26° pitch.
-    const dist = 60;
-    const pitch = Math.atan(1 / Math.SQRT2);
-    this.offset = new THREE.Vector3(
-      dist * Math.cos(pitch) * Math.sin(Math.PI / 4),
-      dist * Math.sin(pitch),
-      dist * Math.cos(pitch) * Math.cos(Math.PI / 4),
-    );
+    this.camera = new THREE.PerspectiveCamera(38, 1, 0.5, 300);
     this.target.copy(center);
     this.update();
   }
@@ -40,19 +33,29 @@ export class CameraRig {
   resize(width: number, height: number): void {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
-    const halfW = this.baseWidth / 2;
-    const halfH = halfW * (this.height / this.width);
-    this.camera.left = -halfW;
-    this.camera.right = halfW;
-    this.camera.top = halfH;
-    this.camera.bottom = -halfH;
+    this.camera.aspect = this.width / this.height;
+    this.camera.fov = this.camera.aspect < 0.8 ? 46 : 36;
     this.camera.updateProjectionMatrix();
+    if (!this.fitted) {
+      // First layout: frame the main room (≈ 18 units across in this view).
+      const vfov = THREE.MathUtils.degToRad(this.camera.fov);
+      const hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.camera.aspect);
+      this.distance = Math.min(this.maxDistance, 9.5 / Math.tan(hfov / 2));
+      this.fitted = true;
+      this.update();
+    }
   }
 
   update(): void {
     this.target.x = THREE.MathUtils.clamp(this.target.x, this.bounds.min.x, this.bounds.max.x);
     this.target.z = THREE.MathUtils.clamp(this.target.z, this.bounds.min.y, this.bounds.max.y);
-    this.camera.position.copy(this.target).add(this.offset);
+    this.distance = THREE.MathUtils.clamp(this.distance, this.minDistance, this.maxDistance);
+    const h = Math.cos(this.pitch) * this.distance;
+    this.camera.position.set(
+      this.target.x + Math.sin(this.yaw) * h,
+      Math.sin(this.pitch) * this.distance,
+      this.target.z + Math.cos(this.yaw) * h,
+    );
     this.camera.lookAt(this.target);
     this.camera.updateMatrixWorld();
   }
@@ -74,10 +77,7 @@ export class CameraRig {
 
   zoomAt(x: number, y: number, factor: number): void {
     const before = this.pickGround(x, y);
-    const z = THREE.MathUtils.clamp(this.camera.zoom * factor, this.minZoom, this.maxZoom);
-    if (z === this.camera.zoom) return;
-    this.camera.zoom = z;
-    this.camera.updateProjectionMatrix();
+    this.distance /= factor;
     this.update();
     const after = this.pickGround(x, y);
     if (before && after) {
@@ -86,13 +86,24 @@ export class CameraRig {
     }
   }
 
+  rotate(delta: number): void {
+    this.yaw -= delta;
+    this.update();
+  }
+
   /** Centres the view on a ground point. */
   focus(x: number, z: number): void {
     this.target.set(x, 0, z);
     this.update();
   }
 
+  /** Kept for the debug overlay: 1 = default distance. */
   get zoom(): number {
-    return this.camera.zoom;
+    return 34 / this.distance;
+  }
+
+  /** Unit vector from the target toward the camera on the ground plane. */
+  viewDir(out = new THREE.Vector2()): THREE.Vector2 {
+    return out.set(Math.sin(this.yaw), Math.cos(this.yaw));
   }
 }

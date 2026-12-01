@@ -2,7 +2,8 @@ import './style.css';
 import { GameController } from './app/game';
 import { parseParams } from './app/params';
 import { toPersonViews } from './app/people';
-import { clearSave, loadGame, saveGame } from './app/save';
+import { clearSave, getPref, loadGame, saveGame, setPref } from './app/save';
+import { updateGlow } from './render/meshes';
 import { bindTouchInput } from './input/touch';
 import { applyTheme, themeBackground } from './render/palette';
 import { createView } from './render/renderer';
@@ -27,7 +28,7 @@ import { mountMenuPanel } from './ui/menuPanel';
 import { runOnboarding } from './ui/onboarding';
 import { mountOperationsPanel } from './ui/operationsPanel';
 import { mountOptionsPanel } from './ui/optionsPanel';
-import { SEASON_INFO, WEATHER_INFO, daysLeftInSeason, season, weekdayName } from './sim/calendar';
+import { SEASON_INFO, WEATHER_INFO, daysLeftInSeason, hourOfDay, season, weekdayName } from './sim/calendar';
 import { mountReport } from './ui/report';
 import { mountSelectionPanel } from './ui/selectionPanel';
 import { mountStaffPanel } from './ui/staffPanel';
@@ -60,7 +61,8 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
   };
 
   const clock = createClock(1);
-  const view = createView(canvas, sim.grid.width, sim.grid.depth, cellOf(sim.grid, sim.entrance));
+  const quality = getPref('quality') === 'fast' ? 'fast' : 'high';
+  const view = createView(canvas, sim.grid.width, sim.grid.depth, cellOf(sim.grid, sim.entrance), quality);
   view.objects.sync(sim.objects);
   view.lot.update(sim);
 
@@ -157,6 +159,11 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
   });
   const tips = mountTips(uiRoot);
   const optionsPanel = mountOptionsPanel(uiRoot, {
+    quality: () => (getPref('quality') === 'fast' ? 'fast' : 'high'),
+    onQuality: (q) => {
+      setPref('quality', q);
+      view.setQuality(q);
+    },
     onNewGame: newGame,
     onToggleSound: () => sound.toggle(),
     onResetTips: () => tips.reset(),
@@ -205,6 +212,7 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
     onHoldMove: (p) => game.holdMove(p.x, p.y),
     onHoldEnd: (p) => game.holdEnd(p.x, p.y),
     onHoldCancel: () => game.holdCancel(),
+    onRotate: (_c, a) => view.rig.rotate(a),
   });
 
   new ResizeObserver(() => view.resize()).observe(canvas);
@@ -318,7 +326,10 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
     view.plates.update(sim);
     if (frameNo % 15 === 0) tips.update(sim, game.mode === 'build' || sim.phase !== 'running');
     view.floating.update(dt);
-    view.render();
+    // Day/night: after closing (report, game over) it is night.
+    view.daylight.setHour(sim.phase === 'running' ? hourOfDay(sim) : 23.5);
+    updateGlow(view.daylight.lamps);
+    view.render(dt);
 
     if (debug) {
       fpsFrames++;

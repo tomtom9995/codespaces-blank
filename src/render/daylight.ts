@@ -1,0 +1,116 @@
+import * as THREE from 'three';
+
+interface Key {
+  h: number;
+  sky: [number, number];
+  sun: number;
+  sunI: number;
+  hemi: number;
+  hemiI: number;
+  elev: number;
+  bloom: number;
+  lamps: number;
+}
+
+/** Key frames over the day: dawn, noon, golden hour, dusk, night. */
+const KEYS: Key[] = [
+  { h: 6, sky: [0x8fa7d8, 0xf4c7a8], sun: 0xffc59a, sunI: 0.7, hemi: 0xc9d4f0, hemiI: 0.7, elev: 0.25, bloom: 0.3, lamps: 0.6 },
+  { h: 9, sky: [0xa9d2f2, 0xf5ead8], sun: 0xfff1de, sunI: 1.8, hemi: 0xfff6ea, hemiI: 1.0, elev: 0.75, bloom: 0.2, lamps: 0.1 },
+  { h: 14, sky: [0x9ccdf2, 0xf6ecdc], sun: 0xffffff, sunI: 2.0, hemi: 0xfff8ee, hemiI: 1.05, elev: 1.15, bloom: 0.15, lamps: 0 },
+  { h: 18, sky: [0x9cb8e6, 0xf8d2a6], sun: 0xffc27a, sunI: 1.6, hemi: 0xffe7cf, hemiI: 0.9, elev: 0.5, bloom: 0.3, lamps: 0.4 },
+  { h: 20.5, sky: [0x3c3f78, 0xe39a7a], sun: 0xff9a6a, sunI: 0.7, hemi: 0x9a8fc0, hemiI: 0.4, elev: 0.15, bloom: 0.55, lamps: 0.9 },
+  { h: 22.5, sky: [0x151a38, 0x3b3466], sun: 0x8aa0ff, sunI: 0.25, hemi: 0x5a6aa8, hemiI: 0.4, elev: 0.35, bloom: 0.75, lamps: 1 },
+  { h: 27, sky: [0x0f1330, 0x2a2850], sun: 0x8aa0ff, sunI: 0.2, hemi: 0x4a5a98, hemiI: 0.35, elev: 0.4, bloom: 0.75, lamps: 1 },
+];
+
+function lerpKey(h: number): Key {
+  if (h <= KEYS[0]!.h) return KEYS[0]!;
+  for (let i = 0; i < KEYS.length - 1; i++) {
+    const a = KEYS[i]!;
+    const b = KEYS[i + 1]!;
+    if (h <= b.h) {
+      const t = (h - a.h) / (b.h - a.h);
+      const ca = new THREE.Color();
+      const mix = (x: number, y: number) => ca.set(x).lerp(new THREE.Color(y), t).getHex();
+      const n = (x: number, y: number) => x + (y - x) * t;
+      return {
+        h,
+        sky: [mix(a.sky[0], b.sky[0]), mix(a.sky[1], b.sky[1])],
+        sun: mix(a.sun, b.sun),
+        sunI: n(a.sunI, b.sunI),
+        hemi: mix(a.hemi, b.hemi),
+        hemiI: n(a.hemiI, b.hemiI),
+        elev: n(a.elev, b.elev),
+        bloom: n(a.bloom, b.bloom),
+        lamps: n(a.lamps, b.lamps),
+      };
+    }
+  }
+  return KEYS[KEYS.length - 1]!;
+}
+
+/** Sun, sky, ambient light and lamp glow following the in-game hour. */
+export class DayLight {
+  readonly sun: THREE.DirectionalLight;
+  readonly hemi: THREE.HemisphereLight;
+  /** 0..1 – how strongly lamps and windows glow. */
+  lamps = 0;
+  bloom = 0.2;
+  private lastHour = -1;
+  private readonly skyCanvas = document.createElement('canvas');
+  private readonly skyTex: THREE.CanvasTexture;
+
+  constructor(
+    private readonly scene: THREE.Scene,
+    private readonly center: THREE.Vector3,
+    size: number,
+  ) {
+    this.hemi = new THREE.HemisphereLight(0xfff6ea, 0xd8b89a, 1.5);
+    this.sun = new THREE.DirectionalLight(0xffffff, 2.5);
+    this.sun.castShadow = true;
+    this.sun.shadow.radius = 5;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.03;
+    const r = size * 0.95;
+    Object.assign(this.sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 80 });
+    this.sun.target.position.copy(center);
+    scene.add(this.hemi, this.sun, this.sun.target);
+    this.skyCanvas.width = 4;
+    this.skyCanvas.height = 128;
+    this.skyTex = new THREE.CanvasTexture(this.skyCanvas);
+    this.skyTex.colorSpace = THREE.SRGBColorSpace;
+    scene.background = this.skyTex;
+    scene.fog = new THREE.Fog(0xf6ecdc, 45, 110);
+    this.setHour(13);
+  }
+
+  setHour(hour: number): void {
+    if (Math.abs(hour - this.lastHour) < 0.1) return;
+    this.lastHour = hour;
+    const k = lerpKey(hour);
+    // The sun travels from east to west over the day.
+    const az = ((hour - 6) / 16) * Math.PI;
+    const d = 26;
+    this.sun.position.set(
+      this.center.x + Math.cos(az) * d * Math.cos(k.elev),
+      Math.sin(k.elev) * d + 4,
+      this.center.z + Math.sin(az) * d * 0.6 + 6,
+    );
+    this.sun.color.set(k.sun);
+    this.sun.intensity = k.sunI;
+    this.hemi.color.set(k.hemi);
+    this.hemi.intensity = k.hemiI;
+    this.lamps = k.lamps;
+    this.bloom = k.bloom;
+    const c = this.skyCanvas.getContext('2d');
+    if (c) {
+      const g = c.createLinearGradient(0, 0, 0, 128);
+      g.addColorStop(0, `#${k.sky[0].toString(16).padStart(6, '0')}`);
+      g.addColorStop(1, `#${k.sky[1].toString(16).padStart(6, '0')}`);
+      c.fillStyle = g;
+      c.fillRect(0, 0, 4, 128);
+      this.skyTex.needsUpdate = true;
+    }
+    (this.scene.fog as THREE.Fog).color.set(k.sky[1]);
+  }
+}

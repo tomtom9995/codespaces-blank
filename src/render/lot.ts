@@ -1,191 +1,329 @@
 import * as THREE from 'three';
 import { LAYOUTS } from '../sim/content';
 import { DOOR_X, MAIN_D, MAIN_W, type SimState } from '../sim/state';
-import { GARDEN_DOOR_Z, outdoorOpen, zoneAt, zoneOwned } from '../sim/zones';
-import { mat } from './meshes';
+import { GARDEN_COLS, GARDEN_DOOR_Z, TERRACE_ROWS, outdoorOpen } from '../sim/zones';
+import type { CameraRig } from './cameraRig';
+import { glowMat, mat } from './meshes';
 import { PALETTE } from './palette';
+import { asphalt, floorTexture, grass, gravel, pavers, planks } from './textures';
 
-const OUT = {
-  sidewalk: 0xd6d0c6,
-  sidewalkB: 0xccc5ba,
-  deck: 0xc89b6d,
-  deckB: 0xbd8f61,
-  grass: 0x9cc77f,
-  grassB: 0x93be76,
-  gravel: 0xc9bca6,
-  asphalt: 0x8d8f94,
-  fence: 0x8a6a4c,
-  hedge: 0x6fa463,
-  lockTint: 0xb9b3a8,
-};
+type Side = 'back' | 'left' | 'front' | 'right';
+const NORMALS: Record<Side, [number, number]> = { back: [0, -1], left: [-1, 0], front: [0, 1], right: [1, 0] };
+const WALL_H = 1.9;
+const CUT = 0.22;
 
 /**
- * Ground, walls and outdoor areas of the lot. Rebuilt whenever ownership,
- * weather or the floor plan changes.
+ * Ground, room walls, outdoor areas and the street. Walls facing the camera
+ * fold down (cut-away dollhouse view) as the view rotates.
  */
 export class LotLayer {
   readonly group = new THREE.Group();
   private key = '';
+  private walls: { side: Side; group: THREE.Group; level: number }[] = [];
 
   update(sim: SimState): void {
     const e = sim.expansions;
-    const key = `${sim.layout}|${e.terrace.level}|${e.garden.level}|${outdoorOpen(sim, 'terrace')}|${outdoorOpen(sim, 'garden')}`;
+    const key = `${sim.layout}|${sim.setup.theme}|${e.terrace.level}|${e.garden.level}|${outdoorOpen(sim, 'terrace')}|${outdoorOpen(sim, 'garden')}`;
     if (key === this.key) return;
     this.key = key;
     this.group.clear();
+    this.walls = [];
     this.build(sim);
+  }
+
+  /** Animates walls up/down depending on where the camera looks from. */
+  updateWalls(rig: CameraRig, dt: number): void {
+    const v = rig.viewDir();
+    const k = 1 - Math.exp(-dt * 8);
+    for (const w of this.walls) {
+      const [nx, nz] = NORMALS[w.side];
+      const target = v.x * nx + v.y * nz > 0.2 ? CUT : 1;
+      w.level += (target - w.level) * k;
+      w.group.scale.y = w.level;
+    }
+  }
+
+  private plane(w: number, d: number, x: number, z: number, tex: THREE.Texture, rx: number, rz: number, y = 0): THREE.Mesh {
+    const t = tex.clone();
+    t.needsUpdate = true;
+    t.repeat.set(rx, rz);
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }),
+    );
+    m.position.set(x + w / 2, y, z + d / 2);
+    m.receiveShadow = true;
+    this.group.add(m);
+    return m;
   }
 
   private build(sim: SimState): void {
     const { width, depth } = sim.grid;
     const g = this.group;
+    const e = sim.expansions;
 
-    // Surrounding ground and base slab.
-    const ground = new THREE.Mesh(new THREE.BoxGeometry(width + 14, 0.2, depth + 16), mat(0xe2d8c8));
-    ground.position.set(width / 2, -0.32, depth / 2 + 3);
-    ground.receiveShadow = true;
-    g.add(ground);
-    const street = new THREE.Mesh(new THREE.BoxGeometry(width + 14, 0.05, 4.5), mat(OUT.asphalt));
-    street.position.set(width / 2, -0.2, depth + 6.8);
-    street.receiveShadow = true;
-    g.add(street);
-    for (let x = -6; x < width + 7; x += 2.4) {
-      const dash = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.051, 0.12), mat(0xf3efe6));
-      dash.position.set(x, -0.17, depth + 6.8);
+    // --- Ground: pavement around, sidewalk in front, street beyond the queue.
+    this.plane(80, 80, -30, -30, pavers(), 40, 40, -0.12);
+    const streetZ = depth + 7.5;
+    this.plane(80, 5, -30, streetZ, asphalt(), 20, 1.25, -0.1);
+    for (let x = -28; x < 50; x += 3) {
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.02, 0.15), mat(0xf3efe6));
+      dash.position.set(x, -0.09, streetZ + 2.5);
       g.add(dash);
     }
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(80, 0.14, 0.25), mat(0xbdb5a8));
+    curb.position.set(10, -0.06, streetZ);
+    g.add(curb);
 
-    // Tiles: one InstancedMesh, colour per cell.
-    const tileGeo = new THREE.BoxGeometry(0.97, 0.08, 0.97);
-    tileGeo.translate(0, -0.04, 0);
-    const tiles = new THREE.InstancedMesh(tileGeo, new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), width * depth);
-    tiles.receiveShadow = true;
-    const m = new THREE.Matrix4();
-    const c = new THREE.Color();
-    let i = 0;
-    for (let z = 0; z < depth; z++) {
-      for (let x = 0; x < width; x++) {
-        const zone = zoneAt(x, z);
-        const even = (x + z) % 2 === 0;
-        let color: number;
-        let y = 0;
-        if (zone === 'main') color = even ? PALETTE.floorA : PALETTE.floorB;
-        else if (zone === 'aisle') color = even ? OUT.sidewalk : OUT.sidewalkB;
-        else if (zone === 'terrace') color = zoneOwned(sim, x, z) ? (x % 2 === 0 ? OUT.deck : OUT.deckB) : even ? OUT.sidewalk : OUT.sidewalkB;
-        else if (zone === 'garden') color = zoneOwned(sim, x, z) ? (even ? OUT.grass : OUT.grassB) : OUT.gravel;
-        else {
-          color = OUT.sidewalk;
-          y = -0.01;
-        }
-        m.makeTranslation(x + 0.5, y, z + 0.5);
-        tiles.setMatrixAt(i, m);
-        tiles.setColorAt(i, c.set(color));
-        i++;
-      }
-    }
-    tiles.instanceMatrix.needsUpdate = true;
-    if (tiles.instanceColor) tiles.instanceColor.needsUpdate = true;
-    g.add(tiles);
-
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(width + 0.4, 0.5, depth + 0.4), mat(PALETTE.base));
-    slab.position.set(width / 2, -0.33, depth / 2);
+    // --- Lot slab.
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(width + 0.3, 0.3, depth + 0.3), mat(PALETTE.base));
+    slab.position.set(width / 2, -0.16, depth / 2);
     slab.receiveShadow = true;
     g.add(slab);
 
-    // Walls of the main room: tall at the back, low (cut-away) where the camera looks in.
-    const wall = (x: number, z: number, w: number, d: number, h: number, color = PALETTE.wall) => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
-      mesh.position.set(x + w / 2, h / 2 - 0.08, z + d / 2);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      g.add(mesh);
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, 0.1, d + 0.02), mat(PALETTE.wallTrim));
-      trim.position.set(x + w / 2, h - 0.08, z + d / 2);
-      g.add(trim);
-    };
-    const t = 0.2;
-    const H = 1.7;
-    const low = 0.55;
-    wall(-t, -t, MAIN_W + t, t, H); // back
-    wall(-t, 0, t, MAIN_D, H); // left
-    // Windows in the back wall.
-    for (const wx of [2.5, 6, 9.5]) {
-      const win = new THREE.Mesh(
-        new THREE.BoxGeometry(1.4, 0.7, 0.05),
-        new THREE.MeshStandardMaterial({ color: 0xbfe0f0, emissive: 0x9fd0ea, emissiveIntensity: 0.35, roughness: 0.2 }),
-      );
-      win.position.set(wx, 0.95, 0.01);
-      g.add(win);
-    }
-    // Front (to the terrace) with the door gap.
-    wall(0, MAIN_D - t / 2, DOOR_X, t, low);
-    wall(DOOR_X + 1, MAIN_D - t / 2, MAIN_W - DOOR_X - 1, t, low);
-    // Right side (to the garden) with the side door.
-    wall(MAIN_W - t / 2, 0, t, GARDEN_DOOR_Z, low);
-    wall(MAIN_W - t / 2, GARDEN_DOOR_Z + 1, t, MAIN_D - GARDEN_DOOR_Z - 1, low);
-    // Door frames.
-    const post = (x: number, z: number) => {
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.45, 0.12), mat(PALETTE.wallTrim));
-      p.position.set(x, 0.64, z);
-      p.castShadow = true;
-      g.add(p);
-    };
-    post(DOOR_X, MAIN_D);
-    post(DOOR_X + 1, MAIN_D);
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.12, 0.14), mat(PALETTE.wallTrim));
-    beam.position.set(DOOR_X + 0.5, 1.38, MAIN_D);
-    g.add(beam);
-    const mat2 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.03, 0.6), mat(PALETTE.door));
-    mat2.position.set(DOOR_X + 0.5, 0.015, MAIN_D - 0.45);
-    g.add(mat2);
+    // --- Main room floor (1 texture tile per cell).
+    this.plane(MAIN_W, MAIN_D, 0, 0, floorTexture(sim.setup.theme, PALETTE.floorA, PALETTE.floorB), MAIN_W / 2, MAIN_D / 2, 0.001);
 
-    // Floor plan: pillars, wall blocks, chimney.
+    // --- Terrace rows and aisle.
+    const tRows = e.terrace.level > 0 ? (TERRACE_ROWS[e.terrace.level - 1] ?? 0) : 0;
+    const restRows = depth - MAIN_D - tRows;
+    if (tRows > 0) {
+      const deck = planks(0xc89b6d, 0xb98a5c);
+      this.plane(DOOR_X, tRows, 0, MAIN_D, deck, DOOR_X / 2, tRows / 2, 0.02);
+      this.plane(MAIN_W - DOOR_X - 1, tRows, DOOR_X + 1, MAIN_D, deck, (MAIN_W - DOOR_X - 1) / 2, tRows / 2, 0.02);
+    }
+    if (restRows > 0) this.plane(MAIN_W, restRows, 0, MAIN_D + tRows, pavers(), MAIN_W / 2, restRows / 2, 0.005);
+    this.plane(1, tRows, DOOR_X, MAIN_D, pavers(), 0.5, tRows / 2, 0.006);
+
+    // --- Garden.
+    const gCols = e.garden.level > 0 ? (GARDEN_COLS[e.garden.level - 1] ?? 0) : 0;
+    if (gCols > 0) this.plane(gCols, MAIN_D, MAIN_W, 0, grass(), gCols / 2, MAIN_D / 2, 0.01);
+    if (width - MAIN_W - gCols > 0) this.plane(width - MAIN_W - gCols, MAIN_D, MAIN_W + gCols, 0, gravel(), (width - MAIN_W - gCols) / 2, MAIN_D / 2, 0.005);
+    this.plane(width - MAIN_W, depth - MAIN_D, MAIN_W, MAIN_D, pavers(), (width - MAIN_W) / 2, (depth - MAIN_D) / 2, 0.005);
+
+    this.buildWalls(sim);
+    this.buildStructure(sim);
+    this.buildOutdoor(sim, gCols, tRows);
+    this.buildSurroundings(sim);
+    this.addSign(sim, 'garden', MAIN_W + gCols);
+    this.addSign(sim, 'terrace', 0);
+  }
+
+  private buildWalls(_sim: SimState): void {
+    const wallMat = mat(PALETTE.wall);
+    const trimMat = mat(PALETTE.wallTrim);
+    const windowMat = glowMat(0xffe3a8, 0.9);
+    const t = 0.2;
+    const make = (side: Side, segments: [number, number][], windows: number[]) => {
+      const grp = new THREE.Group();
+      for (const [a, b] of segments) {
+        const len = b - a;
+        const horizontal = side === 'back' || side === 'front';
+        const geo = new THREE.BoxGeometry(horizontal ? len : t, WALL_H, horizontal ? t : len);
+        geo.translate(0, WALL_H / 2, 0);
+        const m = new THREE.Mesh(geo, wallMat);
+        const fixed = side === 'back' ? -t / 2 : side === 'left' ? -t / 2 : side === 'front' ? MAIN_D : MAIN_W;
+        if (horizontal) m.position.set(a + len / 2, -0.02, fixed);
+        else m.position.set(fixed, -0.02, a + len / 2);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        grp.add(m);
+        const trimGeo = new THREE.BoxGeometry(horizontal ? len + 0.02 : t + 0.04, 0.1, horizontal ? t + 0.04 : len + 0.02);
+        trimGeo.translate(0, WALL_H - 0.05, 0);
+        const trim = new THREE.Mesh(trimGeo, trimMat);
+        trim.position.copy(m.position);
+        grp.add(trim);
+        const base = new THREE.Mesh(
+          new THREE.BoxGeometry(horizontal ? len : t + 0.03, 0.14, horizontal ? t + 0.03 : len).translate(0, 0.07, 0),
+          trimMat,
+        );
+        base.position.copy(m.position);
+        grp.add(base);
+      }
+      for (const w of windows) {
+        const horizontal = side === 'back' || side === 'front';
+        const win = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? 1.3 : 0.24, 0.75, horizontal ? 0.24 : 1.3).translate(0, 1.15, 0), windowMat);
+        const fixed = side === 'back' ? -0.1 : side === 'left' ? -0.1 : side === 'front' ? MAIN_D : MAIN_W;
+        if (horizontal) win.position.set(w, -0.02, fixed);
+        else win.position.set(fixed, -0.02, w);
+        grp.add(win);
+      }
+      this.group.add(grp);
+      this.walls.push({ side, group: grp, level: side === 'back' || side === 'left' ? 1 : CUT });
+    };
+    make('back', [[-0.2, MAIN_W + 0.1]], [2.5, 6, 9.5]);
+    make('left', [[0, MAIN_D]], [3, 8, 13]);
+    make('front', [
+      [-0.2, DOOR_X],
+      [DOOR_X + 1, MAIN_W + 0.1],
+    ], [2.5, 9.5]);
+    make('right', [
+      [0, GARDEN_DOOR_Z],
+      [GARDEN_DOOR_Z + 1, MAIN_D],
+    ], [3, 12.5]);
+
+    // Door frame + awning over the entrance.
+    const frame = mat(PALETTE.wallTrim);
+    for (const dx of [0, 1]) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.5, 0.3), frame);
+      p.position.set(DOOR_X + dx, 0.73, MAIN_D);
+      p.castShadow = true;
+      this.group.add(p);
+    }
+    const awning = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 0.9), mat(PALETTE.seat));
+    awning.position.set(DOOR_X + 0.5, 1.55, MAIN_D + 0.35);
+    awning.rotation.x = 0.25;
+    awning.castShadow = true;
+    this.group.add(awning);
+    const doormat = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.02, 0.6), mat(PALETTE.door));
+    doormat.position.set(DOOR_X + 0.5, 0.012, MAIN_D - 0.45);
+    this.group.add(doormat);
+  }
+
+  private buildStructure(sim: SimState): void {
     for (const b of LAYOUTS[sim.layout].blocks) {
       if (b.kind === 'pillar') {
-        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 2.2, 10), mat(PALETTE.wall));
-        p.position.set(b.x + 0.5, 1.02, b.z + 0.5);
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 2.4, 16), mat(PALETTE.wall));
+        p.position.set(b.x + 0.5, 1.2, b.z + 0.5);
         p.castShadow = true;
         p.receiveShadow = true;
-        g.add(p);
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.14, 0.8), mat(PALETTE.wallTrim));
-        cap.position.set(b.x + 0.5, 0.05, b.z + 0.5);
-        g.add(cap);
+        this.group.add(p);
+        // Caps slightly larger and above the shaft ends to avoid z-fighting.
+        for (const y of [0.06, 2.42]) {
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.12, 0.78), mat(PALETTE.wallTrim));
+          cap.position.set(b.x + 0.5, y, b.z + 0.5);
+          this.group.add(cap);
+        }
       } else if (b.kind === 'chimney') {
-        wall(b.x + 0.05, b.z, b.w - 0.1, b.d, 1.25, 0xb36b4e);
-        const fire = new THREE.Mesh(
-          new THREE.BoxGeometry(b.w * 0.5, 0.4, 0.1),
-          new THREE.MeshStandardMaterial({ color: 0xff9a4a, emissive: 0xff7a2a, emissiveIntensity: 1.2 }),
-        );
-        fire.position.set(b.x + b.w / 2, 0.3, b.z + b.d + 0.01);
-        g.add(fire);
+        const c = new THREE.Mesh(new THREE.BoxGeometry(b.w - 0.1, 1.5, b.d), mat(0xb36b4e));
+        c.position.set(b.x + b.w / 2, 0.73, b.z + b.d / 2);
+        c.castShadow = true;
+        this.group.add(c);
+        const fire = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.5, 0.42, 0.1), glowMat(0xff8a3a, 2.2));
+        fire.position.set(b.x + b.w / 2, 0.35, b.z + b.d + 0.01);
+        this.group.add(fire);
       } else {
-        wall(b.x, b.z, b.w, b.d, b.x === 0 || b.z === 0 ? H : 1.05);
+        const h = b.x === 0 || b.z === 0 ? WALL_H : 1.05;
+        const w = new THREE.Mesh(new THREE.BoxGeometry(b.w, h, b.d), mat(PALETTE.wall));
+        w.position.set(b.x + b.w / 2, h / 2 - 0.02, b.z + b.d / 2);
+        w.castShadow = true;
+        w.receiveShadow = true;
+        this.group.add(w);
+        const top = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.02, 0.1, b.d + 0.02), mat(PALETTE.wallTrim));
+        top.position.set(b.x + b.w / 2, h - 0.05, b.z + b.d / 2);
+        this.group.add(top);
       }
     }
+  }
 
-    // Garden: fence + hedges when owned, a construction fence otherwise.
-    const gardenOwnedTo = MAIN_W + [0, 4, 8][sim.expansions.garden.level]!;
-    if (sim.expansions.garden.level > 0) {
+  private buildOutdoor(_sim: SimState, gCols: number, tRows: number): void {
+    const g = this.group;
+    if (gCols > 0) {
+      const to = MAIN_W + gCols;
+      const wood = mat(0x8a6a4c);
       const fence = (x: number, z: number, w: number, d: number) => {
-        const f = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, d), mat(OUT.fence));
-        f.position.set(x + w / 2, 0.17, z + d / 2);
+        const f = new THREE.Mesh(new THREE.BoxGeometry(w, 0.55, d), wood);
+        f.position.set(x + w / 2, 0.27, z + d / 2);
         f.castShadow = true;
         g.add(f);
       };
-      fence(MAIN_W, -0.15, gardenOwnedTo - MAIN_W, 0.1);
-      fence(gardenOwnedTo - 0.05, 0, 0.1, MAIN_D);
-      fence(MAIN_W, MAIN_D - 0.05, gardenOwnedTo - MAIN_W, 0.1);
-      // A tree in the back corner.
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 1.4, 6), mat(0x8a6a4c));
-      trunk.position.set(gardenOwnedTo - 0.8, 0.62, 0.8);
-      trunk.castShadow = true;
-      const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9, 0), mat(OUT.hedge));
-      crown.position.set(gardenOwnedTo - 0.8, 1.8, 0.8);
-      crown.castShadow = true;
-      g.add(trunk, crown);
+      fence(MAIN_W, -0.12, gCols, 0.08);
+      fence(to - 0.04, 0, 0.08, MAIN_D);
+      fence(MAIN_W, MAIN_D - 0.04, gCols, 0.08);
+      tree(g, to - 0.9, 0.9, 1.1);
+      if (gCols > 4) tree(g, to - 0.9, MAIN_D - 1.2, 0.9);
+      // Festoon lights across the garden.
+      const bulbMat = glowMat(0xffd27a, 2.4);
+      for (let i = 0; i <= 10; i++) {
+        const t = i / 10;
+        const x = MAIN_W + 0.3 + t * (gCols - 0.6);
+        const sag = Math.sin(t * Math.PI) * 0.5;
+        for (const z of [3.5, 9.5]) {
+          const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 4), bulbMat);
+          b.position.set(x, 2.3 - sag, z);
+          g.add(b);
+        }
+      }
+      for (const z of [3.5, 9.5]) {
+        for (const x of [MAIN_W + 0.3, to - 0.3]) {
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.4, 6), wood);
+          pole.position.set(x, 1.2, z);
+          g.add(pole);
+        }
+      }
     }
-    this.addSign(sim, 'garden', gardenOwnedTo);
-    this.addSign(sim, 'terrace', 0);
+    if (tRows > 0) {
+      // Low planters framing the terrace.
+      for (const x of [0.5, MAIN_W - 0.5]) {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.35, tRows - 0.2), mat(0x8a6a4c));
+        box.position.set(x, 0.17, MAIN_D + tRows / 2);
+        box.castShadow = true;
+        g.add(box);
+        const hedge = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.25, tRows - 0.3), mat(0x6fa463));
+        hedge.position.set(x, 0.45, MAIN_D + tRows / 2);
+        g.add(hedge);
+      }
+    }
+  }
+
+  private buildSurroundings(sim: SimState): void {
+    const g = this.group;
+    const { width, depth } = sim.grid;
+    const streetZ = depth + 7.5;
+    // Trees and lamps along the sidewalk (away from the queue at the door).
+    for (const x of [-3, 1.5, 11, 16, 22]) tree(g, x, streetZ - 0.8, 1);
+    const lampMat = glowMat(0xfff0c0, 2.6);
+    for (const x of [-1, 9, 19, 28]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.2, 8), mat(0x3d4452));
+      pole.position.set(x, 1.5, streetZ - 0.4);
+      pole.castShadow = true;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), lampMat);
+      head.position.set(x, 3.1, streetZ - 0.4);
+      g.add(pole, head);
+    }
+    // Neighbouring houses behind and to the left, kept low and at a distance.
+    const facade = [0xe8d6c0, 0xd9c2a8, 0xc9d3d8, 0xe6c9b4, 0xd2d8c4];
+    const winMat = glowMat(0xffd89a, 1.3);
+    const house = (x: number, z: number, w: number, d: number, h: number, i: number) => {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(facade[i % facade.length] ?? 0xe8d6c0));
+      b.position.set(x + w / 2, h / 2 - 0.1, z + d / 2);
+      b.castShadow = true;
+      b.receiveShadow = true;
+      g.add(b);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.25, d + 0.2), mat(0xa8634a));
+      roof.position.set(x + w / 2, h - 0.05, z + d / 2);
+      g.add(roof);
+      for (let wy = 1.2; wy < h - 0.8; wy += 1.4) {
+        for (let wx = x + 0.8; wx < x + w - 0.5; wx += 1.6) {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.7, 0.05), winMat);
+          // Windows on the side facing the lot.
+          if (z + d <= 0) win.position.set(wx, wy, z + d + 0.03);
+          else win.position.set(wx, wy, z - 0.03);
+          g.add(win);
+        }
+      }
+    };
+    let i = 0;
+    for (let x = -10; x < width + 6; x += 5.5) house(x, -10, 5, 5, 2.6 + ((i * 7) % 3) * 0.6, i++);
+    // Houses on the left side, windows facing the lot.
+    for (let z = -2; z < depth; z += 6) {
+      const h = 2.6 + ((i * 5) % 3) * 0.5;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(5, h, 5.5), mat(facade[i++ % facade.length] ?? 0xe8d6c0));
+      b.position.set(-9, h / 2 - 0.1, z + 2.75);
+      b.castShadow = true;
+      b.receiveShadow = true;
+      g.add(b);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.25, 5.7), mat(0xa8634a));
+      roof.position.set(-9, h - 0.05, z + 2.75);
+      g.add(roof);
+      for (let wz = z + 0.9; wz < z + 5.2; wz += 1.6) {
+        for (let wy = 1.1; wy < h - 0.6; wy += 1.3) {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.7, 0.6), winMat);
+          win.position.set(-6.47, wy, wz);
+          g.add(win);
+        }
+      }
+    }
   }
 
   private addSign(sim: SimState, zone: 'terrace' | 'garden', gardenOwnedTo: number): void {
@@ -198,6 +336,23 @@ export class LotLayer {
     if (zone === 'terrace') sprite.position.set(3, 1.1, MAIN_D + 1.2);
     else sprite.position.set(lvl === 0 ? MAIN_W + 4 : (MAIN_W + gardenOwnedTo) / 2, 1.3, 6);
     this.group.add(sprite);
+  }
+}
+
+function tree(g: THREE.Group, x: number, z: number, s: number): void {
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * s, 0.15 * s, 1.4 * s, 7), mat(0x8a6a4c));
+  trunk.position.set(x, 0.6 * s, z);
+  trunk.castShadow = true;
+  g.add(trunk);
+  for (const [dx, dy, r, c] of [
+    [0, 1.7, 0.85, 0x6fa463],
+    [0.35, 2.1, 0.55, 0x7fb77e],
+    [-0.3, 2.2, 0.5, 0x5c9a63],
+  ] as const) {
+    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(r * s, 1), mat(c));
+    crown.position.set(x + dx * s, dy * s, z);
+    crown.castShadow = true;
+    g.add(crown);
   }
 }
 

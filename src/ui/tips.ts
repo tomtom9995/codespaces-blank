@@ -17,7 +17,7 @@ const TIPS: Tip[] = [
   },
   {
     id: 'camera',
-    text: 'Mit einem Finger verschieben, mit zwei Fingern zoomen. Tippe Möbel an, um sie zu verkaufen.',
+    text: 'Ein Finger verschiebt, zwei Finger zoomen und drehen die Ansicht. Möbel gedrückt halten und ziehen = verschieben.',
     when: () => true,
   },
   {

@@ -23,7 +23,9 @@ export interface PersonView {
   urgency: number;
 }
 
-const bodyGeo = new THREE.CapsuleGeometry(0.17, 0.3, 3, 8);
+const bodyGeo = new THREE.CapsuleGeometry(0.17, 0.22, 4, 10);
+const legGeo = new THREE.CapsuleGeometry(0.06, 0.22, 3, 6).translate(0, -0.14, 0);
+const armGeo = new THREE.CapsuleGeometry(0.05, 0.2, 3, 6).translate(0, -0.12, 0);
 const headGeo = new THREE.SphereGeometry(0.15, 10, 8);
 const hatGeo = new THREE.CylinderGeometry(0.13, 0.11, 0.18, 8);
 const apronGeo = new THREE.BoxGeometry(0.26, 0.28, 0.04);
@@ -31,6 +33,8 @@ const apronGeo = new THREE.BoxGeometry(0.26, 0.28, 0.04);
 interface Actor {
   root: THREE.Group;
   body: THREE.Mesh;
+  legs: [THREE.Object3D, THREE.Object3D];
+  arms: [THREE.Object3D, THREE.Object3D];
   icon: THREE.Sprite;
   iconKey: string;
   heading: number;
@@ -66,12 +70,17 @@ export class PeopleLayer {
       a.root.rotation.y += diff * 0.3;
 
       const bob = moving
-        ? Math.abs(Math.sin(time * 11 + a.phase)) * 0.07
+        ? Math.abs(Math.sin(time * 11 + a.phase)) * 0.05
         : p.busy
-          ? Math.abs(Math.sin(time * 6 + a.phase)) * 0.035
+          ? Math.abs(Math.sin(time * 6 + a.phase)) * 0.03
           : 0;
-      a.root.position.set(x + 0.5, (p.sitting ? 0.16 : 0) + bob, z + 0.5);
-      a.body.scale.y = p.sitting ? 0.82 : 1;
+      a.root.position.set(x + 0.5, (p.sitting ? 0.12 : 0) + bob, z + 0.5);
+      // Legs swing while walking, bend when sitting; arms counter-swing.
+      const swing = moving ? Math.sin(time * 11 + a.phase) * 0.7 : 0;
+      a.legs[0].rotation.x = p.sitting ? -1.4 : swing;
+      a.legs[1].rotation.x = p.sitting ? -1.4 : -swing;
+      a.arms[0].rotation.x = p.busy && !moving ? -0.9 + Math.sin(time * 6) * 0.2 : -swing * 0.8;
+      a.arms[1].rotation.x = swing * 0.8;
 
       if (p.icon !== a.iconKey) {
         a.iconKey = p.icon;
@@ -81,7 +90,7 @@ export class PeopleLayer {
       if (a.icon.visible) {
         const s = 0.42 + p.urgency * 0.12 * (1 + Math.sin(time * 8));
         a.icon.scale.set(s, s, s);
-        a.icon.position.y = 1.2 + Math.sin(time * 3 + a.phase) * 0.03;
+        a.icon.position.y = 1.32 + Math.sin(time * 3 + a.phase) * 0.03;
       }
     }
     for (const [id, a] of this.actors) {
@@ -97,34 +106,52 @@ export class PeopleLayer {
     const shirt =
       p.outfit === 'cook' ? 0xfdfbf7 : p.outfit === 'waiter' ? 0x3d4452 : p.outfit === 'host' ? 0x8e3b46 : p.shirt;
     const body = new THREE.Mesh(bodyGeo, mat(shirt));
-    body.position.y = 0.42;
+    body.position.y = 0.52;
     body.castShadow = true;
     root.add(body);
+    const trousers = mat(p.outfit === 'guest' ? 0x4a4f63 : 0x2f3340);
+    const legs = [-0.08, 0.08].map((dx) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(dx, 0.33, 0);
+      const leg = new THREE.Mesh(legGeo, trousers);
+      leg.castShadow = true;
+      pivot.add(leg);
+      root.add(pivot);
+      return pivot;
+    }) as unknown as [THREE.Object3D, THREE.Object3D];
+    const arms = [-0.21, 0.21].map((dx) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(dx, 0.68, 0);
+      const arm = new THREE.Mesh(armGeo, mat(shirt));
+      pivot.add(arm);
+      root.add(pivot);
+      return pivot;
+    }) as unknown as [THREE.Object3D, THREE.Object3D];
     const head = new THREE.Mesh(headGeo, mat(PALETTE.skin));
-    head.position.y = 0.86;
+    head.position.y = 0.92;
     head.castShadow = true;
     root.add(head);
     if (p.outfit === 'cook') {
       const hat = new THREE.Mesh(hatGeo, mat(0xffffff));
-      hat.position.y = 1.04;
+      hat.position.y = 1.1;
       root.add(hat);
     }
     if (p.outfit === 'host') {
       const bow = new THREE.Mesh(apronGeo, mat(0xd4af5a));
       bow.scale.set(0.5, 0.25, 1);
-      bow.position.set(0, 0.68, 0.16);
+      bow.position.set(0, 0.74, 0.16);
       root.add(bow);
     }
     if (p.outfit === 'waiter') {
       const apron = new THREE.Mesh(apronGeo, mat(0xfdfbf7));
-      apron.position.set(0, 0.36, 0.17);
+      apron.position.set(0, 0.42, 0.17);
       root.add(apron);
     }
     const icon = new THREE.Sprite();
     icon.visible = false;
     icon.renderOrder = 10;
     root.add(icon);
-    return { root, body, icon, iconKey: '', heading: 0, phase: (p.id * 1.7) % 6.28 };
+    return { root, body, legs, arms, icon, iconKey: '', heading: 0, phase: (p.id * 1.7) % 6.28 };
   }
 }
 

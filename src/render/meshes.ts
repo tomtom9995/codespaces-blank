@@ -13,8 +13,22 @@ export function mat(color: number): THREE.MeshStandardMaterial {
   return m;
 }
 
-function glowMat(color: number): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.55, flatShading: true });
+/** Emissive materials whose glow follows the time of day (lamps, windows, neon). */
+export const glowMaterials = new Set<THREE.MeshStandardMaterial>();
+
+export function glowMat(color: number, base = 1.2): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: base * 0.3, flatShading: true });
+  m.userData.glowBase = base;
+  glowMaterials.add(m);
+  return m;
+}
+
+/** Called each frame by the renderer with 0 (day) … 1 (night). */
+export function updateGlow(level: number): void {
+  for (const m of glowMaterials) {
+    const base = (m.userData.glowBase as number | undefined) ?? 1;
+    m.emissiveIntensity = base * (0.25 + 0.75 * level);
+  }
 }
 
 const geoCache = new Map<string, THREE.BufferGeometry>();

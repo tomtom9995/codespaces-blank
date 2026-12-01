@@ -14,23 +14,7 @@ export class QueueLayer {
   private key = '';
 
   constructor(doorX: number, doorZ: number, length: number) {
-    // Sidewalk slabs.
-    const mat = new THREE.MeshStandardMaterial({ color: 0xd8d2c8, roughness: 1, flatShading: true });
-    const edge = new THREE.MeshStandardMaterial({ color: 0xbfb6a8, roughness: 1, flatShading: true });
-    const w = 5.5;
-    const walk = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, length), mat);
-    walk.position.set(doorX + 0.5, -0.06, doorZ + 1 + length / 2 + 0.2);
-    walk.receiveShadow = true;
-    this.group.add(walk);
-    for (let i = 1; i < length; i += 1.1) {
-      const line = new THREE.Mesh(new THREE.BoxGeometry(w, 0.101, 0.03), edge);
-      line.position.set(doorX + 0.5, -0.06, doorZ + 1.2 + i);
-      this.group.add(line);
-    }
-    const curb = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.16, length), edge);
-    curb.position.set(doorX + 0.5 + w / 2, -0.03, doorZ + 1 + length / 2 + 0.2);
-    this.group.add(curb);
-
+    void length;
     this.canvas.width = 320;
     this.canvas.height = 112;
     this.ctx = this.canvas.getContext('2d');
