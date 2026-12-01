@@ -33,6 +33,7 @@ import { mountSelectionPanel } from './ui/selectionPanel';
 import { mountStaffPanel } from './ui/staffPanel';
 import { mountTips } from './ui/tips';
 import { mountToast } from './ui/toast';
+import { mountStoryModal } from './ui/storyModal';
 
 const params = parseParams(location.search);
 const canvas = document.querySelector<HTMLCanvasElement>('#scene');
@@ -165,8 +166,17 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
     onNextDay: () => {
       game.command({ type: 'startDay' });
       persist();
+      // A morning event may be waiting.
+      if (sim.events.length > 0) handleEvents();
+      story.sync(sim);
     },
     onNewGame: newGame,
+  });
+
+  const story = mountStoryModal(uiRoot, (option) => {
+    const r = run({ type: 'decide', option });
+    persist();
+    return r.ok;
   });
 
   game = new GameController(sim, view, {
@@ -183,6 +193,7 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
   // A loaded save may be sitting on a finished day.
   if (sim.phase === 'report' && sim.reports.length > 0) report.showDay(sim.reports.at(-1)!);
   if (sim.phase === 'gameOver') report.showGameOver(sim.reports.at(-1), sim.day);
+  story.sync(sim);
   if (sim.day === 1 && sim.dayTick === 0 && !isDemo) toast(`Willkommen im ${sim.setup.name}! 🎉`);
 
   bindTouchInput(canvas, {
@@ -245,6 +256,10 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
           sound.play('day');
           persist();
           if (sim.phase === 'report') report.showDay(sim.reports.at(-1)!);
+          break;
+        case 'story':
+          sound.play('day');
+          story.sync(sim);
           break;
         case 'gameOver':
           persist();

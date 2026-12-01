@@ -161,6 +161,15 @@ Vorbild sind die Systeme klassischer Restaurant-Aufbausims wie *Restaurant Empir
 - [x] Kellner tragen nach dem Abräumen das Geschirr zur Theke; Leerlauf an der Station
 - [x] Spielstand v6 → v7
 
+### M17 Story & Entscheidungen
+- [x] Stadt-Ruf (0–100, steuert den Andrang, folgt langsam der Bewertung) und Image (Imbiss ↔ Feinschmecker, verschiebt den Gästemix)
+- [x] Entscheidungs-Ereignisse im Nachrichten-Stil, pausieren den Tag bis zur Wahl; Optionen mit Kosten/Folgen
+- [x] Handlungsstränge: UNESCO-Bewerbung (Unterstützen → Gutachter-Besuch → Entscheidung, Sieg = dauerhaft Touristen), Burger-Kette → anonyme Anzeige → Gesundheitsamt-Kontrolle (Hygiene-Wert), Billig-Lieferant → Gammelfleisch-Skandal
+- [x] Einzelereignisse: Mieterhöhung, Kritiker (Urteil am Abend nach Zufriedenheit), Influencerin, Baustelle, Bank-Krise (Entlassen / Kredit / Billigzutaten), Stadtfest, Hitzewelle
+- [x] Zeitlich begrenzte Effekte (Andrang, Gästemix, Einsatz, Qualität, Miete, Zufriedenheit, Tageskosten)
+- [x] Check → „Stadt“: Ruf, Image, laufende Effekte, Chronik; „Buch“: Reservierungen
+- [x] Spielstand v7 → v8
+
 ### Ideen für später
 - [ ] Mehrere Restaurants / Filialen, Standortwechsel
 - [ ] Größere bzw. erweiterbare Räume

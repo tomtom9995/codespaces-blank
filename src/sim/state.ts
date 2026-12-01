@@ -14,6 +14,7 @@ import {
 import { cellIndex, type GridSize } from './grid';
 import { rollWeather, type Season, type Weather } from './calendar';
 import type { Reservation } from './reservations';
+import { createStory, type StoryState } from './story';
 import { createRng, nextFloat, type RngState } from './rng';
 
 /** Whole lot: main room 12×16, terrace rows in front, garden to the right. */
@@ -23,7 +24,7 @@ export const GRID_DEPTH = 19;
 export const MAIN_W = CONFIG.gridWidth;
 export const MAIN_D = CONFIG.gridDepth;
 export const DOOR_X = 6;
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export interface PlacedObject {
   id: number;
@@ -217,6 +218,7 @@ export type SimEvent =
   | { type: 'skillUp'; name: string; skill: number }
   | { type: 'goalReached'; goal: string }
   | { type: 'feedback'; text: string; good: boolean }
+  | { type: 'story'; id: string }
   | { type: 'gameOver' };
 
 export interface SimStats {
@@ -246,6 +248,8 @@ export interface DayStats {
   annex: number;
   club: number;
   clubGuests: number;
+  /** Story costs/income today (loans, festival stand …). */
+  story: number;
 }
 
 export type TipPolicy = 'staff' | 'pool' | 'house';
@@ -333,6 +337,7 @@ export interface SimState {
   tipPolicy: TipPolicy;
   cardPayment: boolean;
   expansions: Expansions;
+  story: StoryState;
   phase: SimPhase;
   day: number;
   dayTick: number;
@@ -365,6 +370,7 @@ export function emptyDayStats(): DayStats {
     annex: 0,
     club: 0,
     clubGuests: 0,
+    story: 0,
   };
 }
 
@@ -437,6 +443,7 @@ export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SE
       annex: { kind: null, level: 0 },
       cellar: { dug: false, club: false, level: 1, nights: 'weekend', entry: 8 },
     },
+    story: createStory(),
     phase: 'running',
     day: 1,
     dayTick: 0,
@@ -531,6 +538,12 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     for (const g of (save.groups as Group[]) ?? []) g.reservationId = 0;
     save.dayStats = { ...emptyDayStats(), ...(save.dayStats as DayStats) };
     save.version = 7;
+  }
+  if (save.version === 7) {
+    // v7 → v8: story layer.
+    save.story = createStory();
+    save.dayStats = { ...emptyDayStats(), ...(save.dayStats as DayStats) };
+    save.version = 8;
   }
   return save;
 }

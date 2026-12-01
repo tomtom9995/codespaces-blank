@@ -8,6 +8,7 @@ import { generateCandidates } from './staff';
 import { emptyDayStats, type DayReport, type SimState } from './state';
 import { checkGoals } from './goals';
 import { generateReservations } from './reservations';
+import { storyDailyCost, storyEvening, storyMorning, storyRent } from './story';
 import { fairWage } from './staff';
 
 /** Wages are agreed for 12 hours; longer opening hours cost more. */
@@ -18,7 +19,7 @@ export function dailyWages(state: SimState): number {
 export const CARD_TERMINAL_PER_DAY = 4;
 
 export function dailyRent(state: SimState): number {
-  return LOCATIONS[state.setup.location].rentPerDay;
+  return Math.round(LOCATIONS[state.setup.location].rentPerDay * storyRent(state));
 }
 
 export function dailyMarketing(state: SimState): number {
@@ -70,7 +71,10 @@ function tipMood(state: SimState, s: SimState['staff'][number]): number {
 
 export function endDay(state: SimState): DayReport {
   sendEveryoneHome(state);
+  storyEvening(state);
   const ds = state.dayStats;
+  ds.story = -storyDailyCost(state);
+  state.cash += ds.story;
   // Side businesses run alongside / after the restaurant.
   ds.annex = runAnnex(state);
   const club = runClub(state);
@@ -85,7 +89,7 @@ export function endDay(state: SimState): DayReport {
   const marketing = dailyMarketing(state);
   state.cash -= wages + rent + marketing;
   const profit = round2(
-    ds.revenue + ds.tipsHouse + ds.annex + ds.club - ds.foodCost - ds.cardFees - wages - rent - marketing,
+    ds.revenue + ds.tipsHouse + ds.annex + ds.club + ds.story - ds.foodCost - ds.cardFees - wages - rent - marketing,
   );
   const dayRating = ds.satisfactionCount > 0 ? (ds.satisfactionSum / ds.satisfactionCount) * 5 : state.rating;
   state.rating = Math.round((state.rating * 0.5 + dayRating * 0.5) * 10) / 10;
@@ -137,6 +141,7 @@ export function startNextDay(state: SimState): boolean {
   rollWeather(state);
   generateCandidates(state);
   generateReservations(state);
+  storyMorning(state);
   return true;
 }
 

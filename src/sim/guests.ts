@@ -6,6 +6,7 @@ import { discountFor, guestMix, marketingTraffic, promotionSatisfaction } from '
 import { calendarTraffic, lastAdmissionTick, season, SEASON_INFO, TICKS_PER_HOUR } from './calendar';
 import { isOutdoorZone, zoneAt } from './zones';
 import { heldTables, markReservationSeated, stepReservations } from './reservations';
+import { storySatisfaction, storyTraffic } from './story';
 import { ambienceScore, hasHost, recordAdmission, recordFeedback, recordMetrics } from './feedback';
 import { dishWeight, itemsForCourse, priceScore, recipeOf } from './menu';
 import { glideToward, moveWalker, pathTo, teleport } from './movement';
@@ -86,6 +87,7 @@ export function arrivalsPerMinute(state: SimState): number {
     loc.traffic *
     marketingTraffic(state) *
     calendarTraffic(state) *
+    storyTraffic(state) *
     (0.4 + 0.2 * state.rating)
   );
 }
@@ -397,7 +399,7 @@ export function computeSatisfaction(state: SimState, group: Group): number {
   const card = group.wantsCard && !state.cardPayment ? -0.08 : 0;
   const table = objectById(state, group.tableId);
   const fresh = table && group.likesOutdoor && isOutdoorZone(zoneAt(table.x, table.z)) ? 0.05 : 0;
-  return Math.max(0, Math.min(1, sum + host + card + fresh + promotionSatisfaction(state)));
+  return Math.max(0, Math.min(1, sum + host + card + fresh + promotionSatisfaction(state) + storySatisfaction(state)));
 }
 
 function recordGroupMetrics(state: SimState, group: Group): void {

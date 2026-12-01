@@ -10,6 +10,7 @@ import {
   type Segment,
 } from './content';
 import type { SimState } from './state';
+import { storyMixShift } from './story';
 
 export function activeCampaigns(state: SimState): CampaignDef[] {
   return CAMPAIGNS.filter((c) => state.campaigns.includes(c.id));
@@ -47,7 +48,9 @@ export function guestMix(state: SimState): Record<Segment, number> {
     ...activeCampaigns(state).map((c) => c.mixShift),
     ...PROMOTIONS.filter((p) => promotionRunning(state, p)).map((p) => p.mixShift),
   ];
-  for (const sh of shifts) for (const k of SEGMENT_IDS) mix[k] += sh[k] ?? 0;
+  const story = storyMixShift(state);
+  shifts.push({ budget: story.budget, gourmet: story.gourmet });
+  for (const sh of shifts) for (const k of SEGMENT_IDS) mix[k] = Math.max(0.02, mix[k] + (sh[k] ?? 0));
   const total = SEGMENT_IDS.reduce((a, k) => a + mix[k], 0);
   for (const k of SEGMENT_IDS) mix[k] /= total;
   return mix;

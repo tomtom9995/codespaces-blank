@@ -245,7 +245,7 @@ describe('save migration v5 → v6', () => {
     Object.assign(save, { version: 5, grid: { width: 12, depth: 16 }, occupancy: occ });
     for (const k of ['hours', 'nextHours', 'calendar', 'tipPolicy', 'cardPayment', 'expansions']) delete save[k];
     const loaded = deserialize(JSON.stringify(save));
-    expect(loaded.version).toBe(7);
+    expect(loaded.version).toBe(8);
     expect(loaded.grid).toEqual({ width: 20, depth: 19 });
     for (const o of loaded.objects) expect(loaded.occupancy[o.z * 20 + o.x]).toBe(o.id);
     expect(loaded.hours).toEqual({ open: 11, close: 23 });

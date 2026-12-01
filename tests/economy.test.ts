@@ -5,15 +5,24 @@ import { CONFIG } from '../src/sim/config';
 import { LOCATIONS } from '../src/sim/content';
 import { clockText, endDay } from '../src/sim/economy';
 import { createDemoState, createNewGame } from '../src/sim/scenarios';
+import { autoDecide } from '../src/sim/story';
 import { runTicks } from '../src/sim/sim';
 import { fireStaff } from '../src/sim/staff';
 import { createSimState, type SimPhase, type SimState } from '../src/sim/state';
 
 const FULL_DAY = CONFIG.dayTicks + CONFIG.overtimeTicks + 10;
 
+/** Runs a full day, deciding story events with the cheapest option. */
+function runDay(s: SimState): void {
+  for (let i = 0; i < FULL_DAY * 2 && s.phase === 'running'; i++) {
+    if (s.story.pending) autoDecide(s);
+    runTicks(s, 1);
+  }
+}
+
 function playDays(s: SimState, days: number): void {
   for (let d = 0; d < days && s.phase !== 'gameOver'; d++) {
-    runTicks(s, FULL_DAY);
+    runDay(s);
     const phase: SimPhase = s.phase as SimPhase;
     expect(['report', 'gameOver']).toContain(phase);
     if (phase === 'report') expect(applyCommand(s, { type: 'startDay' }).ok).toBe(true);

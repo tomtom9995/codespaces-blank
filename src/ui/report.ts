@@ -44,6 +44,7 @@ export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame
         line('Miete', formatSigned(-r.rent)),
         ...(r.marketing > 0 ? [line('Werbung', formatSigned(-r.marketing))] : []),
         ...(r.cardFees > 0 ? [line('Kartenzahlung', formatSigned(-r.cardFees))] : []),
+        ...(r.story !== 0 ? [line('Sonstiges (Kredit, Aktionen)', formatSigned(r.story))] : []),
         line('Gewinn', formatSigned(r.profit), r.profit >= 0 ? 'good total' : 'bad total'),
         line('Gäste bedient', String(r.served)),
         line('Gäste verloren', String(r.lost), r.lost > 0 ? 'bad' : ''),

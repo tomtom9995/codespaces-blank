@@ -2,6 +2,7 @@ import type { ObjectType, Rotation } from './catalog';
 import type { StaffRole } from './config';
 import { CAMPAIGNS, INGREDIENTS, PROMOTIONS, type CampaignId, type PromotionId } from './content';
 import { startNextDay } from './economy';
+import { decide } from './story';
 import {
   bookPermit,
   buildClub,
@@ -58,6 +59,7 @@ export type Command =
   | { type: 'digCellar' }
   | { type: 'buildClub' }
   | { type: 'setClub'; nights: 'weekend' | 'daily'; entry: number }
+  | { type: 'decide'; option: number }
   | { type: 'startDay' };
 
 export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid';
@@ -142,6 +144,8 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
       return done(buildClub(state));
     case 'setClub':
       return done(setClub(state, cmd.nights, cmd.entry));
+    case 'decide':
+      return decide(state, cmd.option) ? { ok: true } : fail('noCash');
     case 'startDay':
       return startNextDay(state) ? { ok: true } : fail('invalid');
   }
