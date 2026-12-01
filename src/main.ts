@@ -23,6 +23,8 @@ import { mountReport } from './ui/report';
 import { mountSelectionPanel } from './ui/selectionPanel';
 import { mountStaffPanel } from './ui/staffPanel';
 import { mountToast } from './ui/toast';
+import { Sound } from './ui/audio';
+import { mountTips } from './ui/tips';
 
 const params = parseParams(location.search);
 const canvas = document.querySelector<HTMLCanvasElement>('#scene');
@@ -45,6 +47,16 @@ const view = createView(canvas, sim.grid.width, sim.grid.depth, cellOf(sim.grid,
 view.objects.sync(sim.objects);
 
 const toast = mountToast(uiRoot);
+const sound = new Sound();
+// Audio may only start after a user gesture (iOS).
+document.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
+document.addEventListener(
+  'click',
+  (e) => {
+    if ((e.target as HTMLElement | null)?.closest('button')) sound.play('click');
+  },
+  { capture: true },
+);
 let game: GameController;
 
 function setSpeed(s: Speed): void {
@@ -93,9 +105,9 @@ const menuPanel = mountMenuPanel(uiRoot, (dish, price) => {
 });
 const optionsPanel = mountOptionsPanel(uiRoot, {
   onNewGame: newGame,
-  onToggleSound: () => false,
-  onResetTips: () => undefined,
-  soundOn: () => false,
+  onToggleSound: () => sound.toggle(),
+  onResetTips: () => tips.reset(),
+  soundOn: () => sound.enabled,
 });
 const report = mountReport(uiRoot, {
   onNextDay: () => {
@@ -105,7 +117,14 @@ const report = mountReport(uiRoot, {
   onNewGame: newGame,
 });
 
-game = new GameController(sim, view, { buildBar, selection, toast, setMode: (m) => hud.setMode(m) });
+const tips = mountTips(uiRoot);
+game = new GameController(sim, view, {
+  buildBar,
+  selection,
+  toast,
+  setMode: (m) => hud.setMode(m),
+  play: (s) => sound.play(s),
+});
 mountBuildInfo(uiRoot);
 const debug = params.debug ? mountDebug(uiRoot) : null;
 setSpeed(1);
@@ -137,14 +156,20 @@ function handleEvents(): void {
     switch (e.type) {
       case 'payment':
         view.floating.spawn(formatSigned(e.amount), e.x, e.z);
+        sound.play('coin');
+        break;
+      case 'groupArrived':
+        sound.play('door');
         break;
       case 'groupLeft':
         if (e.angry) {
+          sound.play('angry');
           const door = cellOf(sim.grid, sim.entrance);
           view.floating.spawn('😠', door.x, door.z, '#c4473a');
         }
         break;
       case 'dayEnded':
+        sound.play('day');
         persist();
         if (sim.phase === 'report') report.showDay(sim.reports.at(-1)!);
         break;
@@ -162,6 +187,7 @@ let fpsFrames = 0;
 let fpsTime = 0;
 let fps = 0;
 let lastCash = -1;
+let tipFrame = 0;
 
 function frame(now: number): void {
   requestAnimationFrame(frame);
@@ -186,6 +212,8 @@ function frame(now: number): void {
   hud.setRating(sim.rating);
 
   view.people.update(toPersonViews(sim), clockAlpha(clock), now / 1000);
+  view.plates.update(sim);
+  if (++tipFrame % 15 === 0) tips.update(sim, game.mode === 'build' || sim.phase !== 'running');
   view.floating.update(dt);
   view.render();
 

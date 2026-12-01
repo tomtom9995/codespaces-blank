@@ -22,6 +22,7 @@ export interface GameUi {
   selection: { show(t: string, i: string, sell: string | null): void; hide(): void };
   toast(text: string): void;
   setMode(mode: Mode): void;
+  play?(sound: 'place' | 'sell' | 'error'): void;
 }
 
 /** Glue between input, UI and the sim: modes, selection, build preview. */
@@ -38,7 +39,10 @@ export class GameController {
 
   command(cmd: Command): CommandResult {
     const r = applyCommand(this.sim, cmd);
-    if (!r.ok) this.ui.toast(ERROR_TEXT[r.error]);
+    if (!r.ok) {
+      this.ui.toast(ERROR_TEXT[r.error]);
+      this.ui.play?.('error');
+    }
     return r;
   }
 
@@ -109,6 +113,7 @@ export class GameController {
     if (!b.type || b.x === null || b.z === null) return;
     const r = this.command({ type: 'place', object: b.type, x: b.x, z: b.z, rot: b.rot });
     if (r.ok) {
+      this.ui.play?.('place');
       this.view.objects.sync(this.sim.objects);
       // Keep the type selected for quick repeated placement, clear the spot.
       b.x = null;
@@ -161,6 +166,7 @@ export class GameController {
     if (!this.selectedId) return;
     const r = this.command({ type: 'sell', id: this.selectedId });
     if (r.ok) {
+      this.ui.play?.('sell');
       this.view.objects.sync(this.sim.objects);
       this.deselect();
     }

@@ -4,6 +4,7 @@ import { createCellMarker, createFloor, createDoormat } from './floor';
 import { Ghost, ObjectLayer, SelectionOutline } from './objects';
 import { PeopleLayer } from './people';
 import { FloatingTexts } from './floating';
+import { PlatesLayer } from './plates';
 import { PALETTE } from './palette';
 
 export const MAX_PIXEL_RATIO = 2;
@@ -18,6 +19,7 @@ export interface View {
   ghost: Ghost;
   outline: SelectionOutline;
   floating: FloatingTexts;
+  plates: PlatesLayer;
   /** Id of the object under a screen point (raycast on meshes), or 0. */
   pickObject(x: number, y: number): number;
   resize(): void;
@@ -40,12 +42,12 @@ export function createView(
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(PALETTE.background);
 
-  const hemi = new THREE.HemisphereLight(PALETTE.sky, PALETTE.groundLight, 2.0);
+  const hemi = new THREE.HemisphereLight(PALETTE.sky, PALETTE.groundLight, 1.7);
   scene.add(hemi);
 
   const center = new THREE.Vector3(gridWidth / 2, 0, gridDepth / 2);
-  const sun = new THREE.DirectionalLight(PALETTE.sun, 1.8);
-  sun.position.set(center.x + 7, 20, center.z + 11);
+  const sun = new THREE.DirectionalLight(PALETTE.sun, 2.2);
+  sun.position.set(center.x + 9, 18, center.z + 6);
   sun.target.position.copy(center);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -65,7 +67,8 @@ export function createView(
   const ghost = new Ghost();
   const outline = new SelectionOutline();
   const floating = new FloatingTexts();
-  scene.add(objects.group, people.group, ghost.group, outline.group, floating.group);
+  const plates = new PlatesLayer();
+  scene.add(objects.group, people.group, ghost.group, outline.group, floating.group, plates.group);
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
 
@@ -96,6 +99,7 @@ export function createView(
     ghost,
     outline,
     floating,
+    plates,
     pickObject: (x, y) => {
       ndc.set((x / canvas.clientWidth) * 2 - 1, -(y / canvas.clientHeight) * 2 + 1);
       raycaster.setFromCamera(ndc, rig.camera);

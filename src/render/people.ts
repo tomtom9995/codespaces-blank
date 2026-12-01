@@ -17,6 +17,8 @@ export interface PersonView {
   faceRot: number;
   /** Status icon above the head (emoji), or '' for none. */
   icon: string;
+  /** Working / eating: a small idle bob. */
+  busy: boolean;
   /** 0..1 urgency tint for the icon background (1 = about to leave). */
   urgency: number;
 }
@@ -63,7 +65,11 @@ export class PeopleLayer {
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
       a.root.rotation.y += diff * 0.3;
 
-      const bob = moving ? Math.abs(Math.sin(time * 11 + a.phase)) * 0.07 : 0;
+      const bob = moving
+        ? Math.abs(Math.sin(time * 11 + a.phase)) * 0.07
+        : p.busy
+          ? Math.abs(Math.sin(time * 6 + a.phase)) * 0.035
+          : 0;
       a.root.position.set(x + 0.5, (p.sitting ? 0.16 : 0) + bob, z + 0.5);
       a.body.scale.y = p.sitting ? 0.82 : 1;
 

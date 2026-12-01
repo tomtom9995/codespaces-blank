@@ -100,7 +100,7 @@ body {
 .debug-panel {
   position: absolute;
   left: calc(var(--safe-left) + 8px);
-  bottom: calc(var(--safe-bottom) + 8px);
+  top: calc(var(--safe-top) + 108px);
   padding: 6px 8px;
   border-radius: 8px;
   background: rgba(30, 24, 20, 0.72);
@@ -487,4 +487,37 @@ body {
 }
 .panel-body .btn.wide {
   min-height: 48px;
+}
+
+.tip {
+  position: absolute;
+  left: calc(var(--safe-left) + 10px);
+  right: calc(var(--safe-right) + 10px);
+  bottom: calc(var(--safe-bottom) + 86px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 12px;
+  border-radius: 16px;
+  background: #fff8d9;
+  box-shadow: 0 4px 16px rgba(74, 58, 50, 0.2);
+  font-size: 14px;
+  line-height: 1.35;
+  animation: tip-in 0.25s ease-out;
+}
+.tip-icon {
+  font-size: 22px;
+}
+.tip-text {
+  flex: 1;
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.has-panel .tip,
+.has-selection .tip {
+  display: none;
 }

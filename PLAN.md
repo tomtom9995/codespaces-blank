@@ -84,7 +84,8 @@ Mobiler Restaurant-Simulator (Aufbau-Sim im Stil von „Restaurant Empire“, 20
 - [x] Balancing-Test: 7 Tage headless mit festen Seeds – Standard-Setup macht Gewinn, neues Spiel überlebt, ohne Kellner gehen alle Gäste verloren
 
 ### M5 Feinschliff
-- [ ] Licht/Farben, Animationen (Laufwippen)
-- [ ] Sounds (WebAudio)
-- [ ] Tutorial-Hinweise
-- [ ] Performance (60 fps Mittelklasse-Handy)
+- [x] Licht/Farben nachjustiert, Teller mit Essen auf den Tischen, Geschirr auf schmutzigen Tischen
+- [x] Animationen: Laufwippen, Sitzpose, leichtes Wippen beim Essen/Arbeiten, pulsierende Status-Icons, aufsteigende Beträge
+- [x] Sounds per WebAudio-Synth (Tür, Kasse, verärgert, Bauen, Verkaufen, Klick, Tagesende), Ton an/aus im Menü
+- [x] Tutorial-Hinweise (nacheinander, abhängig vom Spielstand, „Tipps wieder anzeigen“ im Menü)
+- [x] Performance: geteilte Geometrien/Materialien, InstancedMesh für Boden und Teller, DPR ≤ 2, Pause bei verstecktem Tab

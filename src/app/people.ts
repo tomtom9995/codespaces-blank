@@ -46,6 +46,7 @@ export function toPersonViews(sim: SimState): PersonView[] {
       sitting,
       faceRot: seat?.rot ?? 0,
       icon,
+      busy: group?.phase === 'eating',
       urgency: urgency > 0.6 ? urgency : 0,
     });
   }
@@ -66,6 +67,7 @@ export function toPersonViews(sim: SimState): PersonView[] {
       sitting: false,
       faceRot: 0,
       icon,
+      busy: !!t && s.path.length === 0 && s.timer > 0,
       urgency: 0,
     });
   }

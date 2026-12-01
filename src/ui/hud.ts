@@ -23,7 +23,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
 
   const speedBar = el('div', 'speed-bar');
   const speeds: [Speed, string, string][] = [
-    [0, '⏸', 'Pause'],
+    [0, '❚❚', 'Pause'],
     [1, '1×', 'Normal'],
     [2, '2×', 'Schnell'],
     [4, '4×', 'Sehr schnell'],
