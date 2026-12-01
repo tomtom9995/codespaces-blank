@@ -3,7 +3,11 @@ import { parseParams } from './app/params';
 import { bindTouchInput } from './input/touch';
 import { createView } from './render/renderer';
 import { advanceClock, createClock } from './sim/clock';
-import { createSimState, stepSim } from './sim/state';
+import { CATALOG } from './sim/catalog';
+import { createDemoState } from './sim/scenarios';
+import { stepSim } from './sim/sim';
+import { createSimState, drainEvents } from './sim/state';
+import { objectAt } from './sim/world';
 import { mountBuildInfo } from './ui/buildInfo';
 import { mountDebug } from './ui/debug';
 import { mountHud } from './ui/hud';
@@ -13,7 +17,7 @@ const canvas = document.querySelector<HTMLCanvasElement>('#scene');
 const uiRoot = document.querySelector<HTMLElement>('#ui');
 if (!canvas || !uiRoot) throw new Error('Missing #scene or #ui');
 
-const sim = createSimState(params.seed);
+const sim = params.scenario === 'demo' ? createDemoState(params.seed) : createSimState(params.seed);
 const clock = createClock(1);
 const view = createView(canvas, sim.grid.width, sim.grid.depth);
 
@@ -33,7 +37,8 @@ bindTouchInput(canvas, {
     view.marker.visible = inside;
     if (inside) {
       view.marker.position.set(cx + 0.5, 0.01, cz + 0.5);
-      hud.setCell(`Feld ${cx + 1} / ${cz + 1}`);
+      const obj = objectAt(sim, cx, cz);
+      hud.setCell(`Feld ${cx + 1} / ${cz + 1}${obj ? ` · ${CATALOG[obj.type].name}` : ''}`);
     } else {
       hud.setCell('Tippe auf eine Fliese');
     }
@@ -62,6 +67,9 @@ function frame(now: number): void {
 
   const ticks = advanceClock(clock, dt);
   for (let i = 0; i < ticks; i++) stepSim(sim);
+  // Rendering/UI of sim events arrives in M2/M3; drop them for now.
+  drainEvents(sim);
+  hud.setCash(sim.cash);
 
   view.render();
 
@@ -77,6 +85,11 @@ function frame(now: number): void {
     debug.update({
       fps,
       tick: sim.tick,
+      objects: sim.objects.length,
+      guests: sim.guests.length,
+      groups: sim.groups.length,
+      served: sim.stats.guestsServed,
+      lost: sim.stats.guestsLost,
       zoom: view.rig.zoom,
       drawCalls: info.calls,
       triangles: info.triangles,

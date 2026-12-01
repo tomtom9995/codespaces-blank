@@ -52,11 +52,13 @@ Mobiler Restaurant-Simulator (Aufbau-Sim im Stil von „Restaurant Empire“, 20
 - Hinweis: `?scenario=demo` zeigt in M0 nur den leeren Raum; Inhalt folgt ab M2/M3.
 
 ### M1 Sim-Kern
-- [ ] Raster mit Belegung, Objektkatalog (Tisch 2er/4er, Stuhl, Herd, Theke, Pflanze) mit Kosten
-- [ ] Platzieren/Verkaufen als Commands (headless)
-- [ ] A*-Wegfindung auf dem Raster
-- [ ] Gäste: Spawn am Eingang, warten auf Tisch, setzen sich, gehen wieder
-- [ ] Headless-Tests (deterministisch mit festem Seed)
+- [x] Raster mit Belegung, Objektkatalog (Tisch 2er/4er, Stuhl, Herd, Theke, Pflanze) mit Kosten und Drehung
+- [x] Platzieren/Verkaufen als Commands (headless), 50 % Rückerstattung, Eingang + Wartefeld bleiben frei, belegte Tische/Stühle unverkäuflich
+- [x] Sitzplätze: Stühle orthogonal neben einem Tisch, bis zu dessen Kapazität
+- [x] A*-Wegfindung auf dem Raster (4er-Nachbarschaft, deterministisch)
+- [x] Gäste in Gruppen (1–4): kommen durch die Tür → warten auf Tisch → gehen zu ihren Stühlen → sitzen (Platzhalter-Verweildauer bis M3) → gehen; Geduld läuft ab → gehen verärgert; volle Warteschlange → abgewiesen
+- [x] Demo-Restaurant (`createDemoState`), mit `?scenario=demo` läuft die Sim (Zahlen unter `?debug=1`)
+- [x] Headless-Tests: Lebenszyklus, Determinismus, Speichern/Laden mitten im Lauf, Performance
 
 ### M2 Bauen & Darstellung
 - [ ] Sim-Zustand sichtbar (Objekte, Gäste) mit Interpolation

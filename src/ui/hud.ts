@@ -1,7 +1,7 @@
 import { formatMoney } from './format';
 
 /** Minimal M0 top bar; becomes the real HUD in M3. */
-export function mountHud(root: HTMLElement): { setCell(text: string): void } {
+export function mountHud(root: HTMLElement): { setCell(text: string): void; setCash(value: number): void } {
   const bar = document.createElement('div');
   bar.className = 'top-bar';
   const cash = document.createElement('div');
@@ -15,6 +15,10 @@ export function mountHud(root: HTMLElement): { setCell(text: string): void } {
   return {
     setCell: (text) => {
       cell.textContent = text;
+    },
+    setCash: (value) => {
+      const text = `💰 ${formatMoney(value)}`;
+      if (cash.textContent !== text) cash.textContent = text;
     },
   };
 }
