@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyCommand } from '../src/sim/commands';
 import { CONFIG } from '../src/sim/config';
+import { LOCATIONS } from '../src/sim/content';
 import { clockText, endDay } from '../src/sim/economy';
 import { createDemoState, createNewGame } from '../src/sim/scenarios';
 import { runTicks } from '../src/sim/sim';
@@ -25,9 +26,12 @@ describe('day cycle', () => {
     expect(s.phase).toBe('report');
     const r = s.reports[0];
     expect(r?.day).toBe(1);
-    expect(r?.wages).toBe(2 * CONFIG.wages.waiter + 2 * CONFIG.wages.cook);
-    expect(r?.rent).toBe(CONFIG.rentPerDay);
-    expect(r?.profit).toBeCloseTo((r?.revenue ?? 0) - (r?.foodCost ?? 0) - (r?.wages ?? 0) - (r?.rent ?? 0), 5);
+    expect(r?.wages).toBe(s.staff.reduce((sum, m) => sum + m.wage, 0));
+    expect(r?.rent).toBe(LOCATIONS[s.setup.location].rentPerDay);
+    expect(r?.profit).toBeCloseTo(
+      (r?.revenue ?? 0) - (r?.foodCost ?? 0) - (r?.wages ?? 0) - (r?.rent ?? 0) - (r?.marketing ?? 0),
+      5,
+    );
     expect(s.groups).toHaveLength(0);
     // Paused until the player starts the next day.
     const tick = s.tick;
@@ -84,10 +88,10 @@ describe('commands', () => {
 
   it('sets menu prices within bounds', () => {
     const s = createSimState(1);
-    applyCommand(s, { type: 'setPrice', dish: 'pasta', price: 999 });
-    expect(s.menu.find((d) => d.id === 'pasta')?.price).toBe(60);
-    applyCommand(s, { type: 'setPrice', dish: 'pasta', price: 0 });
-    expect(s.menu.find((d) => d.id === 'pasta')?.price).toBe(1);
+    applyCommand(s, { type: 'setPrice', dish: 'pomodoro', price: 999 });
+    expect(s.menu.find((d) => d.recipeId === 'pomodoro')?.price).toBe(80);
+    applyCommand(s, { type: 'setPrice', dish: 'pomodoro', price: 0 });
+    expect(s.menu.find((d) => d.recipeId === 'pomodoro')?.price).toBe(1);
   });
 });
 
@@ -104,10 +108,12 @@ describe('balancing (7 days headless, fixed seeds)', () => {
     });
   }
 
-  it('a new game survives a week without player input', () => {
+  it('a new game with a second waiter makes a profit over a week', () => {
     const s = createNewGame(44);
+    applyCommand(s, { type: 'hire', role: 'waiter' });
     playDays(s, 7);
     expect(s.phase).not.toBe('gameOver');
+    expect(s.reports.reduce((sum, r) => sum + r.profit, 0)).toBeGreaterThan(0);
   });
 
   it('without waiters guests are lost and the restaurant loses money', () => {

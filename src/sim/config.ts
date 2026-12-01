@@ -6,7 +6,6 @@ const S = TICKS_PER_SECOND;
 export const CONFIG = {
   gridWidth: 12,
   gridDepth: 16,
-  startCash: 3000,
   /** Fraction of the purchase price refunded when selling. */
   sellRefund: 0.5,
   /** Cells per tick. */
@@ -23,8 +22,12 @@ export const CONFIG = {
   /** In-game clock: 11:00 to 23:00. */
   openHour: 11,
   closeHour: 23,
-  rentPerDay: 90,
-  wages: { waiter: 40, cook: 50 } as const,
+  /** Fair daily wage = base + perSkill × skill. */
+  wages: {
+    waiter: { base: 22, perSkill: 7 },
+    cook: { base: 26, perSkill: 9 },
+    host: { base: 20, perSkill: 5 },
+  } as const,
   maxStaffPerRole: 6,
   /** Consecutive loss days that end the game. */
   lossDaysForGameOver: 3,

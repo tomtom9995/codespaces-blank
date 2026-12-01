@@ -1,0 +1,43 @@
+import { CUISINES } from './content';
+import { ambienceScore } from './feedback';
+import type { SimState } from './state';
+
+export interface GoalDef {
+  id: string;
+  icon: string;
+  title: string;
+  check(state: SimState): boolean;
+}
+
+export const GOALS: readonly GoalDef[] = [
+  { id: 'day1', icon: '🎉', title: 'Den ersten Tag überstehen', check: (s) => s.reports.length >= 1 || s.day > 1 },
+  { id: 'guests50', icon: '🍽️', title: '50 Gäste bewirten', check: (s) => s.stats.guestsServed >= 50 },
+  {
+    id: 'profit300',
+    icon: '💰',
+    title: '300 € Gewinn an einem Tag',
+    check: (s) => s.reports.some((r) => r.profit >= 300),
+  },
+  {
+    id: 'recipes3',
+    icon: '📖',
+    title: '3 neue Rezepte lernen',
+    check: (s) => s.knownRecipes.length - CUISINES[s.setup.cuisine].recipes.filter((r) => r.learnCost === 0).length >= 3,
+  },
+  { id: 'ambience', icon: '✨', title: 'Ambiente auf 70 % bringen', check: (s) => ambienceScore(s) >= 0.7 },
+  { id: 'gourmet10', icon: '🎩', title: '10 Feinschmecker begeistern', check: (s) => s.stats.gourmetsDelighted >= 10 },
+  { id: 'rating4', icon: '⭐', title: 'Bewertung 4,0 ★ erreichen', check: (s) => s.rating >= 4 },
+  { id: 'team6', icon: '👥', title: 'Team mit 6 Leuten', check: (s) => s.staff.length >= 6 },
+  { id: 'week', icon: '📅', title: 'Eine Woche durchhalten', check: (s) => s.reports.length >= 7 || s.day > 7 },
+  { id: 'cash10k', icon: '🏦', title: '10.000 € in der Kasse', check: (s) => s.cash >= 10000 },
+  { id: 'rating45', icon: '🏆', title: 'Bewertung 4,5 ★ erreichen', check: (s) => s.rating >= 4.5 },
+];
+
+/** Marks newly reached goals and emits events. */
+export function checkGoals(state: SimState): void {
+  for (const g of GOALS) {
+    if (state.goals.includes(g.id) || !g.check(state)) continue;
+    state.goals.push(g.id);
+    state.events.push({ type: 'goalReached', goal: g.title });
+  }
+}

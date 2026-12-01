@@ -9,6 +9,7 @@ export interface HudHandlers {
   onStaff(): void;
   onMenu(): void;
   onOptions(): void;
+  onCheck(): void;
   onSpeed(speed: Speed): void;
 }
 
@@ -37,16 +38,23 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
   }
   root.appendChild(speedBar);
 
+  // "What's missing?" hint, like a need alert in a life sim.
+  const need = button('need-chip hidden', '', h.onCheck);
+  root.appendChild(need);
+
   const bottom = el('div', 'bottom-bar');
   bottom.append(
-    button('btn big', '🔨 Bauen', h.onBuild),
+    button('btn big', '🔨', h.onBuild),
     button('btn big', '👥', h.onStaff),
     button('btn big', '📋', h.onMenu),
+    button('btn big', '📊', h.onCheck),
     button('btn big', '☰', h.onOptions),
   );
-  const [, staffBtn, menuBtn, optBtn] = [...bottom.children] as HTMLButtonElement[];
+  const [buildBtn, staffBtn, menuBtn, checkBtn, optBtn] = [...bottom.children] as HTMLButtonElement[];
+  buildBtn?.setAttribute('aria-label', 'Bauen');
   staffBtn?.setAttribute('aria-label', 'Personal');
   menuBtn?.setAttribute('aria-label', 'Speisekarte');
+  checkBtn?.setAttribute('aria-label', 'Restaurant-Check');
   optBtn?.setAttribute('aria-label', 'Optionen');
   root.appendChild(bottom);
 
@@ -66,6 +74,12 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
     },
     setSpeed(speed: Speed) {
       for (const [s, b] of speedButtons) b.classList.toggle('active', s === speed);
+    },
+    /** Shows the most urgent need (or hides the chip). */
+    setNeed(text: string | null, severe: boolean) {
+      need.classList.toggle('hidden', !text);
+      need.classList.toggle('severe', severe);
+      if (text && need.textContent !== text) need.textContent = text;
     },
     setMode(mode: Mode) {
       bottom.classList.toggle('hidden', mode === 'build');

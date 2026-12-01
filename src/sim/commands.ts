@@ -1,8 +1,9 @@
 import type { ObjectType, Rotation } from './catalog';
 import type { StaffRole } from './config';
+import { INGREDIENTS, MARKETING } from './content';
 import { startNextDay } from './economy';
-import { MAX_PRICE, MIN_PRICE } from './menu';
-import { fireStaff, hireStaff } from './staff';
+import { MAX_PRICE, MIN_PRICE, addToMenu, learnRecipe, removeFromMenu, type MenuError } from './menu';
+import { fireStaff, hireCandidate, hireStaff, raiseWage } from './staff';
 import type { SimState } from './state';
 import { placeObject, sellObject, type PlaceError, type SellError } from './world';
 
@@ -11,12 +12,22 @@ export type Command =
   | { type: 'place'; object: ObjectType; x: number; z: number; rot: Rotation }
   | { type: 'sell'; id: number }
   | { type: 'hire'; role: StaffRole }
+  | { type: 'hireCandidate'; id: number }
   | { type: 'fire'; id: number }
+  | { type: 'raise'; id: number }
   | { type: 'setPrice'; dish: string; price: number }
+  | { type: 'learnRecipe'; id: string }
+  | { type: 'addToMenu'; id: string }
+  | { type: 'removeFromMenu'; id: string }
+  | { type: 'setIngredients'; level: number }
+  | { type: 'setMarketing'; level: number }
   | { type: 'startDay' };
 
-export type CommandError = PlaceError | SellError | 'staffLimit' | 'invalid';
+export type CommandError = PlaceError | SellError | MenuError | 'staffLimit' | 'invalid';
 export type CommandResult = { ok: true; id?: number } | { ok: false; error: CommandError };
+
+const fail = (error: CommandError): CommandResult => ({ ok: false, error });
+const done = (err: MenuError | null): CommandResult => (err ? fail(err) : { ok: true });
 
 export function applyCommand(state: SimState, cmd: Command): CommandResult {
   switch (cmd.type) {
@@ -26,18 +37,38 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
       return sellObject(state, cmd.id);
     case 'hire': {
       const s = hireStaff(state, cmd.role);
-      return s ? { ok: true, id: s.id } : { ok: false, error: 'staffLimit' };
+      return s ? { ok: true, id: s.id } : fail('staffLimit');
+    }
+    case 'hireCandidate': {
+      const s = hireCandidate(state, cmd.id);
+      return typeof s === 'string' ? fail(s) : { ok: true, id: s.id };
     }
     case 'fire':
-      return fireStaff(state, cmd.id) ? { ok: true } : { ok: false, error: 'notFound' };
+      return fireStaff(state, cmd.id) ? { ok: true } : fail('notFound');
+    case 'raise':
+      return raiseWage(state, cmd.id) ? { ok: true } : fail('notFound');
     case 'setPrice': {
-      const d = state.menu.find((m) => m.id === cmd.dish);
-      if (!d) return { ok: false, error: 'notFound' };
-      d.price = Math.max(MIN_PRICE, Math.min(MAX_PRICE, Math.round(cmd.price)));
+      const d = state.menu.find((m) => m.recipeId === cmd.dish);
+      if (!d) return fail('notFound');
+      d.price = Math.max(MIN_PRICE, Math.min(MAX_PRICE, Math.round(cmd.price * 2) / 2));
       return { ok: true };
     }
+    case 'learnRecipe':
+      return done(learnRecipe(state, cmd.id));
+    case 'addToMenu':
+      return done(addToMenu(state, cmd.id));
+    case 'removeFromMenu':
+      return done(removeFromMenu(state, cmd.id));
+    case 'setIngredients':
+      if (!INGREDIENTS[cmd.level]) return fail('invalid');
+      state.ingredientLevel = cmd.level;
+      return { ok: true };
+    case 'setMarketing':
+      if (!MARKETING[cmd.level]) return fail('invalid');
+      state.marketing = cmd.level;
+      return { ok: true };
     case 'startDay':
-      return startNextDay(state) ? { ok: true } : { ok: false, error: 'invalid' };
+      return startNextDay(state) ? { ok: true } : fail('invalid');
   }
 }
 
@@ -49,6 +80,9 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   noCash: 'Nicht genug Geld',
   notFound: 'Nicht gefunden',
   inUse: 'Wird gerade benutzt',
-  staffLimit: 'Mehr Personal passt nicht',
+  staffLimit: 'Mehr Personal dieser Art passt nicht',
   invalid: 'Gerade nicht möglich',
+  menuFull: 'Die Karte ist voll (max. 8 Gerichte)',
+  known: 'Rezept schon bekannt',
+  lastMain: 'Mindestens ein Hauptgericht muss bleiben',
 };

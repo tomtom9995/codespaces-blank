@@ -1,12 +1,12 @@
 import type { ObjectType, Rotation } from './catalog';
 import { CONFIG, type StaffRole } from './config';
+import { CUISINES, LOCATIONS, type CuisineId, type LocationId, type Segment, type ThemeId } from './content';
 import { cellIndex, type GridSize } from './grid';
-import { defaultMenu, type Dish } from './menu';
 import { createRng, type RngState } from './rng';
 
 export const GRID_WIDTH = CONFIG.gridWidth;
 export const GRID_DEPTH = CONFIG.gridDepth;
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface PlacedObject {
   id: number;
@@ -55,13 +55,30 @@ export interface Group {
   waitPhases: number;
   /** Generic countdown (eating). */
   timer: number;
-  /** Dish ids ordered (one per member) once the order was taken. */
+  segment: Segment;
+  /** Recipe ids ordered once the order was taken (all courses of all members). */
   dishes: string[];
+  /** Number of courses guests wanted but the menu did not offer. */
+  missingCourses: number;
+  /** Average quality of the food served (0..1, set when served). */
+  foodQuality: number;
   bill: number;
   /** Left because patience ran out. */
   angry: boolean;
+  /** Phase in which the group lost its patience ('' if it did not). */
+  lostIn: GroupPhase | '';
   /** 0..1, set when the group leaves. */
   satisfaction: number;
+  /** Satisfaction components when the group left (for feedback). */
+  scores: SatisfactionScores | null;
+}
+
+export interface SatisfactionScores {
+  service: number;
+  food: number;
+  price: number;
+  ambience: number;
+  variety: number;
 }
 
 export interface Guest extends Walker {
@@ -86,6 +103,16 @@ export type JobStage = 'go' | 'work' | 'goDeliver' | 'deliver';
 
 export interface Staff extends Walker {
   role: StaffRole;
+  name: string;
+  /** 1..5 */
+  skill: number;
+  xp: number;
+  /** 0..1 */
+  morale: number;
+  /** Daily wage. */
+  wage: number;
+  /** Ticks spent working today (utilisation). */
+  busyTicks: number;
   /** Current task id (0 = idle). */
   taskId: number;
   stage: JobStage;
@@ -103,6 +130,49 @@ export interface Order {
   /** Where the finished plates wait (counter or stove id). */
   pickupId: number;
   costCharged: boolean;
+  /** Average dish quality, set when cooking finishes. */
+  quality: number;
+}
+
+export interface Candidate {
+  id: number;
+  role: StaffRole;
+  name: string;
+  skill: number;
+  wage: number;
+}
+
+export interface MenuItem {
+  recipeId: string;
+  price: number;
+}
+
+export interface Feedback {
+  day: number;
+  text: string;
+  good: boolean;
+  segment: Segment;
+}
+
+/** Rolling averages (0..1, 1 = good) that feed the restaurant check. */
+export interface Metrics {
+  tableWait: number;
+  orderWait: number;
+  foodWait: number;
+  payWait: number;
+  food: number;
+  price: number;
+  ambience: number;
+  variety: number;
+  /** Share of arriving groups admitted (not turned away). */
+  admitted: number;
+}
+
+export interface RestaurantSetup {
+  name: string;
+  location: LocationId;
+  cuisine: CuisineId;
+  theme: ThemeId;
 }
 
 export type SimEvent =
@@ -114,12 +184,17 @@ export type SimEvent =
   | { type: 'payment'; amount: number; x: number; z: number }
   | { type: 'groupLeft'; groupId: number; size: number; angry: boolean }
   | { type: 'dayEnded'; day: number }
+  | { type: 'staffQuit'; name: string }
+  | { type: 'skillUp'; name: string; skill: number }
+  | { type: 'goalReached'; goal: string }
+  | { type: 'feedback'; text: string; good: boolean }
   | { type: 'gameOver' };
 
 export interface SimStats {
   guestsServed: number;
   guestsLost: number;
   groupsArrived: number;
+  gourmetsDelighted: number;
 }
 
 export interface DayStats {
@@ -129,12 +204,16 @@ export interface DayStats {
   lost: number;
   satisfactionSum: number;
   satisfactionCount: number;
+  /** Complaint counts by category id. */
+  complaints: Record<string, number>;
+  praise: number;
 }
 
 export interface DayReport extends DayStats {
   day: number;
   wages: number;
   rent: number;
+  marketing: number;
   profit: number;
   /** Day rating from guest satisfaction, 0..5. */
   dayRating: number;
@@ -155,6 +234,7 @@ export interface SimState {
   tick: number;
   rng: RngState;
   grid: GridSize;
+  setup: RestaurantSetup;
   /** Door cell on the front edge; guests spawn and despawn here. */
   entrance: number;
   /** Cell just inside the door where groups queue. */
@@ -171,7 +251,16 @@ export interface SimState {
   tasks: Task[];
   /** Tables that need cleaning before the next group. */
   dirtyTables: number[];
-  menu: Dish[];
+  menu: MenuItem[];
+  knownRecipes: string[];
+  /** 0 = Einfach, 1 = Standard, 2 = Premium. */
+  ingredientLevel: number;
+  /** Index into MARKETING. */
+  marketing: number;
+  candidates: Candidate[];
+  metrics: Metrics;
+  feedback: Feedback[];
+  goals: string[];
   phase: SimPhase;
   day: number;
   dayTick: number;
@@ -187,10 +276,31 @@ export interface SimState {
 }
 
 export function emptyDayStats(): DayStats {
-  return { revenue: 0, foodCost: 0, served: 0, lost: 0, satisfactionSum: 0, satisfactionCount: 0 };
+  return {
+    revenue: 0,
+    foodCost: 0,
+    served: 0,
+    lost: 0,
+    satisfactionSum: 0,
+    satisfactionCount: 0,
+    complaints: {},
+    praise: 0,
+  };
 }
 
-export function createSimState(seed: number): SimState {
+export const DEFAULT_SETUP: RestaurantSetup = {
+  name: 'Mein Restaurant',
+  location: 'hafen',
+  cuisine: 'italian',
+  theme: 'landhaus',
+};
+
+/**
+ * Bare state (empty room, no staff, starting recipes on the menu).
+ * Use scenarios.createNewGame for a playable start.
+ */
+export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SETUP): SimState {
+  const recipes = CUISINES[setup.cuisine].recipes.filter((x) => x.learnCost === 0);
   const grid = { width: GRID_WIDTH, depth: GRID_DEPTH };
   const doorX = Math.floor(grid.width / 2);
   return {
@@ -199,9 +309,10 @@ export function createSimState(seed: number): SimState {
     tick: 0,
     rng: createRng(seed),
     grid,
+    setup: { ...setup },
     entrance: cellIndex(grid, doorX, grid.depth - 1),
     waitCell: cellIndex(grid, doorX, grid.depth - 2),
-    cash: CONFIG.startCash,
+    cash: LOCATIONS[setup.location].startCash,
     nextId: 1,
     objects: [],
     occupancy: new Array<number>(grid.width * grid.depth).fill(0),
@@ -211,7 +322,24 @@ export function createSimState(seed: number): SimState {
     orders: [],
     tasks: [],
     dirtyTables: [],
-    menu: defaultMenu(),
+    menu: recipes.map((x) => ({ recipeId: x.id, price: x.basePrice })),
+    knownRecipes: recipes.map((x) => x.id),
+    ingredientLevel: 1,
+    marketing: 0,
+    candidates: [],
+    metrics: {
+      tableWait: 1,
+      orderWait: 1,
+      foodWait: 1,
+      payWait: 1,
+      food: 0.7,
+      price: 0.8,
+      ambience: 0.6,
+      variety: 1,
+      admitted: 1,
+    },
+    feedback: [],
+    goals: [],
     phase: 'running',
     day: 1,
     dayTick: 0,
@@ -220,7 +348,7 @@ export function createSimState(seed: number): SimState {
     reports: [],
     rating: CONFIG.startRating,
     lossStreak: 0,
-    stats: { guestsServed: 0, guestsLost: 0, groupsArrived: 0 },
+    stats: { guestsServed: 0, guestsLost: 0, groupsArrived: 0, gourmetsDelighted: 0 },
     events: [],
   };
 }

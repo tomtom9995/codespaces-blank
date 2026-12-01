@@ -19,6 +19,7 @@ export function mountBuildBar(root: HTMLElement, h: BuildBarHandlers) {
     const def = CATALOG[type];
     const b = button('catalog-item', '', () => h.onSelect(type));
     b.append(el('span', 'ci-icon', def.icon), el('span', 'ci-name', def.name), el('span', 'ci-price', formatMoney(def.cost)));
+    if (def.ambience) b.append(el('span', 'ci-hint', `✨ +${def.ambience}`));
     items.set(type, b);
     strip.appendChild(b);
   }

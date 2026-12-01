@@ -1,8 +1,26 @@
+import { COMPLAINT_LABELS } from '../sim/feedback';
 import type { DayReport } from '../sim/state';
 import { button, el } from './dom';
 import { formatMoney, formatSigned } from './format';
 import { mountModal } from './sheet';
 import { ratingText, stars } from './stars';
+
+function complaintLines(r: DayReport): HTMLElement[] {
+  const top = Object.entries(r.complaints)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3);
+  const out: HTMLElement[] = [el('div', 'report-sub', `Gästestimmen: ${r.praise} × Lob`)];
+  if (top.length > 0) {
+    out.push(
+      el(
+        'div',
+        'report-sub bad',
+        `Häufigste Beschwerden: ${top.map(([k, n]) => `${COMPLAINT_LABELS[k as keyof typeof COMPLAINT_LABELS] ?? k} (${n})`).join(', ')}`,
+      ),
+    );
+  }
+  return out;
+}
 
 export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame(): void }) {
   const modal = mountModal(root);
@@ -19,12 +37,14 @@ export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame
         line('Wareneinsatz', formatSigned(-r.foodCost)),
         line('Löhne', formatSigned(-r.wages)),
         line('Miete', formatSigned(-r.rent)),
+        ...(r.marketing > 0 ? [line('Werbung', formatSigned(-r.marketing))] : []),
         line('Gewinn', formatSigned(r.profit), r.profit >= 0 ? 'good total' : 'bad total'),
         line('Gäste bedient', String(r.served)),
         line('Gäste verloren', String(r.lost), r.lost > 0 ? 'bad' : ''),
         line('Heute', `${stars(r.dayRating)} ${ratingText(r.dayRating)}`),
         line('Bewertung', `${stars(r.rating)} ${ratingText(r.rating)}`, 'total'),
         line('Kasse', formatMoney(r.cash)),
+        ...complaintLines(r),
         button('btn big good wide', 'Nächster Tag ▶', () => {
           modal.close();
           h.onNextDay();

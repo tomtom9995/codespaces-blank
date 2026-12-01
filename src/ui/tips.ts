@@ -12,7 +12,7 @@ interface Tip {
 const TIPS: Tip[] = [
   {
     id: 'welcome',
-    text: 'Willkommen! Gäste kommen durch die Tür vorne links. Kellner und Koch arbeiten von selbst – du kümmerst dich ums Restaurant.',
+    text: 'Willkommen! Gäste kommen durch die Tür vorne links. Kellner und Koch arbeiten von selbst – du führst das Restaurant.',
     when: () => true,
   },
   {
@@ -21,28 +21,33 @@ const TIPS: Tip[] = [
     when: () => true,
   },
   {
-    id: 'build',
-    text: 'Unter 🔨 Bauen stellst du Tische und Stühle auf. Ein Stuhl zählt nur, wenn er direkt neben einem Tisch steht.',
+    id: 'check',
+    text: 'Oben links erscheint, was gerade fehlt. Unter 📊 siehst du alle Bereiche als Leisten – wie Bedürfnisse in einer Lebenssimulation.',
     when: (s) => s.dayTick > 300 || s.day > 1,
   },
   {
     id: 'icons',
-    text: 'Symbole über den Köpfen zeigen, worauf Gäste warten: ⏳ Tisch, ✋ Bestellung, 🍽️ Essen, 💶 Rechnung. Pulsieren heißt: gleich reißt die Geduld.',
+    text: 'Symbole über den Köpfen: ⏳ Tisch, ✋ Bestellung, 🍽️ Essen, 💶 Rechnung. Pulsieren heißt: gleich reißt die Geduld.',
     when: (s) => s.groups.some((g) => g.phase === 'ordering' || g.phase === 'waitingFood'),
   },
   {
+    id: 'build',
+    text: 'Unter 🔨 stellst du Tische, Stühle und Deko auf. Deko hebt das Ambiente – wichtig für Feinschmecker.',
+    when: (s) => s.dayTick > 900 || s.day > 1,
+  },
+  {
     id: 'staff',
-    text: 'Gäste gehen verärgert? Stelle unter 👥 mehr Kellner oder Köche ein – das kostet aber Lohn.',
+    text: 'Unter 👥 → Bewerber findest du jeden Tag neue Leute. Ein Empfang macht wartende Gäste geduldiger. Achte auf die Stimmung!',
     when: (s) => s.dayStats.lost > 0 || s.day > 1,
   },
   {
     id: 'menu',
-    text: 'In der Speisekarte 📋 legst du die Preise fest. Zu teuer verärgert Gäste und senkt die Bewertung ★.',
+    text: 'In der Speisekarte 📋 lernst du neue Rezepte, legst Preise fest und wählst die Zutatenqualität.',
     when: (s) => s.day > 1,
   },
   {
     id: 'speed',
-    text: 'Oben rechts steuerst du das Tempo: ⏸ Pause, 1×, 2× oder 4×. Nach drei Verlusttagen in Folge ist Schluss!',
+    text: 'Oben rechts steuerst du das Tempo. Unter 📊 → Ziele findest du Meilensteine. Nach drei Verlusttagen in Folge ist Schluss!',
     when: (s) => s.day > 1,
   },
 ];

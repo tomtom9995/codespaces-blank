@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG } from '../src/sim/catalog';
-import { CONFIG } from '../src/sim/config';
 import { cellIndex, cellOf } from '../src/sim/grid';
 import { createSimState } from '../src/sim/state';
 import { canPlace, computeSeating, objectAt, placeObject, sellObject } from '../src/sim/world';
@@ -8,9 +7,10 @@ import { canPlace, computeSeating, objectAt, placeObject, sellObject } from '../
 describe('placing and selling objects', () => {
   it('places an object, charges its cost and occupies its footprint', () => {
     const s = createSimState(1);
+    const cash0 = s.cash;
     const r = placeObject(s, 'table4', 3, 4, 0);
     expect(r.ok).toBe(true);
-    expect(s.cash).toBe(CONFIG.startCash - CATALOG.table4.cost);
+    expect(s.cash).toBe(cash0 - CATALOG.table4.cost);
     expect(objectAt(s, 3, 4)?.type).toBe('table4');
     expect(objectAt(s, 4, 4)?.type).toBe('table4');
     expect(objectAt(s, 5, 4)).toBeUndefined();

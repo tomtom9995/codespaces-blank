@@ -13,6 +13,10 @@ export function mat(color: number): THREE.MeshStandardMaterial {
   return m;
 }
 
+function glowMat(color: number): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.55, flatShading: true });
+}
+
 const geoCache = new Map<string, THREE.BufferGeometry>();
 function cached(key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry {
   let g = geoCache.get(key);
@@ -115,6 +119,48 @@ export function createObjectMesh(type: ObjectType): THREE.Group {
       g.add(ico(0.3, PALETTE.leaf, 0, 0.62, 0));
       g.add(ico(0.2, PALETTE.leafDark, 0.12, 0.85, 0.05));
       g.add(ico(0.17, PALETTE.leaf, -0.1, 0.92, -0.08));
+      break;
+    }
+    case 'lamp': {
+      g.add(cyl(0.16, 0.2, 0.06, PALETTE.woodDark, 0, 0, 0, 10));
+      g.add(cyl(0.03, 0.03, 1.3, PALETTE.woodDark, 0, 0.06, 0, 6));
+      const shade = cyl(0.14, 0.24, 0.3, PALETTE.lampShade, 0, 1.3, 0, 10);
+      shade.material = glowMat(PALETTE.lampShade);
+      g.add(shade);
+      break;
+    }
+    case 'shelf': {
+      // Open bookshelf facing +z, back panel at -z.
+      g.add(box(0.9, 1.5, 0.06, PALETTE.woodDark, 0, 0, -0.4));
+      for (const x of [-0.42, 0.42]) g.add(box(0.06, 1.5, 0.42, PALETTE.wood, x, 0, -0.2));
+      for (const y of [0, 0.38, 0.76, 1.14, 1.47]) g.add(box(0.84, 0.04, 0.42, PALETTE.wood, 0, y, -0.2));
+      for (const y of [0.04, 0.42, 0.8, 1.18]) {
+        g.add(box(0.16, 0.28, 0.26, PALETTE.books, -0.26, y, -0.24));
+        g.add(box(0.1, 0.24, 0.26, PALETTE.seat, -0.1, y, -0.24));
+        g.add(box(0.14, 0.3, 0.26, PALETTE.counter, 0.06, y, -0.24));
+        g.add(box(0.12, 0.22, 0.26, PALETTE.lampShade, 0.24, y, -0.24));
+      }
+      break;
+    }
+    case 'aquarium': {
+      g.add(box(W - 0.15, 0.6, D - 0.3, PALETTE.woodDark, 0, 0));
+      const tank = box(W - 0.2, 0.7, D - 0.35, PALETTE.water, 0, 0.6);
+      tank.material = new THREE.MeshStandardMaterial({ color: PALETTE.water, transparent: true, opacity: 0.6, roughness: 0.2 });
+      g.add(tank);
+      g.add(ico(0.07, 0xf2a03d, -0.3, 0.95, 0));
+      g.add(ico(0.06, 0xe5634f, 0.25, 1.05, 0.05));
+      g.add(ico(0.05, 0xf6d186, 0.05, 0.8, -0.05));
+      g.add(box(W - 0.15, 0.05, D - 0.3, PALETTE.woodDark, 0, 1.3));
+      break;
+    }
+    case 'fountain': {
+      g.add(cyl(0.85, 0.9, 0.35, PALETTE.stone, 0, 0, 0, 12));
+      const pool = cyl(0.75, 0.75, 0.05, PALETTE.water, 0, 0.32, 0, 12);
+      pool.material = new THREE.MeshStandardMaterial({ color: PALETTE.water, transparent: true, opacity: 0.8, roughness: 0.2 });
+      g.add(pool);
+      g.add(cyl(0.12, 0.16, 0.8, PALETTE.stone, 0, 0.35, 0, 8));
+      g.add(cyl(0.35, 0.2, 0.12, PALETTE.stone, 0, 1.1, 0, 10));
+      g.add(ico(0.12, PALETTE.water, 0, 1.3, 0));
       break;
     }
   }

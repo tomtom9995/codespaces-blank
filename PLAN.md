@@ -89,3 +89,48 @@ Mobiler Restaurant-Simulator (Aufbau-Sim im Stil von „Restaurant Empire“, 20
 - [x] Sounds per WebAudio-Synth (Tür, Kasse, verärgert, Bauen, Verkaufen, Klick, Tagesende), Ton an/aus im Menü
 - [x] Tutorial-Hinweise (nacheinander, abhängig vom Spielstand, „Tipps wieder anzeigen“ im Menü)
 - [x] Performance: geteilte Geometrien/Materialien, InstancedMesh für Boden und Teller, DPR ≤ 2, Pause bei verstecktem Tab
+
+## Ausbau „Tiefe“ (M6–M10)
+
+Vorbild sind die Systeme klassischer Restaurant-Aufbausims wie *Restaurant Empire* (2003):
+- Rezepte mit Zutatenqualität, Kochzeit und Schwierigkeit
+- Personal mit Können, Gehalt und Stimmung
+- Pflichtrolle Empfang
+- Deko und Ambiente
+- Werbebudget
+- Auswahl auf der Speisekarte
+- Abwägung zwischen Qualität und Kosten
+
+Übernommen werden nur Mechaniken. Namen, Figuren, Story, Rezeptliste und Optik sind eigene Inhalte.
+
+### M6 Onboarding
+- [x] Neues Spiel startet mit einem Assistenten: Restaurantname, **Standort** (Miete, Laufkundschaft, Gästemix), **Küche** (bestimmt den Rezeptpool), **Look** (Farbwelt für Boden, Wände, Möbel)
+- [x] Look wirkt im Rendering, Standort und Küche wirken in der Sim
+
+### M7 Rezepte & Speisekarte
+- [x] Rezeptpool je Küche mit Gängen (Vorspeise, Hauptgang, Dessert, Getränk), Schwierigkeit, Kochzeit, Einsatz
+- [x] Karte mit bis zu 8 Gerichten, Rezepte dazulernen (kostet), **Zutatenqualität** Einfach/Standard/Premium
+- [x] Gäste bestellen mehrere Gänge; die Essensqualität ergibt sich aus Zutaten, Koch-Können und Schwierigkeit
+
+### M8 Personal-Tiefe
+- [x] Bewerbermarkt (täglich neu) mit Namen, Können 1–5 und Gehaltsforderung
+- [x] Stimmung (Auslastung, Gehalt), Gehaltserhöhung, Kündigung bei schlechter Stimmung
+- [x] Erfahrung → Können steigt; Können und Stimmung wirken auf Tempo und Qualität
+- [x] Neue Rolle **Empfang**: begrüßt, macht geduldiger
+
+### M9 Ambiente, Werbung, Gästetypen
+- [x] Deko-Objekte (Lampe, Bücherregal, Aquarium, Brunnen) mit Ambiente-Wert
+- [x] Werbebudget (Keine/Flyer/Zeitung/Radio) mit Tageskosten und mehr Andrang
+- [x] Gästetypen Sparfuchs/Normal/Feinschmecker mit eigenen Ansprüchen an Preis, Qualität und Ambiente; der Standort bestimmt den Mix
+
+### M10 Restaurant-Check („Was fehlt?“)
+- [x] Bedürfnis-Leisten wie in Simulationen: Plätze, Service, Küche, Essen, Preise, Auswahl, Ambiente, Personal, Sauberkeit
+- [x] Die dringendste Baustelle steht als Hinweis im HUD, dazu eine konkrete Empfehlung
+- [x] Gästestimmen (Lob/Beschwerden) und Top-Beschwerden im Tagesbericht
+- [x] Ziele/Erfolge als Orientierung (11 Ziele, Toast beim Erreichen)
+
+### Ideen für später
+- [ ] Mehrere Restaurants / Filialen, Standortwechsel
+- [ ] Größere bzw. erweiterbare Räume
+- [ ] Lieferanten-Ereignisse (Sonderangebote, Engpässe), Kritiker-Besuche
+- [ ] Personal antippen → Detailkarte, Schichten/Pausen

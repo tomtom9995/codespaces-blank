@@ -2,6 +2,8 @@
 
 Mobiler Restaurant-Simulator (Aufbau-Sim) als Web-App – TypeScript, Vite, Three.js.
 
+Standort, Küche und Look wählen, Rezepte lernen, Personal mit Können und Stimmung führen, Ambiente aufbauen, werben – und im Restaurant-Check sehen, was gerade fehlt.
+
 - Spielen: https://tomtom9995.github.io/codespaces-blank/
 - `?debug=1` – FPS, Sim-Infos, eruda-Konsole
 - `?scenario=demo` – Demo-Restaurant (wird nicht gespeichert)

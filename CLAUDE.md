@@ -18,7 +18,10 @@ Projekt: mobiler Restaurant-Simulator als Web-App (TypeScript + Vite + Three.js)
 ## Sim-Module (`src/sim/`)
 - `state.ts` Zustand/Typen, `sim.ts` Tick, `world.ts` Bauen/Sitzplätze, `pathfinding.ts` A*, `movement.ts` Laufen
 - `guests.ts` Gästegruppen, `staff.ts` Personal + Jobs, `tasks.ts` Aufgaben-Queue, `economy.ts` Tageszyklus, `menu.ts` Speisekarte
+- `content.ts` Standorte, Küchen/Rezepte, Gästetypen, Werbung, Zutaten, Looks, Namen
+- `feedback.ts` Ambiente, Kennzahlen, Gästestimmen · `advisor.ts` Restaurant-Check (Bedürfnis-Leisten) · `goals.ts` Ziele
 - `commands.ts` einzige Schreib-Schnittstelle für die UI, `scenarios.ts` Neues Spiel + Demo, `config.ts` Balancing-Konstanten
+- Spielstand-Format ändert sich → `SAVE_VERSION` in `state.ts` erhöhen (alte Stände starten dann das Onboarding neu).
 - Zum Debuggen im Browser: `__game.skip(n)` spult n Ticks vor, `__game.sim` ist der Zustand.
 
 ## Tests

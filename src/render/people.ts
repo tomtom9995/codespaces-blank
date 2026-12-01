@@ -11,7 +11,7 @@ export interface PersonView {
   pz: number;
   shirt: number;
   /** Optional accessory. */
-  outfit: 'guest' | 'waiter' | 'cook';
+  outfit: 'guest' | 'waiter' | 'cook' | 'host';
   /** Sitting on a chair; `faceRot` gives the direction (0:+z,1:+x,2:-z,3:-x). */
   sitting: boolean;
   faceRot: number;
@@ -94,7 +94,8 @@ export class PeopleLayer {
 
   private create(p: PersonView): Actor {
     const root = new THREE.Group();
-    const shirt = p.outfit === 'cook' ? 0xfdfbf7 : p.outfit === 'waiter' ? 0x3d4452 : p.shirt;
+    const shirt =
+      p.outfit === 'cook' ? 0xfdfbf7 : p.outfit === 'waiter' ? 0x3d4452 : p.outfit === 'host' ? 0x8e3b46 : p.shirt;
     const body = new THREE.Mesh(bodyGeo, mat(shirt));
     body.position.y = 0.42;
     body.castShadow = true;
@@ -107,6 +108,12 @@ export class PeopleLayer {
       const hat = new THREE.Mesh(hatGeo, mat(0xffffff));
       hat.position.y = 1.04;
       root.add(hat);
+    }
+    if (p.outfit === 'host') {
+      const bow = new THREE.Mesh(apronGeo, mat(0xd4af5a));
+      bow.scale.set(0.5, 0.25, 1);
+      bow.position.set(0, 0.68, 0.16);
+      root.add(bow);
     }
     if (p.outfit === 'waiter') {
       const apron = new THREE.Mesh(apronGeo, mat(0xfdfbf7));

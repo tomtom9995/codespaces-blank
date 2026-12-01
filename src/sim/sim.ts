@@ -1,4 +1,5 @@
 import { checkDayEnd } from './economy';
+import { checkGoals } from './goals';
 import { stepGuests } from './guests';
 import { reopenSkippedTasks, stepStaff } from './staff';
 import type { SimState } from './state';
@@ -11,6 +12,7 @@ export function stepSim(state: SimState): void {
   stepGuests(state);
   stepStaff(state);
   reopenSkippedTasks(state);
+  if (state.tick % 50 === 0) checkGoals(state);
   checkDayEnd(state);
 }
 

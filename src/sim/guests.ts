@@ -1,10 +1,12 @@
 import { TICKS_PER_SECOND } from './clock';
 import { CONFIG } from './config';
 import { cellIndex, cellOf } from './grid';
-import { dishWeight, pricePenalty } from './menu';
+import { LOCATIONS, MARKETING, SEGMENTS, SEGMENT_IDS, type Course, type Segment } from './content';
+import { ambienceScore, hasHost, recordAdmission, recordFeedback, recordMetrics } from './feedback';
+import { dishWeight, itemsForCourse, priceScore } from './menu';
 import { moveWalker, pathTo, teleport } from './movement';
 import { nextFloat, nextInt } from './rng';
-import type { Group, GroupPhase, Guest, SimState } from './state';
+import type { Group, GroupPhase, Guest, Metrics, SatisfactionScores, SimState } from './state';
 import { cancelTasksFor, createTask } from './tasks';
 import { computeSeating, objectById } from './world';
 
@@ -16,9 +18,24 @@ export function stepGuests(state: SimState): void {
   advancePhases(state);
 }
 
-/** Arrival rate scales with the rating: 0 ★ → 0.4×, 3 ★ → 1×, 5 ★ → 1.4×. */
+/**
+ * Arrival rate: base × location traffic × marketing × rating
+ * (0 ★ → 0.4×, 3 ★ → 1×, 5 ★ → 1.4×).
+ */
 export function arrivalsPerMinute(state: SimState): number {
-  return CONFIG.baseArrivalsPerMinute * (0.4 + 0.2 * state.rating);
+  const loc = LOCATIONS[state.setup.location];
+  const ad = MARKETING[state.marketing] ?? MARKETING[0];
+  return CONFIG.baseArrivalsPerMinute * loc.traffic * (ad?.traffic ?? 1) * (0.4 + 0.2 * state.rating);
+}
+
+function rollSegment(state: SimState): Segment {
+  const mix = LOCATIONS[state.setup.location].mix;
+  let r = nextFloat(state.rng);
+  for (const id of SEGMENT_IDS) {
+    r -= mix[id];
+    if (r < 0) return id;
+  }
+  return 'normal';
 }
 
 export function doorsOpen(state: SimState): boolean {
@@ -60,10 +77,12 @@ function setPhase(state: SimState, group: Group, phase: GroupPhase): void {
     group.waitPhases += 1;
   }
   group.phase = phase;
-  const p = (CONFIG.patience as Partial<Record<GroupPhase, number>>)[phase] ?? 0;
+  let p = (CONFIG.patience as Partial<Record<GroupPhase, number>>)[phase] ?? 0;
+  // A host keeps waiting guests calm; gourmets are less patient.
+  if (p > 0 && hasHost(state)) p = Math.round(p * (phase === 'waiting' ? 1.35 : 1.12));
+  if (p > 0 && group.segment === 'gourmet') p = Math.round(p * 0.88);
   group.patience = p;
   group.patienceMax = p;
-  void state;
 }
 
 /** Spawns a group at the entrance (exported for tests and scenarios). */
@@ -73,8 +92,13 @@ export function spawnGroup(state: SimState, size: number): Group | null {
     state.stats.guestsLost += size;
     state.dayStats.lost += size;
     state.dayStats.satisfactionCount += 1;
+    state.dayStats.complaints.seats = (state.dayStats.complaints.seats ?? 0) + 1;
+    recordAdmission(state, false);
     state.events.push({ type: 'groupTurnedAway', size });
     return null;
+  }
+  recordAdmission(state, true);
+  {
   }
   const group: Group = {
     id: state.nextId++,
@@ -87,10 +111,15 @@ export function spawnGroup(state: SimState, size: number): Group | null {
     waitUsed: 0,
     waitPhases: 0,
     timer: 0,
+    segment: rollSegment(state),
     dishes: [],
+    missingCourses: 0,
+    foodQuality: 0,
     bill: 0,
     angry: false,
+    lostIn: '',
     satisfaction: 0,
+    scores: null,
   };
   for (let i = 0; i < size; i++) {
     const guest: Guest = { id: state.nextId++, groupId: group.id, x: 0, z: 0, px: 0, pz: 0, path: [], seatId: 0 };
@@ -132,6 +161,7 @@ function assignTables(state: SimState): void {
         m.path = paths[i] ?? [];
       });
       group.tableId = table.tableId;
+      recordMetrics(state, group, { tableWait: 1 - usedFraction(group) });
       setPhase(state, group, 'seating');
       taken.add(table.tableId);
       state.events.push({ type: 'groupSeated', groupId: group.id, tableId: table.tableId });
@@ -140,59 +170,107 @@ function assignTables(state: SimState): void {
   }
 }
 
-/** Ordered dishes for a group, chosen by price attractiveness. */
-export function chooseDishes(state: SimState, size: number): string[] {
-  const weights = state.menu.map(dishWeight);
+function pickItem(state: SimState, course: Course, sensitivity: number): string | null {
+  const items = itemsForCourse(state, course);
+  if (items.length === 0) return null;
+  const weights = items.map((m) => dishWeight(state, m, sensitivity));
   const total = weights.reduce((a, b) => a + b, 0);
-  const out: string[] = [];
-  for (let i = 0; i < size; i++) {
-    let r = nextFloat(state.rng) * total;
-    let pick = state.menu[0]?.id ?? '';
-    for (let k = 0; k < state.menu.length; k++) {
-      r -= weights[k] ?? 0;
-      if (r < 0) {
-        pick = state.menu[k]?.id ?? pick;
-        break;
-      }
-    }
-    out.push(pick);
+  let r = nextFloat(state.rng) * total;
+  for (let k = 0; k < items.length; k++) {
+    r -= weights[k] ?? 0;
+    if (r < 0) return items[k]?.recipeId ?? null;
   }
-  return out;
+  return items[items.length - 1]?.recipeId ?? null;
+}
+
+/** Each guest orders a main, maybe a starter/dessert and a drink, by segment. */
+export function chooseOrder(state: SimState, group: Group): { dishes: string[]; missing: number } {
+  const seg = SEGMENTS[group.segment];
+  const dishes: string[] = [];
+  let missing = 0;
+  for (let i = 0; i < group.size; i++) {
+    const wants: Course[] = ['main'];
+    if (nextFloat(state.rng) < seg.extraCourseChance * 0.6) wants.push('starter');
+    if (nextFloat(state.rng) < seg.extraCourseChance * 0.75) wants.push('dessert');
+    if (nextFloat(state.rng) < seg.drinkChance) wants.push('drink');
+    for (const c of wants) {
+      const id = pickItem(state, c, seg.priceSensitivity);
+      if (id) dishes.push(id);
+      else missing += 1;
+    }
+  }
+  return { dishes, missing };
 }
 
 /** Called by the waiter once the order is taken. */
 export function orderTaken(state: SimState, group: Group): void {
-  group.dishes = chooseDishes(state, group.size);
-  group.bill = group.dishes.reduce((sum, id) => sum + (state.menu.find((d) => d.id === id)?.price ?? 0), 0);
+  const { dishes, missing } = chooseOrder(state, group);
+  group.dishes = dishes;
+  group.missingCourses = missing;
+  group.bill = dishes.reduce((sum, id) => sum + (state.menu.find((m) => m.recipeId === id)?.price ?? 0), 0);
+  recordMetrics(state, group, { orderWait: 1 - usedFraction(group) });
   setPhase(state, group, 'waitingFood');
   state.events.push({ type: 'orderTaken', groupId: group.id });
 }
 
+function usedFraction(group: Group): number {
+  return group.patienceMax > 0 ? 1 - Math.max(0, group.patience) / group.patienceMax : 0;
+}
+
 /** Called by the waiter once the food is on the table. */
-export function foodServed(state: SimState, group: Group): void {
+export function foodServed(state: SimState, group: Group, quality: number): void {
+  group.foodQuality = quality;
+  recordMetrics(state, group, { foodWait: 1 - usedFraction(group) });
   setPhase(state, group, 'eating');
   group.timer = nextInt(state.rng, CONFIG.eatMinTicks, CONFIG.eatMaxTicks);
   state.events.push({ type: 'foodServed', groupId: group.id });
 }
 
-/** Satisfaction 0..1 from waiting times, prices and decoration. */
-export function computeSatisfaction(state: SimState, group: Group): number {
-  const wait = group.waitPhases > 0 ? group.waitUsed / group.waitPhases : 0;
-  let price = 0;
-  for (const id of group.dishes) {
-    const d = state.menu.find((m) => m.id === id);
-    if (d) price += pricePenalty(d);
+/** Satisfaction components for a group (each 0..1). */
+export function computeScores(state: SimState, group: Group): SatisfactionScores {
+  const seg = SEGMENTS[group.segment];
+  const service = 1 - (group.waitPhases > 0 ? group.waitUsed / group.waitPhases : 0);
+  const food = Math.max(0, Math.min(1, 0.75 + (group.foodQuality - seg.qualityExpectation) * 1.6));
+  let price = 1;
+  if (group.dishes.length > 0) {
+    let sum = 0;
+    for (const id of group.dishes) {
+      const item = state.menu.find((m) => m.recipeId === id);
+      sum += item ? priceScore(state, item, seg.priceSensitivity) : 0.85;
+    }
+    price = sum / group.dishes.length;
   }
-  price = group.dishes.length > 0 ? price / group.dishes.length : 0;
-  const plants = state.objects.filter((o) => o.type === 'plant').length;
-  const decor = Math.min(0.1, plants * 0.02);
-  return Math.max(0, Math.min(1, 1 - 0.8 * wait - price + decor));
+  const ambience = Math.max(0, Math.min(1, 0.75 + (ambienceScore(state) - seg.ambienceExpectation) * 1.2));
+  const wanted = group.dishes.length + group.missingCourses;
+  const variety = wanted > 0 ? 1 - (group.missingCourses / wanted) * 1.5 : 1;
+  return { service, food, price, ambience, variety: Math.max(0, variety) };
+}
+
+/** Weighted satisfaction 0..1 (plus a small bonus for a friendly host). */
+export function computeSatisfaction(state: SimState, group: Group): number {
+  const seg = SEGMENTS[group.segment];
+  const sc = computeScores(state, group);
+  group.scores = sc;
+  const w = seg.weights;
+  const sum = sc.service * w.service + sc.food * w.food + sc.price * w.price + sc.ambience * w.ambience + sc.variety * w.variety;
+  const host = hasHost(state) ? 0.04 : 0;
+  return Math.max(0, Math.min(1, sum + host));
+}
+
+function recordGroupMetrics(state: SimState, group: Group): void {
+  const sc = group.scores;
+  if (!sc) return;
+  const m: Partial<Metrics> = { food: sc.food, price: sc.price, ambience: sc.ambience, variety: sc.variety };
+  recordMetrics(state, group, m);
 }
 
 /** Called by the waiter once the bill is paid. */
 export function groupPaid(state: SimState, group: Group): void {
+  recordMetrics(state, group, { payWait: 1 - usedFraction(group) });
   setPhase(state, group, 'paying');
   group.satisfaction = computeSatisfaction(state, group);
+  recordGroupMetrics(state, group);
+  if (group.segment === 'gourmet' && group.satisfaction >= 0.8) state.stats.gourmetsDelighted += group.size;
   state.cash += group.bill;
   state.dayStats.revenue += group.bill;
   const table = objectById(state, group.tableId);
@@ -205,11 +283,25 @@ export function groupPaid(state: SimState, group: Group): void {
 }
 
 export function startLeaving(state: SimState, group: Group, angry: boolean): void {
+  const prev = group.phase;
+  if (angry) group.lostIn = prev;
   if (group.phase !== 'paying') setPhase(state, group, 'leaving');
   group.phase = 'leaving';
   group.angry = angry;
   cancelTasksFor(state, group);
   if (angry) {
+    // Note which wait broke the guests' patience.
+    const key: keyof Metrics | null =
+      prev === 'waiting' || prev === 'arriving'
+        ? 'tableWait'
+        : prev === 'ordering'
+          ? 'orderWait'
+          : prev === 'waitingFood'
+            ? 'foodWait'
+            : prev === 'paying'
+              ? 'payWait'
+              : null;
+    if (key) recordMetrics(state, group, { [key]: 0 });
     group.satisfaction = 0;
     state.stats.guestsLost += group.size;
     state.dayStats.lost += group.size;
@@ -224,6 +316,7 @@ export function startLeaving(state: SimState, group: Group, angry: boolean): voi
   }
   state.dayStats.satisfactionSum += group.satisfaction;
   state.dayStats.satisfactionCount += 1;
+  recordFeedback(state, group);
   group.tableId = 0;
   for (const m of membersOf(state, group)) {
     m.seatId = 0;
