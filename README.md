@@ -2,7 +2,7 @@
 
 Mobiler Restaurant-Simulator (Aufbau-Sim) als Web-App – TypeScript, Vite, Three.js.
 
-- Spielen: GitHub Pages dieses Repos (`https://<user>.github.io/<repo>/`)
+- Spielen: https://tomtom9995.github.io/codespaces-blank/
 - `?debug=1` – FPS, Sim-Infos, eruda-Konsole
 - `?scenario=demo` – Demo-Restaurant
 
