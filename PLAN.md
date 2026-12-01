@@ -178,6 +178,113 @@ Vorbild sind die Systeme klassischer Restaurant-Aufbausims wie *Restaurant Empir
 - [x] Umgebung: Straße, Bäume, Laternen, Nachbarhäuser, Markise über der Tür, Pflanzkübel an der Terrasse
 - [x] Figuren mit Beinen/Armen und Laufbewegung
 
+## Stand & Übergabe
+
+**Erledigt:** M0–M17 (Branch `claude/restaurant-sim-setup-66gvl4`, offener PR #5). 124 Tests grün, Spielstand v8 mit Migrationen ab v4.
+
+**Arbeitsweise für die nächsten Sessions:**
+- Pro Session **ein** Paket (V1, V2, …) umsetzen, PR öffnen und stoppen.
+- `src/sim` bleibt bei allen V- und G-Paketen unangetastet: reine Grafik, Render-Schicht und UI.
+- Vor jedem Commit `npm run check` und `npm run build` laufen lassen.
+- Für den Vorher-/Nachher-Vergleich `npm run shot` mit `?scenario=demo` und gleicher Kamera nutzen. Die Screenshots kommen nebeneinander in die PR-Beschreibung.
+- Kamera für reproduzierbare Screenshots per `__game.game.view.rig` setzen (`distance`, `focus(x, z)`, `rotate(a)`).
+
+**Reihenfolge:** V1 → V2 → V3 → G1 → G2 → G3 → G4 → G5. Danach optional die Punkte unter „Ideen für später“.
+
+**Relevante Dateien (Render-Schicht):**
+
+| Datei | Inhalt |
+|---|---|
+| `src/render/renderer.ts` | Renderer, Composer, Bloom, Qualität |
+| `src/render/daylight.ts` | Sonne, Himmel, Lampen-Glow |
+| `src/render/lot.ts` | Boden, Wände (Cut-away), Außenbereich, Kulisse |
+| `src/render/meshes.ts` | prozedurale Möbel, `glowMat` / `updateGlow` |
+| `src/render/people.ts` | Figuren |
+| `src/render/textures.ts` | Canvas-Texturen |
+| `src/render/cameraRig.ts` | Perspektiv-Kamera |
+| `src/render/floating.ts` | „+X €“-Texte |
+
+## Visuelles Upgrade V1–V3 (ohne externe Assets, vor G1)
+
+**Ausgangslage:** Der Screenshot zeigt flaches Licht und eine leere Umgebung, die Kamera ist zu weit weg.
+
+### V1 Licht & Kamera
+- [ ] Directional Light als Sonne mit weichen, klar sichtbaren Schatten von Möbeln, Figuren und Wänden. PCFSoft, Shadow-Frustum eng ums Restaurant.
+- [ ] Hemisphere- und Umgebungslicht reduzieren für mehr Kontrast: warmes Sonnenlicht, kühlere Schatten.
+- [ ] Fake-AO:
+  - dunkle Kontaktschatten-Decals unter Tischen, Stühlen, Figuren und Säulen
+  - Abdunklung in den Wandecken
+- [ ] Stehlampen mit emissiven Schirmen und PointLight (nur Qualität Hoch). Abends dominieren sie das Licht.
+- [ ] Start-Zoom näher, sodass das Restaurant etwa 80 % der Breite füllt. Beim Reinzoomen wird der Blickwinkel flacher.
+- [ ] „+X €“-Text: größer, mit dunkler Kontur und kurzem Pop-Effekt.
+
+### V2 Umgebung
+- [ ] Die Szene endet nicht im Leeren: Gehweg, Straße mit prozedural fahrenden Autos, Bäume und Hecken, 2–3 Nachbarfassaden als Kulisse, Laternen.
+- [ ] Passanten auf dem Gehweg (aus dem vorhandenen Figuren-Code). Einige biegen als Gäste ab; das ist rein visuell gekoppelt an `groupArrived`.
+- [ ] Rand-Fade: Nebel bzw. Farbverlauf zum Hintergrund, Himmelsfarbe nach Tageszeit.
+- [ ] Rasenfläche: Außenterrasse mit Sonnenschirmen oder Beeten statt leerer Fläche.
+
+### V3 Details & Leben
+- [ ] Tische mit Tellern, Gläsern und Besteck. Das Essen erscheint beim Servieren.
+- [ ] Küche: Töpfe und Pfannen, Dampf-Partikel beim Kochen.
+- [ ] Säulen schlanker.
+- [ ] Boden mit leichter Fliesen-Variation.
+- [ ] Wände mit Sockelleiste bzw. Holzpaneel.
+- [ ] Größere Fenster mit Lichteinfall.
+- [ ] Figuren: angedeutetes Gesicht, Arme schwingen, eigene Sitz- und Esspose.
+
+**Prüfung V1–V3:**
+- `npm run shot` vorher und nachher mit gleicher Kamera und `?scenario=demo`, nebeneinander in den PR.
+- Stufe Mittel bleibt bei ≥ 45 fps.
+
+## Grafik-Upgrade G1–G5 („Anno-Look“: Wimmel-Diorama, warmes Licht, Miniatur-Unschärfe)
+
+### G1 Renderer & Asset-Pipeline
+- [ ] Umstieg auf `WebGPURenderer` (`three/webgpu`) mit WebGL2-Fallback.
+  - Im `?debug=1`-Overlay: Backend, Draw Calls, Dreiecke, FPS.
+  - Achtung: Der aktuelle `EffectComposer` und `UnrealBloomPass` sind nur für WebGL. Unter WebGPU muss das auf die TSL-Postprocessing-Pipeline (`PostProcessing`) umgestellt werden.
+- [ ] Qualitätsstufen Niedrig / Mittel / Hoch:
+  - automatische Wahl per FPS-Messung beim Start
+  - manuell umschaltbar und in localStorage gemerkt
+  - ersetzt die heutige Option „Schön/Schnell“ (`getPref('quality')`)
+- [ ] GLB-Modelle unter `public/models/`, dazu eine Registry Objekttyp → Modell. Fehlt ein Modell, werden weiter die prozeduralen Grundformen aus `meshes.ts` genutzt.
+- [ ] `npm run assets`: Kompression mit gltf-transform (Meshopt, KTX2/WebP). Loader passend konfigurieren (MeshoptDecoder, KTX2Loader mit Transcoder unter `public/`).
+- [ ] Fehlen Modelle, kommen passende CC0-Quellen mit Zielpfaden in die PR-Beschreibung, zum Beispiel:
+  - Kenney „Furniture Kit“ → `public/models/furniture/*.glb`
+  - Kenney „Food Kit“ → `public/models/food/*.glb`
+  - Quaternius „Ultimate Animated Character Pack“ → `public/models/people/*.glb`
+  - Poly Haven HDRI (1k) → `public/hdri/*.hdr`
+
+### G2 Licht & Atmosphäre
+- [ ] HDRI-Umgebungslicht (≤ 1k), der Sonnenstand folgt der Spielzeit. Abends warme Innenlampen und Fensterlicht.
+- [ ] Weiche Schatten, Kontaktschatten unter Möbeln und Figuren.
+
+### G3 Post-Processing (Hoch, teils Mittel)
+- [ ] GTAO, Bloom für Lampen, Tilt-Shift-Unschärfe abhängig vom Zoom, warme Farbkorrektur, Vignette, FXAA/SMAA.
+- [ ] Jeder Effekt ist einzeln per Debug-Schalter abschaltbar.
+
+### G4 Leben
+- [ ] Animierte GLB-Figuren (Gehen, Stehen, Sitzen, Essen) über `AnimationMixer`. Nur sichtbare Figuren werden animiert.
+- [ ] Partikel: Dampf über den Herden, Münzen beim Bezahlen. Außenbereich mit Straße und Passanten (baut auf V2 auf).
+
+### G5 Kamera & Performance
+- [ ] Zoom von der Übersicht bis zur Nahaufnahme, nah mit flacherem Winkel und sanftem Nachgleiten.
+- [ ] Tippen auf einen Gast lässt die Kamera ihm folgen.
+- [ ] Budget:
+  - Stufe Mittel ≥ 45 fps auf iPhone-12-Klasse
+  - weniger als 200 Draw Calls
+  - Erstladen unter 15 MB
+
+**Prüfung G1–G5:**
+- `npm run shot` für jede Qualitätsstufe.
+- Headless-Chrome hat eventuell kein WebGPU. Dann prüfen die Screenshots den WebGL-Fallback, WebGPU testet der Nutzer am Handy.
+
+## Offene Spielwünsche (nach den Grafik-Paketen, `src/sim` erlaubt)
+- [ ] Passanten und Gäste weichen einander aus, statt durcheinander zu laufen (Kollision bzw. Reservierung von Zellen).
+- [ ] Weitere Story-Stränge, zum Beispiel Fußball-EM mit Public Viewing, Erbschaft oder Filialangebot, Gewerkschaft und Streik, Lebensmittelpreise, Hochzeitsfeier als Großbuchung.
+- [ ] Image-Ebene vertiefen: Speisekarte bzw. Zutaten verschieben das Image automatisch (Billigzutaten → Imbiss, Premium → Feinschmecker).
+- [ ] Personal antippen → Detailkarte (Name, Können, Stimmung, aktuelle Aufgabe), Schichten und Pausen.
+
 ### Ideen für später
 - [ ] Mehrere Restaurants / Filialen, Standortwechsel
 - [ ] Größere bzw. erweiterbare Räume
