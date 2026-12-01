@@ -61,10 +61,11 @@ Mobiler Restaurant-Simulator (Aufbau-Sim im Stil von „Restaurant Empire“, 20
 - [x] Headless-Tests: Lebenszyklus, Determinismus, Speichern/Laden mitten im Lauf, Performance
 
 ### M2 Bauen & Darstellung
-- [ ] Sim-Zustand sichtbar (Objekte, Gäste) mit Interpolation
-- [ ] Baumodus mit Katalog, Vorschau grün/rot, ✓/✕-Buttons
-- [ ] Kosten abziehen, Verkaufen
-- [ ] `?scenario=demo` liefert ein eingerichtetes Restaurant
+- [x] Sim-Zustand sichtbar: prozedurale Low-Poly-Möbel, Gäste (Kapsel + Kopf, Laufwippen, Sitzpose), Interpolation zwischen Ticks
+- [x] Baumodus mit Katalog, Vorschau grün/rot, Drehen, ✓/✕-Buttons, Stühle drehen sich automatisch zum Tisch
+- [x] Kosten abziehen, Objekt antippen → Karte mit „Verkaufen“, Fehlermeldungen als Toast
+- [x] `?scenario=demo` liefert ein eingerichtetes Restaurant
+- [x] Eingang mit Fußmatte und Türrahmen
 
 ### M3 Service-Loop
 - [ ] Bestellen, Kochen, Servieren, Essen, Bezahlen

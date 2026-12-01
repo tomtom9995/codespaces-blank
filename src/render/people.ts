@@ -1,0 +1,145 @@
+import * as THREE from 'three';
+import { mat } from './meshes';
+import { PALETTE } from './palette';
+
+/** Render-side description of a person (guest or staff), built from sim state each frame. */
+export interface PersonView {
+  id: number;
+  x: number;
+  z: number;
+  px: number;
+  pz: number;
+  shirt: number;
+  /** Optional accessory. */
+  outfit: 'guest' | 'waiter' | 'cook';
+  /** Sitting on a chair; `faceRot` gives the direction (0:+z,1:+x,2:-z,3:-x). */
+  sitting: boolean;
+  faceRot: number;
+  /** Status icon above the head (emoji), or '' for none. */
+  icon: string;
+  /** 0..1 urgency tint for the icon background (1 = about to leave). */
+  urgency: number;
+}
+
+const bodyGeo = new THREE.CapsuleGeometry(0.17, 0.3, 3, 8);
+const headGeo = new THREE.SphereGeometry(0.15, 10, 8);
+const hatGeo = new THREE.CylinderGeometry(0.13, 0.11, 0.18, 8);
+const apronGeo = new THREE.BoxGeometry(0.26, 0.28, 0.04);
+
+interface Actor {
+  root: THREE.Group;
+  body: THREE.Mesh;
+  icon: THREE.Sprite;
+  iconKey: string;
+  heading: number;
+  phase: number;
+}
+
+/** Pool of low-poly people with walk bob, sitting pose and status icons. */
+export class PeopleLayer {
+  readonly group = new THREE.Group();
+  private readonly actors = new Map<number, Actor>();
+  private readonly tmp = new THREE.Vector3();
+
+  update(people: readonly PersonView[], alpha: number, time: number): void {
+    const seen = new Set<number>();
+    for (const p of people) {
+      seen.add(p.id);
+      let a = this.actors.get(p.id);
+      if (!a) {
+        a = this.create(p);
+        this.actors.set(p.id, a);
+        this.group.add(a.root);
+      }
+      const x = p.px + (p.x - p.px) * alpha;
+      const z = p.pz + (p.z - p.pz) * alpha;
+      const dx = p.x - p.px;
+      const dz = p.z - p.pz;
+      const moving = Math.abs(dx) + Math.abs(dz) > 1e-4;
+      if (moving) a.heading = Math.atan2(dx, dz);
+      if (p.sitting) a.heading = (p.faceRot * Math.PI) / 2;
+      // Smooth turn.
+      let diff = a.heading - a.root.rotation.y;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      a.root.rotation.y += diff * 0.3;
+
+      const bob = moving ? Math.abs(Math.sin(time * 11 + a.phase)) * 0.07 : 0;
+      a.root.position.set(x + 0.5, (p.sitting ? 0.16 : 0) + bob, z + 0.5);
+      a.body.scale.y = p.sitting ? 0.82 : 1;
+
+      if (p.icon !== a.iconKey) {
+        a.iconKey = p.icon;
+        a.icon.visible = p.icon !== '';
+        if (p.icon) a.icon.material = iconMaterial(p.icon);
+      }
+      if (a.icon.visible) {
+        const s = 0.42 + p.urgency * 0.12 * (1 + Math.sin(time * 8));
+        a.icon.scale.set(s, s, s);
+        a.icon.position.y = 1.2 + Math.sin(time * 3 + a.phase) * 0.03;
+      }
+    }
+    for (const [id, a] of this.actors) {
+      if (seen.has(id)) continue;
+      this.group.remove(a.root);
+      this.actors.delete(id);
+    }
+    void this.tmp;
+  }
+
+  private create(p: PersonView): Actor {
+    const root = new THREE.Group();
+    const shirt = p.outfit === 'cook' ? 0xfdfbf7 : p.outfit === 'waiter' ? 0x3d4452 : p.shirt;
+    const body = new THREE.Mesh(bodyGeo, mat(shirt));
+    body.position.y = 0.42;
+    body.castShadow = true;
+    root.add(body);
+    const head = new THREE.Mesh(headGeo, mat(PALETTE.skin));
+    head.position.y = 0.86;
+    head.castShadow = true;
+    root.add(head);
+    if (p.outfit === 'cook') {
+      const hat = new THREE.Mesh(hatGeo, mat(0xffffff));
+      hat.position.y = 1.04;
+      root.add(hat);
+    }
+    if (p.outfit === 'waiter') {
+      const apron = new THREE.Mesh(apronGeo, mat(0xfdfbf7));
+      apron.position.set(0, 0.36, 0.17);
+      root.add(apron);
+    }
+    const icon = new THREE.Sprite();
+    icon.visible = false;
+    icon.renderOrder = 10;
+    root.add(icon);
+    return { root, body, icon, iconKey: '', heading: 0, phase: (p.id * 1.7) % 6.28 };
+  }
+}
+
+const iconMats = new Map<string, THREE.SpriteMaterial>();
+/** Emoji in a white bubble, rendered once to a canvas texture per icon. */
+export function iconMaterial(emoji: string): THREE.SpriteMaterial {
+  let m = iconMats.get(emoji);
+  if (m) return m;
+  const size = 96;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = 'rgba(255,250,242,0.95)';
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size / 2 - 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(74,58,50,0.25)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.font = `${size * 0.52}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(emoji, size / 2, size / 2 + 3);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  m = new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true });
+  iconMats.set(emoji, m);
+  return m;
+}

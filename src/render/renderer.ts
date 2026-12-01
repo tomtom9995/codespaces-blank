@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { CameraRig } from './cameraRig';
-import { createCellMarker, createFloor } from './floor';
+import { createCellMarker, createFloor, createDoormat } from './floor';
+import { Ghost, ObjectLayer, SelectionOutline } from './objects';
+import { PeopleLayer } from './people';
+import { FloatingTexts } from './floating';
 import { PALETTE } from './palette';
 
 export const MAX_PIXEL_RATIO = 2;
@@ -10,11 +13,23 @@ export interface View {
   scene: THREE.Scene;
   rig: CameraRig;
   marker: THREE.Mesh;
+  objects: ObjectLayer;
+  people: PeopleLayer;
+  ghost: Ghost;
+  outline: SelectionOutline;
+  floating: FloatingTexts;
+  /** Id of the object under a screen point (raycast on meshes), or 0. */
+  pickObject(x: number, y: number): number;
   resize(): void;
   render(): void;
 }
 
-export function createView(canvas: HTMLCanvasElement, gridWidth: number, gridDepth: number): View {
+export function createView(
+  canvas: HTMLCanvasElement,
+  gridWidth: number,
+  gridDepth: number,
+  entrance: { x: number; z: number },
+): View {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
   renderer.shadowMap.enabled = true;
@@ -42,8 +57,17 @@ export function createView(canvas: HTMLCanvasElement, gridWidth: number, gridDep
   scene.add(sun, sun.target);
 
   scene.add(createFloor(gridWidth, gridDepth));
+  scene.add(createDoormat(entrance.x, entrance.z));
   const marker = createCellMarker();
   scene.add(marker);
+  const objects = new ObjectLayer();
+  const people = new PeopleLayer();
+  const ghost = new Ghost();
+  const outline = new SelectionOutline();
+  const floating = new FloatingTexts();
+  scene.add(objects.group, people.group, ghost.group, outline.group, floating.group);
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
 
   // Screen width of the iso diamond ≈ (w + d)/√2; add margin.
   const baseWidth = ((gridWidth + gridDepth) / Math.SQRT2) * 1.08;
@@ -64,6 +88,19 @@ export function createView(canvas: HTMLCanvasElement, gridWidth: number, gridDep
     scene,
     rig,
     marker,
+    objects,
+    people,
+    ghost,
+    outline,
+    floating,
+    pickObject: (x, y) => {
+      ndc.set((x / canvas.clientWidth) * 2 - 1, -(y / canvas.clientHeight) * 2 + 1);
+      raycaster.setFromCamera(ndc, rig.camera);
+      const hit = raycaster.intersectObject(objects.group, true)[0];
+      let o: THREE.Object3D | null = hit?.object ?? null;
+      while (o && o.userData.objectId === undefined) o = o.parent;
+      return (o?.userData.objectId as number | undefined) ?? 0;
+    },
     resize,
     render: () => renderer.render(scene, rig.camera),
   };
