@@ -289,17 +289,126 @@ export const INGREDIENTS: readonly IngredientLevel[] = [
 ];
 
 // ---------------------------------------------------------------- Marketing
-export interface MarketingLevel {
+export type CampaignId = 'flyer' | 'social' | 'newspaper' | 'radio' | 'gourmetMag';
+
+export interface CampaignDef {
+  id: CampaignId;
   name: string;
   icon: string;
+  description: string;
   costPerDay: number;
+  /** Additive traffic strength (combined with diminishing returns). */
   traffic: number;
+  /** Shifts the guest mix toward these segments (added before renormalising). */
+  mixShift: Partial<Record<Segment, number>>;
 }
-export const MARKETING: readonly MarketingLevel[] = [
-  { name: 'Keine', icon: '—', costPerDay: 0, traffic: 1 },
-  { name: 'Flyer', icon: '📄', costPerDay: 30, traffic: 1.15 },
-  { name: 'Zeitung', icon: '📰', costPerDay: 75, traffic: 1.32 },
-  { name: 'Radio', icon: '📻', costPerDay: 160, traffic: 1.55 },
+
+/** Advertising channels – any combination can run at once. */
+export const CAMPAIGNS: readonly CampaignDef[] = [
+  {
+    id: 'flyer',
+    name: 'Flyer',
+    icon: '📄',
+    description: 'Günstig, erreicht vor allem Sparfüchse in der Nachbarschaft.',
+    costPerDay: 25,
+    traffic: 0.14,
+    mixShift: { budget: 0.15 },
+  },
+  {
+    id: 'social',
+    name: 'Social Media',
+    icon: '📱',
+    description: 'Fotos vom Essen – zieht junges, gemischtes Publikum an.',
+    costPerDay: 45,
+    traffic: 0.2,
+    mixShift: { budget: 0.08, normal: 0.08 },
+  },
+  {
+    id: 'newspaper',
+    name: 'Zeitungsanzeige',
+    icon: '📰',
+    description: 'Solide Reichweite bei Stammgästen.',
+    costPerDay: 75,
+    traffic: 0.26,
+    mixShift: { normal: 0.15 },
+  },
+  {
+    id: 'radio',
+    name: 'Radiospot',
+    icon: '📻',
+    description: 'Große Reichweite quer durch alle Gästetypen.',
+    costPerDay: 150,
+    traffic: 0.42,
+    mixShift: {},
+  },
+  {
+    id: 'gourmetMag',
+    name: 'Gourmet-Magazin',
+    icon: '🍷',
+    description: 'Wenig zusätzliche Gäste, aber viele Feinschmecker.',
+    costPerDay: 110,
+    traffic: 0.1,
+    mixShift: { gourmet: 0.3 },
+  },
+];
+
+export type PromotionId = 'happyHour' | 'lunch' | 'loyalty';
+
+export interface PromotionDef {
+  id: PromotionId;
+  name: string;
+  icon: string;
+  description: string;
+  /** Active hours [from, to) in in-game time, or null for all day. */
+  hours: [number, number] | null;
+  /** Price factor for affected courses while active. */
+  discount: number;
+  courses: Course[] | 'all';
+  /** Arrival multiplier while active. */
+  traffic: number;
+  mixShift: Partial<Record<Segment, number>>;
+  /** Flat satisfaction bonus for guests (loyalty). */
+  satisfaction: number;
+}
+
+/** Special offers – lower prices during set hours in exchange for more guests. */
+export const PROMOTIONS: readonly PromotionDef[] = [
+  {
+    id: 'lunch',
+    name: 'Mittagsmenü',
+    icon: '🕛',
+    description: '11–14 Uhr: Hauptgerichte 15 % günstiger, mittags deutlich mehr Andrang.',
+    hours: [11, 14],
+    discount: 0.85,
+    courses: ['main'],
+    traffic: 1.4,
+    mixShift: { budget: 0.15 },
+    satisfaction: 0,
+  },
+  {
+    id: 'happyHour',
+    name: 'Happy Hour',
+    icon: '🍹',
+    description: '17–19 Uhr: Getränke 30 % günstiger, Feierabend-Andrang.',
+    hours: [17, 19],
+    discount: 0.7,
+    courses: ['drink'],
+    traffic: 1.5,
+    mixShift: { normal: 0.1 },
+    satisfaction: 0,
+  },
+  {
+    id: 'loyalty',
+    name: 'Stammkundenkarte',
+    icon: '💳',
+    description: 'Ganztägig 5 % Rabatt auf alles – Gäste sind zufriedener und kommen eher wieder.',
+    hours: null,
+    discount: 0.95,
+    courses: 'all',
+    traffic: 1.06,
+    mixShift: {},
+    satisfaction: 0.05,
+  },
 ];
 
 // ---------------------------------------------------------------- Looks

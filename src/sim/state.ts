@@ -1,12 +1,21 @@
 import type { ObjectType, Rotation } from './catalog';
 import { CONFIG, type StaffRole } from './config';
-import { CUISINES, LOCATIONS, type CuisineId, type LocationId, type Segment, type ThemeId } from './content';
+import {
+  CUISINES,
+  LOCATIONS,
+  type CampaignId,
+  type CuisineId,
+  type LocationId,
+  type PromotionId,
+  type Segment,
+  type ThemeId,
+} from './content';
 import { cellIndex, type GridSize } from './grid';
 import { createRng, type RngState } from './rng';
 
 export const GRID_WIDTH = CONFIG.gridWidth;
 export const GRID_DEPTH = CONFIG.gridDepth;
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export interface PlacedObject {
   id: number;
@@ -58,6 +67,8 @@ export interface Group {
   segment: Segment;
   /** Recipe ids ordered once the order was taken (all courses of all members). */
   dishes: string[];
+  /** Unit prices actually charged, parallel to `dishes` (after promotions). */
+  paid: number[];
   /** Number of courses guests wanted but the menu did not offer. */
   missingCourses: number;
   /** Average quality of the food served (0..1, set when served). */
@@ -83,6 +94,8 @@ export interface SatisfactionScores {
 
 export interface Guest extends Walker {
   groupId: number;
+  /** Off-grid target (queue on the sidewalk / street), walked before `path`. */
+  glide: [number, number] | null;
   /** Chair this guest sits on / walks to (0 = none). */
   seatId: number;
 }
@@ -255,8 +268,10 @@ export interface SimState {
   knownRecipes: string[];
   /** 0 = Einfach, 1 = Standard, 2 = Premium. */
   ingredientLevel: number;
-  /** Index into MARKETING. */
-  marketing: number;
+  /** Active advertising channels. */
+  campaigns: CampaignId[];
+  /** Active special offers. */
+  promotions: PromotionId[];
   candidates: Candidate[];
   metrics: Metrics;
   feedback: Feedback[];
@@ -325,7 +340,8 @@ export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SE
     menu: recipes.map((x) => ({ recipeId: x.id, price: x.basePrice })),
     knownRecipes: recipes.map((x) => x.id),
     ingredientLevel: 1,
-    marketing: 0,
+    campaigns: [],
+    promotions: [],
     candidates: [],
     metrics: {
       tableWait: 1,
@@ -358,11 +374,30 @@ export function serialize(state: SimState): string {
 }
 
 export function deserialize(json: string): SimState {
-  const parsed = JSON.parse(json) as SimState;
+  const parsed = migrate(JSON.parse(json) as { version: number } & Record<string, unknown>) as unknown as SimState;
   if (parsed.version !== SAVE_VERSION) {
     throw new Error(`Unsupported save version: ${String(parsed.version)}`);
   }
   return parsed;
+}
+
+/** Upgrades older saves in place so players keep their restaurant. */
+function migrate(save: { version: number } & Record<string, unknown>): { version: number } {
+  if (save.version === 4) {
+    // v4 → v5: single marketing level became combinable campaigns; queue on the sidewalk.
+    const level = typeof save.marketing === 'number' ? save.marketing : 0;
+    const map: CampaignId[][] = [[], ['flyer'], ['newspaper'], ['radio']];
+    save.campaigns = map[level] ?? [];
+    save.promotions = [];
+    delete save.marketing;
+    for (const g of (save.guests as Guest[] | undefined) ?? []) g.glide = null;
+    const menu = (save.menu as MenuItem[] | undefined) ?? [];
+    for (const g of (save.groups as Group[] | undefined) ?? []) {
+      g.paid = g.dishes.map((id) => menu.find((m) => m.recipeId === id)?.price ?? 0);
+    }
+    save.version = 5;
+  }
+  return save;
 }
 
 /** Returns and clears pending events. */

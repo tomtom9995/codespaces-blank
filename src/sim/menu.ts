@@ -19,9 +19,10 @@ export function priceFactor(state: SimState, item: MenuItem): number {
   return r ? item.price / r.basePrice : 1;
 }
 
-/** Price satisfaction 0..1 for one item, given the guest's price sensitivity. */
-export function priceScore(state: SimState, item: MenuItem, sensitivity: number): number {
-  const f = priceFactor(state, item);
+/** Price satisfaction 0..1 for a dish bought at `paid`, given the guest's price sensitivity. */
+export function priceScore(state: SimState, recipeId: string, paid: number, sensitivity: number): number {
+  const r = recipeOf(state, recipeId);
+  const f = r ? paid / r.basePrice : 1;
   if (f <= 1) return Math.min(1, 0.85 + (1 - f) * 0.5);
   return Math.max(0, 0.85 - (f - 1) * 1.1 * sensitivity);
 }

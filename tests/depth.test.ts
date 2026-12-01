@@ -176,7 +176,8 @@ describe('ambience and marketing', () => {
   it('marketing brings more guests and costs money', () => {
     const quiet = createDemoState(8);
     const loud = createDemoState(8);
-    applyCommand(loud, { type: 'setMarketing', level: 3 });
+    applyCommand(loud, { type: 'toggleCampaign', id: 'radio' });
+    applyCommand(loud, { type: 'toggleCampaign', id: 'social' });
     runTicks(quiet, 2400);
     runTicks(loud, 2400);
     expect(loud.stats.groupsArrived).toBeGreaterThan(quiet.stats.groupsArrived);

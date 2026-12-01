@@ -46,10 +46,15 @@ export function approachCells(state: SimState, objectId: number, extra: readonly
   return cells;
 }
 
-/** Moves a walker along its path at `speed` cells per tick. */
-export function moveWalker(state: SimState, w: Walker, speed: number): void {
-  w.px = w.x;
-  w.pz = w.z;
+/**
+ * Moves a walker along its path at `speed` cells per tick.
+ * Returns the unused movement budget.
+ */
+export function moveWalker(state: SimState, w: Walker, speed: number, keepPrev = false): number {
+  if (!keepPrev) {
+    w.px = w.x;
+    w.pz = w.z;
+  }
   let budget = speed;
   while (budget > 0 && w.path.length > 0) {
     const target = cellOf(state.grid, w.path[0] as number);
@@ -67,6 +72,22 @@ export function moveWalker(state: SimState, w: Walker, speed: number): void {
       budget = 0;
     }
   }
+  return budget;
+}
+
+/** Straight-line move toward a free (off-grid) point. Returns the unused budget, or -1 if not there yet. */
+export function glideToward(w: Walker, tx: number, tz: number, budget: number): number {
+  const dx = tx - w.x;
+  const dz = tz - w.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist <= budget + 1e-9) {
+    w.x = tx;
+    w.z = tz;
+    return budget - dist;
+  }
+  w.x += (dx / dist) * budget;
+  w.z += (dz / dist) * budget;
+  return -1;
 }
 
 export function teleport(state: SimState, w: Walker, cell: number): void {

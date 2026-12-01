@@ -129,6 +129,13 @@ Vorbild sind die Systeme klassischer Restaurant-Aufbausims wie *Restaurant Empir
 - [x] Gästestimmen (Lob/Beschwerden) und Top-Beschwerden im Tagesbericht
 - [x] Ziele/Erfolge als Orientierung (11 Ziele, Toast beim Erreichen)
 
+### M11 Marketing & Warteschlange
+- [x] Eigenes 📣 Marketing-Panel: 5 kombinierbare Werbekanäle (Flyer, Social Media, Zeitung, Radio, Gourmet-Magazin) mit Andrang, Kosten und Zielgruppe; abnehmender Grenznutzen
+- [x] Aktionen: Mittagsmenü (11–14 Uhr), Happy Hour (17–19 Uhr), Stammkundenkarte – Rabatt gegen Andrang/Zufriedenheit
+- [x] „Wirkung“: aktueller Gästemix vs. Standort, Andrangsfaktor, Werbekosten
+- [x] Sichtbare Warteschlange auf dem Gehweg vor der Tür (Gruppen rücken auf, Ungeduldige gehen die Straße runter), Schild über der Schlange, 🚶-Chip im HUD (Farbe = Geduld, antippen springt zur Tür), „🚫 Voll“ bei voller Schlange
+- [x] Spielstand v4 → v5 wird migriert (kein Neustart nötig)
+
 ### Ideen für später
 - [ ] Mehrere Restaurants / Filialen, Standortwechsel
 - [ ] Größere bzw. erweiterbare Räume

@@ -1,21 +1,75 @@
 import { TICKS_PER_SECOND } from './clock';
 import { CONFIG } from './config';
 import { cellIndex, cellOf } from './grid';
-import { LOCATIONS, MARKETING, SEGMENTS, SEGMENT_IDS, type Course, type Segment } from './content';
+import { findPath } from './pathfinding';
+import { LOCATIONS, SEGMENTS, SEGMENT_IDS, type Course, type Segment } from './content';
+import { discountFor, guestMix, marketingTraffic, promotionSatisfaction } from './marketing';
 import { ambienceScore, hasHost, recordAdmission, recordFeedback, recordMetrics } from './feedback';
-import { dishWeight, itemsForCourse, priceScore } from './menu';
-import { moveWalker, pathTo, teleport } from './movement';
+import { dishWeight, itemsForCourse, priceScore, recipeOf } from './menu';
+import { glideToward, moveWalker, pathTo, teleport } from './movement';
 import { nextFloat, nextInt } from './rng';
 import type { Group, GroupPhase, Guest, Metrics, SatisfactionScores, SimState } from './state';
 import { cancelTasksFor, createTask } from './tasks';
-import { computeSeating, objectById } from './world';
+import { computeSeating, isWalkable, objectById } from './world';
 
 export function stepGuests(state: SimState): void {
   maybeSpawnGroup(state);
+  updateQueue(state);
   assignTables(state);
   updatePatience(state);
-  for (const g of state.guests) moveWalker(state, g, CONFIG.guestSpeed);
+  for (const g of state.guests) moveGuest(state, g);
   advancePhases(state);
+}
+
+// ------------------------------------------------------------------ Queue
+// Waiting groups line up on the sidewalk in front of the door (off the grid).
+
+/** Spot of member `i` (of `size`) of the group at queue position `k`. */
+export function queueSpot(state: SimState, k: number, i: number, size: number): [number, number] {
+  const door = cellOf(state.grid, state.entrance);
+  return [door.x + (i - (size - 1) / 2) * 0.42, door.z + 1.35 + k * 1.1];
+}
+
+/** Where guests come from and go to along the street. */
+export function streetEnd(state: SimState, side: 1 | -1): [number, number] {
+  const door = cellOf(state.grid, state.entrance);
+  return [door.x + side * 3, door.z + 1.35 + CONFIG.maxWaitingGroups * 1.1 + 0.6];
+}
+
+/** Groups waiting for a table, in arrival order (front of the line first). */
+export function queuedGroups(state: SimState): Group[] {
+  return state.groups.filter((g) => g.phase === 'arriving' || g.phase === 'waiting');
+}
+
+export function isOutside(state: SimState, g: Guest): boolean {
+  return g.z > state.grid.depth - 1 + 1e-6;
+}
+
+/** Keeps every queued group walking to (or standing on) its spot in line. */
+function updateQueue(state: SimState): void {
+  queuedGroups(state).forEach((group, k) => {
+    membersOf(state, group).forEach((m, i) => {
+      if (m.path.length > 0 || m.seatId) return;
+      const [tx, tz] = queueSpot(state, k, i, group.size);
+      if (Math.abs(m.x - tx) + Math.abs(m.z - tz) > 1e-3) m.glide = [tx, tz];
+    });
+  });
+}
+
+function moveGuest(state: SimState, g: Guest): void {
+  g.px = g.x;
+  g.pz = g.z;
+  let budget = CONFIG.guestSpeed;
+  if (g.glide) {
+    budget = glideToward(g, g.glide[0], g.glide[1], budget);
+    if (budget < 0) return;
+    g.glide = null;
+  }
+  moveWalker(state, g, budget, true);
+}
+
+function settled(g: Guest): boolean {
+  return g.path.length === 0 && g.glide === null;
 }
 
 /**
@@ -24,12 +78,11 @@ export function stepGuests(state: SimState): void {
  */
 export function arrivalsPerMinute(state: SimState): number {
   const loc = LOCATIONS[state.setup.location];
-  const ad = MARKETING[state.marketing] ?? MARKETING[0];
-  return CONFIG.baseArrivalsPerMinute * loc.traffic * (ad?.traffic ?? 1) * (0.4 + 0.2 * state.rating);
+  return CONFIG.baseArrivalsPerMinute * loc.traffic * marketingTraffic(state) * (0.4 + 0.2 * state.rating);
 }
 
 function rollSegment(state: SimState): Segment {
-  const mix = LOCATIONS[state.setup.location].mix;
+  const mix = guestMix(state);
   let r = nextFloat(state.rng);
   for (const id of SEGMENT_IDS) {
     r -= mix[id];
@@ -113,6 +166,7 @@ export function spawnGroup(state: SimState, size: number): Group | null {
     timer: 0,
     segment: rollSegment(state),
     dishes: [],
+    paid: [],
     missingCourses: 0,
     foodQuality: 0,
     bill: 0,
@@ -122,9 +176,18 @@ export function spawnGroup(state: SimState, size: number): Group | null {
     scores: null,
   };
   for (let i = 0; i < size; i++) {
-    const guest: Guest = { id: state.nextId++, groupId: group.id, x: 0, z: 0, px: 0, pz: 0, path: [], seatId: 0 };
-    teleport(state, guest, state.entrance);
-    guest.path = pathTo(state, guest, state.waitCell) ?? [];
+    const [sx, sz] = streetEnd(state, 1);
+    const guest: Guest = {
+      id: state.nextId++,
+      groupId: group.id,
+      x: sx + i * 0.3,
+      z: sz,
+      px: sx + i * 0.3,
+      pz: sz,
+      path: [],
+      glide: null,
+      seatId: 0,
+    };
     group.memberIds.push(guest.id);
     state.guests.push(guest);
   }
@@ -153,12 +216,18 @@ function assignTables(state: SimState): void {
       if (taken.has(table.tableId) || table.chairIds.length < group.size) continue;
       const paths = members.map((m, i) => {
         const chair = objectById(state, table.chairIds[i] ?? 0);
-        return chair ? pathTo(state, m, cellIndex(state.grid, chair.x, chair.z)) : null;
+        if (!chair) return null;
+        const goal = cellIndex(state.grid, chair.x, chair.z);
+        // From the sidewalk: walk to the door, then path inside from there.
+        if (isOutside(state, m)) return findPath(state.grid, state.entrance, goal, (c) => isWalkable(state, c));
+        return pathTo(state, m, goal);
       });
       if (paths.some((p) => p === null)) continue;
+      const door = cellOf(state.grid, state.entrance);
       members.forEach((m, i) => {
         m.seatId = table.chairIds[i] ?? 0;
         m.path = paths[i] ?? [];
+        m.glide = isOutside(state, m) ? [door.x, door.z] : null;
       });
       group.tableId = table.tableId;
       recordMetrics(state, group, { tableWait: 1 - usedFraction(group) });
@@ -207,7 +276,13 @@ export function orderTaken(state: SimState, group: Group): void {
   const { dishes, missing } = chooseOrder(state, group);
   group.dishes = dishes;
   group.missingCourses = missing;
-  group.bill = dishes.reduce((sum, id) => sum + (state.menu.find((m) => m.recipeId === id)?.price ?? 0), 0);
+  // Promotions running at the moment of ordering apply to the whole order.
+  group.paid = dishes.map((id) => {
+    const price = state.menu.find((m) => m.recipeId === id)?.price ?? 0;
+    const course = recipeOf(state, id)?.course ?? 'main';
+    return Math.round(price * discountFor(state, course) * 100) / 100;
+  });
+  group.bill = Math.round(group.paid.reduce((a, b) => a + b, 0) * 100) / 100;
   recordMetrics(state, group, { orderWait: 1 - usedFraction(group) });
   setPhase(state, group, 'waitingFood');
   state.events.push({ type: 'orderTaken', groupId: group.id });
@@ -234,10 +309,9 @@ export function computeScores(state: SimState, group: Group): SatisfactionScores
   let price = 1;
   if (group.dishes.length > 0) {
     let sum = 0;
-    for (const id of group.dishes) {
-      const item = state.menu.find((m) => m.recipeId === id);
-      sum += item ? priceScore(state, item, seg.priceSensitivity) : 0.85;
-    }
+    group.dishes.forEach((id, i) => {
+      sum += priceScore(state, id, group.paid[i] ?? 0, seg.priceSensitivity);
+    });
     price = sum / group.dishes.length;
   }
   const ambience = Math.max(0, Math.min(1, 0.75 + (ambienceScore(state) - seg.ambienceExpectation) * 1.2));
@@ -254,7 +328,7 @@ export function computeSatisfaction(state: SimState, group: Group): number {
   const w = seg.weights;
   const sum = sc.service * w.service + sc.food * w.food + sc.price * w.price + sc.ambience * w.ambience + sc.variety * w.variety;
   const host = hasHost(state) ? 0.04 : 0;
-  return Math.max(0, Math.min(1, sum + host));
+  return Math.max(0, Math.min(1, sum + host + promotionSatisfaction(state)));
 }
 
 function recordGroupMetrics(state: SimState, group: Group): void {
@@ -318,8 +392,16 @@ export function startLeaving(state: SimState, group: Group, angry: boolean): voi
   state.dayStats.satisfactionCount += 1;
   recordFeedback(state, group);
   group.tableId = 0;
+  const exit = streetEnd(state, -1);
   for (const m of membersOf(state, group)) {
     m.seatId = 0;
+    if (isOutside(state, m)) {
+      // Still on the sidewalk: just walk off down the street.
+      m.path = [];
+      m.glide = exit;
+      continue;
+    }
+    m.glide = null;
     m.path = pathTo(state, m, state.entrance) ?? [];
     if (m.path.length === 0) teleport(state, m, state.entrance);
   }
@@ -346,7 +428,12 @@ function advancePhases(state: SimState): void {
   const gone = new Set<number>();
   for (const group of state.groups) {
     const members = membersOf(state, group);
-    if (!members.every((m) => m.path.length === 0)) continue;
+    if (group.phase === 'leaving') {
+      // Inside guests reach the door, then stroll off down the street.
+      const exit = streetEnd(state, -1);
+      for (const m of members) if (settled(m) && (m.x !== exit[0] || m.z !== exit[1])) m.glide = exit;
+    }
+    if (!members.every(settled)) continue;
     if (group.phase === 'arriving') {
       const left = group.patience;
       setPhase(state, group, 'waiting');

@@ -46,6 +46,11 @@ const TIPS: Tip[] = [
     when: (s) => s.day > 1,
   },
   {
+    id: 'marketing',
+    text: 'Unter 📣 Marketing schaltest du Werbung und Aktionen wie Happy Hour frei. Mehr Gäste brauchen aber auch mehr Plätze – sonst wächst die Schlange vor der Tür (🚶 oben).',
+    when: (s) => s.day > 1 || s.groups.filter((g) => g.phase === 'waiting').length >= 2,
+  },
+  {
     id: 'speed',
     text: 'Oben rechts steuerst du das Tempo. Unter 📊 → Ziele findest du Meilensteine. Nach drei Verlusttagen in Folge ist Schluss!',
     when: (s) => s.day > 1,

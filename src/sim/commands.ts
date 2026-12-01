@@ -1,6 +1,6 @@
 import type { ObjectType, Rotation } from './catalog';
 import type { StaffRole } from './config';
-import { INGREDIENTS, MARKETING } from './content';
+import { CAMPAIGNS, INGREDIENTS, PROMOTIONS, type CampaignId, type PromotionId } from './content';
 import { startNextDay } from './economy';
 import { MAX_PRICE, MIN_PRICE, addToMenu, learnRecipe, removeFromMenu, type MenuError } from './menu';
 import { fireStaff, hireCandidate, hireStaff, raiseWage } from './staff';
@@ -20,7 +20,8 @@ export type Command =
   | { type: 'addToMenu'; id: string }
   | { type: 'removeFromMenu'; id: string }
   | { type: 'setIngredients'; level: number }
-  | { type: 'setMarketing'; level: number }
+  | { type: 'toggleCampaign'; id: CampaignId }
+  | { type: 'togglePromotion'; id: PromotionId }
   | { type: 'startDay' };
 
 export type CommandError = PlaceError | SellError | MenuError | 'staffLimit' | 'invalid';
@@ -63,10 +64,18 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
       if (!INGREDIENTS[cmd.level]) return fail('invalid');
       state.ingredientLevel = cmd.level;
       return { ok: true };
-    case 'setMarketing':
-      if (!MARKETING[cmd.level]) return fail('invalid');
-      state.marketing = cmd.level;
+    case 'toggleCampaign': {
+      if (!CAMPAIGNS.some((c) => c.id === cmd.id)) return fail('invalid');
+      const on = state.campaigns.includes(cmd.id);
+      state.campaigns = on ? state.campaigns.filter((x) => x !== cmd.id) : [...state.campaigns, cmd.id];
       return { ok: true };
+    }
+    case 'togglePromotion': {
+      if (!PROMOTIONS.some((p) => p.id === cmd.id)) return fail('invalid');
+      const on = state.promotions.includes(cmd.id);
+      state.promotions = on ? state.promotions.filter((x) => x !== cmd.id) : [...state.promotions, cmd.id];
+      return { ok: true };
+    }
     case 'startDay':
       return startNextDay(state) ? { ok: true } : fail('invalid');
   }

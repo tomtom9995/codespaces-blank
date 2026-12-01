@@ -35,7 +35,7 @@ export const CONFIG = {
   // --- Guests ---
   /** Group arrivals per minute at rating 3 ★. */
   baseArrivalsPerMinute: 4.5,
-  maxWaitingGroups: 4,
+  maxWaitingGroups: 5,
   patience: {
     waiting: 45 * S,
     ordering: 40 * S,

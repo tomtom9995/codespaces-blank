@@ -1,5 +1,6 @@
 import { CONFIG } from './config';
-import { LOCATIONS, MARKETING } from './content';
+import { LOCATIONS } from './content';
+import { dailyMarketingCost } from './marketing';
 import { sendEveryoneHome } from './guests';
 import { generateCandidates } from './staff';
 import { emptyDayStats, type DayReport, type SimState } from './state';
@@ -15,7 +16,7 @@ export function dailyRent(state: SimState): number {
 }
 
 export function dailyMarketing(state: SimState): number {
-  return MARKETING[state.marketing]?.costPerDay ?? 0;
+  return dailyMarketingCost(state);
 }
 
 /** Ends the day once the clock ran out and guests left (or overtime is over). */

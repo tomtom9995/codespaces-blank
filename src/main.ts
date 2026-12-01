@@ -10,7 +10,8 @@ import { topNeed } from './sim/advisor';
 import { advanceClock, clockAlpha, createClock, type Speed } from './sim/clock';
 import { clockText } from './sim/economy';
 import { cellOf } from './sim/grid';
-import { doorsOpen } from './sim/guests';
+import { doorsOpen, queuedGroups } from './sim/guests';
+import { CONFIG } from './sim/config';
 import { createDemoState, createNewGame } from './sim/scenarios';
 import { runTicks, stepSim } from './sim/sim';
 import { drainEvents, type SimState } from './sim/state';
@@ -21,6 +22,7 @@ import { mountCheckPanel } from './ui/checkPanel';
 import { mountDebug } from './ui/debug';
 import { formatSigned } from './ui/format';
 import { mountHud } from './ui/hud';
+import { mountMarketingPanel } from './ui/marketingPanel';
 import { mountMenuPanel } from './ui/menuPanel';
 import { runOnboarding } from './ui/onboarding';
 import { mountOptionsPanel } from './ui/optionsPanel';
@@ -89,6 +91,7 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
     staffPanel.refresh(sim);
     menuPanel.refresh(sim);
     checkPanel.refresh(sim);
+    marketingPanel.refresh(sim);
     return r;
   };
 
@@ -97,6 +100,11 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
     onStaff: () => staffPanel.open(sim),
     onMenu: () => menuPanel.open(sim),
     onCheck: () => checkPanel.open(sim),
+    onMarketing: () => marketingPanel.open(sim),
+    onQueue: () => {
+      const door = cellOf(sim.grid, sim.entrance);
+      view.rig.focus(door.x + 0.5, door.z + 2.5);
+    },
     onOptions: () => optionsPanel.open(),
     onSpeed: setSpeed,
   });
@@ -127,8 +135,10 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
     onLearn: (id) => run({ type: 'learnRecipe', id }, 'Neues Rezept gelernt 📖'),
     onIngredients: (level) => run({ type: 'setIngredients', level }),
   });
-  const checkPanel = mountCheckPanel(uiRoot, {
-    onMarketing: (level) => run({ type: 'setMarketing', level }),
+  const checkPanel = mountCheckPanel(uiRoot);
+  const marketingPanel = mountMarketingPanel(uiRoot, {
+    onCampaign: (id) => run({ type: 'toggleCampaign', id }),
+    onPromotion: (id) => run({ type: 'togglePromotion', id }),
   });
   const tips = mountTips(uiRoot);
   const optionsPanel = mountOptionsPanel(uiRoot, {
@@ -190,6 +200,9 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
         case 'groupArrived':
           sound.play('door');
           break;
+        case 'groupTurnedAway':
+          view.floating.spawn('🚫 Voll', door.x + 2, door.z + 3, '#c4473a');
+          break;
         case 'groupLeft':
           if (e.angry) {
             sound.play('angry');
@@ -250,9 +263,17 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
     }
     hud.setClock(sim.day, clockText(sim), sim.phase === 'running' && !doorsOpen(sim));
     hud.setRating(sim.rating);
+    if (frameNo % 10 === 0) {
+      const q = queuedGroups(sim);
+      const urgency = q.reduce((m, g) => Math.max(m, g.patienceMax > 0 ? 1 - g.patience / g.patienceMax : 0), 0);
+      const guests = q.reduce((a, g) => a + g.size, 0);
+      hud.setQueue(q.length, urgency);
+      view.queue.update(q.length, guests, urgency, q.length >= CONFIG.maxWaitingGroups);
+    }
     if (frameNo % 20 === 0) {
       staffPanel.refresh(sim);
       checkPanel.refresh(sim);
+      marketingPanel.refresh(sim);
       const need = sim.dayTick > 200 || sim.day > 1 ? topNeed(sim) : null;
       hud.setNeed(need ? `${need.icon} ${need.label}: ${need.value < 0.35 ? 'dringend' : 'ausbaufähig'}` : null, !!need && need.value < 0.35);
     }

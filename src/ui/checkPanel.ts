@@ -1,17 +1,15 @@
 import { computeNeeds } from '../sim/advisor';
-import { LOCATIONS, MARKETING, SEGMENTS } from '../sim/content';
-import { ambienceScore } from '../sim/feedback';
+import { LOCATIONS, SEGMENTS } from '../sim/content';
 import { GOALS } from '../sim/goals';
 import type { SimState } from '../sim/state';
-import { button, el } from './dom';
-import { formatMoney } from './format';
+import { el } from './dom';
 import { mountSheet } from './sheet';
 import { meter, tabs } from './tabs';
 
-type Tab = 'check' | 'voices' | 'marketing' | 'goals';
+type Tab = 'check' | 'voices' | 'goals';
 
 /** 📊 Restaurant-Check: needs bars with advice, guest voices, marketing, goals. */
-export function mountCheckPanel(root: HTMLElement, h: { onMarketing(level: number): void }) {
+export function mountCheckPanel(root: HTMLElement) {
   const sheet = mountSheet(root, '📊 Restaurant-Check');
   let tab: Tab = 'check';
   let sim: SimState | null = null;
@@ -20,7 +18,6 @@ export function mountCheckPanel(root: HTMLElement, h: { onMarketing(level: numbe
     [
       ['check', 'Was fehlt?'],
       ['voices', 'Gäste'],
-      ['marketing', 'Werbung'],
       ['goals', 'Ziele'],
     ],
     (t) => {
@@ -35,6 +32,11 @@ export function mountCheckPanel(root: HTMLElement, h: { onMarketing(level: numbe
   const renderCheck = (s: SimState) => {
     const needs = computeNeeds(s).sort((a, b) => a.value - b.value);
     content.append(el('div', 'panel-foot', 'Wie bei einer Lebenssimulation: Je voller die Leiste, desto besser. Rote Leisten zuerst angehen.'));
+    const queued = s.groups.filter((g) => g.phase === 'arriving' || g.phase === 'waiting');
+    if (queued.length > 0) {
+      const n = queued.reduce((a, g) => a + g.size, 0);
+      content.append(el('div', 'need-advice warn', `🚶 Vor der Tür warten ${queued.length} ${queued.length === 1 ? 'Gruppe' : 'Gruppen'} (${n} Gäste).`));
+    }
     for (const n of needs) {
       const row = el('div', 'need-row');
       const head = el('div', 'need-head');
@@ -72,19 +74,6 @@ export function mountCheckPanel(root: HTMLElement, h: { onMarketing(level: numbe
     }
   };
 
-  const renderMarketing = (s: SimState) => {
-    content.append(el('div', 'panel-foot', 'Werbung lockt mehr Laufkundschaft an. Die Kosten werden jeden Abend fällig.'));
-    MARKETING.forEach((m, i) => {
-      const b = button(`choice ${s.marketing === i ? 'selected' : ''}`, '', () => h.onMarketing(i));
-      b.append(
-        el('div', 'choice-title', `${m.icon} ${m.name}`),
-        el('div', 'choice-sub', i === 0 ? 'Nur Mundpropaganda' : `+${Math.round((m.traffic - 1) * 100)} % Gäste · ${formatMoney(m.costPerDay)} pro Tag`),
-      );
-      content.append(b);
-    });
-    content.append(el('div', 'panel-foot', `Ambiente aktuell: ${Math.round(ambienceScore(s) * 100)} %`));
-  };
-
   const renderGoals = (s: SimState) => {
     content.append(el('div', 'panel-foot', `${s.goals.length} von ${GOALS.length} Zielen erreicht`));
     for (const g of GOALS) {
@@ -98,14 +87,13 @@ export function mountCheckPanel(root: HTMLElement, h: { onMarketing(level: numbe
   const render = (s: SimState) => {
     sim = s;
     const needs = tab === 'check' ? computeNeeds(s).map((n) => Math.round(n.value * 20)).join() : '';
-    const key = `${tab}|${needs}|${s.feedback.length}:${s.feedback[0]?.text ?? ''}|${s.marketing}|${s.goals.length}`;
+    const key = `${tab}|${needs}|${s.feedback.length}:${s.feedback[0]?.text ?? ''}|${s.goals.length}`;
     if (key === lastKey) return;
     lastKey = key;
     bar.set(tab);
     content.replaceChildren();
     if (tab === 'check') renderCheck(s);
     else if (tab === 'voices') renderVoices(s);
-    else if (tab === 'marketing') renderMarketing(s);
     else renderGoals(s);
   };
 

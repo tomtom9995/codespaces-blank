@@ -5,6 +5,7 @@ import { Ghost, ObjectLayer, SelectionOutline } from './objects';
 import { PeopleLayer } from './people';
 import { FloatingTexts } from './floating';
 import { PlatesLayer } from './plates';
+import { QueueLayer } from './queue';
 import { PALETTE } from './palette';
 
 export const MAX_PIXEL_RATIO = 2;
@@ -20,6 +21,7 @@ export interface View {
   outline: SelectionOutline;
   floating: FloatingTexts;
   plates: PlatesLayer;
+  queue: QueueLayer;
   /** Id of the object under a screen point (raycast on meshes), or 0. */
   pickObject(x: number, y: number): number;
   resize(): void;
@@ -54,7 +56,7 @@ export function createView(
   sun.shadow.radius = 4;
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.02;
-  const r = Math.max(gridWidth, gridDepth) * 0.75;
+  const r = Math.max(gridWidth, gridDepth) * 0.95;
   Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 60 });
   scene.add(sun, sun.target);
 
@@ -68,13 +70,15 @@ export function createView(
   const outline = new SelectionOutline();
   const floating = new FloatingTexts();
   const plates = new PlatesLayer();
-  scene.add(objects.group, people.group, ghost.group, outline.group, floating.group, plates.group);
+  const queue = new QueueLayer(entrance.x, entrance.z, 8);
+  scene.add(objects.group, people.group, ghost.group, outline.group, floating.group, plates.group, queue.group);
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
 
   // Screen width of the iso diamond ≈ (w + d)/√2; add margin.
   const baseWidth = ((gridWidth + gridDepth) / Math.SQRT2) * 1.08;
-  const bounds = new THREE.Box2(new THREE.Vector2(0, 0), new THREE.Vector2(gridWidth, gridDepth));
+  // Allow panning a bit past the front edge to see the queue on the sidewalk.
+  const bounds = new THREE.Box2(new THREE.Vector2(0, 0), new THREE.Vector2(gridWidth, gridDepth + 5));
   const rig = new CameraRig(center, baseWidth, bounds);
   // Start a bit closer than "whole room": furniture and people read better on phones.
   rig.camera.zoom = 1.3;
@@ -100,6 +104,7 @@ export function createView(
     outline,
     floating,
     plates,
+    queue,
     pickObject: (x, y) => {
       ndc.set((x / canvas.clientWidth) * 2 - 1, -(y / canvas.clientHeight) * 2 + 1);
       raycaster.setFromCamera(ndc, rig.camera);

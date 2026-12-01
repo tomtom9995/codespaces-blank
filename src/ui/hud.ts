@@ -10,6 +10,8 @@ export interface HudHandlers {
   onMenu(): void;
   onOptions(): void;
   onCheck(): void;
+  onMarketing(): void;
+  onQueue(): void;
   onSpeed(speed: Speed): void;
 }
 
@@ -19,7 +21,9 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
   const cash = el('div', 'chip cash');
   const clock = el('div', 'chip clock');
   const rating = el('div', 'chip rating');
-  top.append(cash, clock, rating);
+  const queue = button('chip queue hidden', '', h.onQueue);
+  queue.setAttribute('aria-label', 'Warteschlange anzeigen');
+  top.append(cash, clock, rating, queue);
   root.appendChild(top);
 
   const speedBar = el('div', 'speed-bar');
@@ -47,10 +51,12 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
     button('btn big', '🔨', h.onBuild),
     button('btn big', '👥', h.onStaff),
     button('btn big', '📋', h.onMenu),
+    button('btn big', '📣', h.onMarketing),
     button('btn big', '📊', h.onCheck),
     button('btn big', '☰', h.onOptions),
   );
-  const [buildBtn, staffBtn, menuBtn, checkBtn, optBtn] = [...bottom.children] as HTMLButtonElement[];
+  const [buildBtn, staffBtn, menuBtn, mkBtn, checkBtn, optBtn] = [...bottom.children] as HTMLButtonElement[];
+  mkBtn?.setAttribute('aria-label', 'Marketing');
   buildBtn?.setAttribute('aria-label', 'Bauen');
   staffBtn?.setAttribute('aria-label', 'Personal');
   menuBtn?.setAttribute('aria-label', 'Speisekarte');
@@ -74,6 +80,13 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
     },
     setSpeed(speed: Speed) {
       for (const [s, b] of speedButtons) b.classList.toggle('active', s === speed);
+    },
+    /** Waiting line in front of the door; `urgency` 0..1 colours the chip. */
+    setQueue(groups: number, urgency: number) {
+      queue.classList.toggle('hidden', groups === 0);
+      queue.dataset.level = urgency > 0.7 ? 'bad' : urgency > 0.4 ? 'warn' : 'ok';
+      const text = `🚶 ${groups}`;
+      if (queue.textContent !== text) queue.textContent = text;
     },
     /** Shows the most urgent need (or hides the chip). */
     setNeed(text: string | null, severe: boolean) {

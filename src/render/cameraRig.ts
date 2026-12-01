@@ -86,6 +86,12 @@ export class CameraRig {
     }
   }
 
+  /** Centres the view on a ground point. */
+  focus(x: number, z: number): void {
+    this.target.set(x, 0, z);
+    this.update();
+  }
+
   get zoom(): number {
     return this.camera.zoom;
   }
