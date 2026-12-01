@@ -1,7 +1,8 @@
 export interface AppParams {
   debug: boolean;
   scenario: string | null;
-  seed: number;
+  /** Explicit ?seed=, or null. */
+  seed: number | null;
 }
 
 export function parseParams(search: string): AppParams {
@@ -10,6 +11,6 @@ export function parseParams(search: string): AppParams {
   return {
     debug: q.get('debug') === '1',
     scenario: q.get('scenario'),
-    seed: Number.isFinite(seedRaw) && seedRaw !== 0 ? Math.floor(seedRaw) : 12345,
+    seed: Number.isFinite(seedRaw) && seedRaw !== 0 ? Math.floor(seedRaw) : null,
   };
 }

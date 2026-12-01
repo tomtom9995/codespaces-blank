@@ -1,6 +1,11 @@
 export interface DebugInfo {
   fps: number;
   tick: number;
+  objects: number;
+  guests: number;
+  groups: number;
+  served: number;
+  lost: number;
   zoom: number;
   drawCalls: number;
   triangles: number;
@@ -17,7 +22,9 @@ export function mountDebug(root: HTMLElement): { update(info: DebugInfo): void }
     update: (i) => {
       el.textContent =
         `FPS  ${i.fps.toFixed(0)}\n` +
-        `Tick ${i.tick}\n` +
+        `Tick ${i.tick}  Obj ${i.objects}\n` +
+        `Gäste ${i.guests} (${i.groups} Gr.)\n` +
+        `Bedient ${i.served}  Verloren ${i.lost}\n` +
         `Zoom ${i.zoom.toFixed(2)}  DPR ${i.pixelRatio}\n` +
         `Draw ${i.drawCalls}  Tris ${i.triangles}`;
     },

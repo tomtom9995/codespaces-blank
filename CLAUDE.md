@@ -15,6 +15,12 @@ Projekt: mobiler Restaurant-Simulator als Web-App (TypeScript + Vite + Three.js)
 - `src/input/`: Gesten (DOM-freie Logik in `gestures.ts`, DOM-Bindung in `touch.ts`).
 - Keine weiteren Frameworks (kein React, keine Game-Engine), keine externen Assets.
 
+## Sim-Module (`src/sim/`)
+- `state.ts` Zustand/Typen, `sim.ts` Tick, `world.ts` Bauen/Sitzplätze, `pathfinding.ts` A*, `movement.ts` Laufen
+- `guests.ts` Gästegruppen, `staff.ts` Personal + Jobs, `tasks.ts` Aufgaben-Queue, `economy.ts` Tageszyklus, `menu.ts` Speisekarte
+- `commands.ts` einzige Schreib-Schnittstelle für die UI, `scenarios.ts` Neues Spiel + Demo, `config.ts` Balancing-Konstanten
+- Zum Debuggen im Browser: `__game.skip(n)` spult n Ticks vor, `__game.sim` ist der Zustand.
+
 ## Tests
 - Vitest, Tests liegen in `tests/`.
 - Balancing-Test (ab M4): 7 Spieltage headless mit festem Seed – Standard-Setup macht Gewinn, ohne Kellner gehen Gäste verloren.

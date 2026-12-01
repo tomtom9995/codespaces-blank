@@ -1,68 +1,220 @@
 import './style.css';
+import { GameController } from './app/game';
 import { parseParams } from './app/params';
+import { toPersonViews } from './app/people';
+import { clearSave, loadGame, saveGame } from './app/save';
 import { bindTouchInput } from './input/touch';
 import { createView } from './render/renderer';
-import { advanceClock, createClock } from './sim/clock';
-import { createSimState, stepSim } from './sim/state';
+import { advanceClock, clockAlpha, createClock, type Speed } from './sim/clock';
+import { clockText } from './sim/economy';
+import { cellOf } from './sim/grid';
+import { doorsOpen } from './sim/guests';
+import { createDemoState, createNewGame } from './sim/scenarios';
+import { runTicks, stepSim } from './sim/sim';
+import { drainEvents, type SimState } from './sim/state';
+import { mountBuildBar } from './ui/buildBar';
 import { mountBuildInfo } from './ui/buildInfo';
 import { mountDebug } from './ui/debug';
+import { formatSigned } from './ui/format';
 import { mountHud } from './ui/hud';
+import { mountMenuPanel } from './ui/menuPanel';
+import { mountOptionsPanel } from './ui/optionsPanel';
+import { mountReport } from './ui/report';
+import { mountSelectionPanel } from './ui/selectionPanel';
+import { mountStaffPanel } from './ui/staffPanel';
+import { mountToast } from './ui/toast';
+import { Sound } from './ui/audio';
+import { mountTips } from './ui/tips';
 
 const params = parseParams(location.search);
 const canvas = document.querySelector<HTMLCanvasElement>('#scene');
 const uiRoot = document.querySelector<HTMLElement>('#ui');
 if (!canvas || !uiRoot) throw new Error('Missing #scene or #ui');
 
-const sim = createSimState(params.seed);
-const clock = createClock(1);
-const view = createView(canvas, sim.grid.width, sim.grid.depth);
+const isDemo = params.scenario === 'demo';
+function initialState(): SimState {
+  if (isDemo) return createDemoState(params.seed ?? 12345);
+  return loadGame() ?? createNewGame(params.seed ?? Math.floor(Math.random() * 1e9));
+}
+const sim = initialState();
+/** Saving is disabled for the demo so it never overwrites a real game. */
+const persist = () => {
+  if (!isDemo) saveGame(sim);
+};
 
-const hud = mountHud(uiRoot);
+const clock = createClock(1);
+const view = createView(canvas, sim.grid.width, sim.grid.depth, cellOf(sim.grid, sim.entrance));
+view.objects.sync(sim.objects);
+
+const toast = mountToast(uiRoot);
+const sound = new Sound();
+// Audio may only start after a user gesture (iOS).
+document.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
+document.addEventListener(
+  'click',
+  (e) => {
+    if ((e.target as HTMLElement | null)?.closest('button')) sound.play('click');
+  },
+  { capture: true },
+);
+let game: GameController;
+
+function setSpeed(s: Speed): void {
+  clock.speed = s;
+  hud.setSpeed(s);
+}
+
+function newGame(): void {
+  clearSave();
+  const q = params.debug ? '?debug=1' : '';
+  location.href = location.pathname + q;
+}
+
+const hud = mountHud(uiRoot, {
+  onBuild: () => game.setMode(game.mode === 'build' ? 'play' : 'build'),
+  onStaff: () => staffPanel.open(sim),
+  onMenu: () => menuPanel.open(sim),
+  onOptions: () => optionsPanel.open(),
+  onSpeed: setSpeed,
+});
+const buildBar = mountBuildBar(uiRoot, {
+  onSelect: (t) => game.selectBuildType(t),
+  onRotate: () => game.rotate(),
+  onConfirm: () => game.confirmPlace(),
+  onCancel: () => game.cancelPreview(),
+  onClose: () => game.setMode('play'),
+});
+const selection = mountSelectionPanel(
+  uiRoot,
+  () => game.sellSelected(),
+  () => game.deselect(),
+);
+const staffPanel = mountStaffPanel(uiRoot, {
+  onHire: (role) => {
+    if (game.command({ type: 'hire', role }).ok) toast(role === 'cook' ? 'Neuer Koch eingestellt' : 'Neuer Kellner eingestellt');
+    staffPanel.refresh(sim);
+  },
+  onFire: (id) => {
+    game.command({ type: 'fire', id });
+    staffPanel.refresh(sim);
+  },
+});
+const menuPanel = mountMenuPanel(uiRoot, (dish, price) => {
+  game.command({ type: 'setPrice', dish, price });
+  menuPanel.refresh(sim);
+});
+const optionsPanel = mountOptionsPanel(uiRoot, {
+  onNewGame: newGame,
+  onToggleSound: () => sound.toggle(),
+  onResetTips: () => tips.reset(),
+  soundOn: () => sound.enabled,
+});
+const report = mountReport(uiRoot, {
+  onNextDay: () => {
+    game.command({ type: 'startDay' });
+    persist();
+  },
+  onNewGame: newGame,
+});
+
+const tips = mountTips(uiRoot);
+game = new GameController(sim, view, {
+  buildBar,
+  selection,
+  toast,
+  setMode: (m) => hud.setMode(m),
+  play: (s) => sound.play(s),
+});
 mountBuildInfo(uiRoot);
 const debug = params.debug ? mountDebug(uiRoot) : null;
+setSpeed(1);
+
+// A loaded save may be sitting on a finished day.
+if (sim.phase === 'report' && sim.reports.length > 0) report.showDay(sim.reports.at(-1)!);
+if (sim.phase === 'gameOver') report.showGameOver(sim.reports.at(-1), sim.day);
 
 bindTouchInput(canvas, {
   onPan: (a, b) => view.rig.pan(a.x, a.y, b.x, b.y),
   onPinch: (c, f) => view.rig.zoomAt(c.x, c.y, f),
   onWheelZoom: (x, y, f) => view.rig.zoomAt(x, y, f),
-  onTap: (p) => {
-    const hit = view.rig.pickGround(p.x, p.y);
-    const cx = hit ? Math.floor(hit.x) : -1;
-    const cz = hit ? Math.floor(hit.z) : -1;
-    const inside = cx >= 0 && cz >= 0 && cx < sim.grid.width && cz < sim.grid.depth;
-    view.marker.visible = inside;
-    if (inside) {
-      view.marker.position.set(cx + 0.5, 0.01, cz + 0.5);
-      hud.setCell(`Feld ${cx + 1} / ${cz + 1}`);
-    } else {
-      hud.setCell('Tippe auf eine Fliese');
-    }
-  },
+  onTap: (p) => game.tap(p.x, p.y),
 });
 
 new ResizeObserver(() => view.resize()).observe(canvas);
 
-// Pause when the tab is hidden; resume without a giant delta.
-let paused = document.hidden;
+// Pause when the tab is hidden (and save); resume without a giant delta.
+let hidden = document.hidden;
 let last = performance.now();
 document.addEventListener('visibilitychange', () => {
-  paused = document.hidden;
+  hidden = document.hidden;
   last = performance.now();
+  if (hidden) persist();
 });
+
+function handleEvents(): void {
+  for (const e of drainEvents(sim)) {
+    switch (e.type) {
+      case 'payment':
+        view.floating.spawn(formatSigned(e.amount), e.x, e.z);
+        sound.play('coin');
+        break;
+      case 'groupArrived':
+        sound.play('door');
+        break;
+      case 'groupLeft':
+        if (e.angry) {
+          sound.play('angry');
+          const door = cellOf(sim.grid, sim.entrance);
+          view.floating.spawn('😠', door.x, door.z, '#c4473a');
+        }
+        break;
+      case 'dayEnded':
+        sound.play('day');
+        persist();
+        if (sim.phase === 'report') report.showDay(sim.reports.at(-1)!);
+        break;
+      case 'gameOver':
+        persist();
+        report.showGameOver(sim.reports.at(-1), sim.day);
+        break;
+      default:
+        break;
+    }
+  }
+}
 
 let fpsFrames = 0;
 let fpsTime = 0;
 let fps = 0;
+let lastCash = -1;
+let tipFrame = 0;
 
 function frame(now: number): void {
   requestAnimationFrame(frame);
-  const dt = (now - last) / 1000;
+  const dt = Math.min((now - last) / 1000, 0.25);
   last = now;
-  if (paused) return;
+  if (hidden) return;
 
-  const ticks = advanceClock(clock, dt);
+  const ticks = sim.phase === 'running' ? advanceClock(clock, dt) : 0;
   for (let i = 0; i < ticks; i++) stepSim(sim);
+  // Events can also come from skip() or commands, so check every frame.
+  if (sim.events.length > 0) handleEvents();
+  if (ticks > 0) {
+    view.objects.sync(sim.objects);
+    staffPanel.refresh(sim);
+  }
+  if (sim.cash !== lastCash) {
+    lastCash = sim.cash;
+    hud.setCash(sim.cash);
+    if (game.mode === 'build') buildBar.setAffordable(sim.cash);
+  }
+  hud.setClock(sim.day, clockText(sim), sim.phase === 'running' && !doorsOpen(sim));
+  hud.setRating(sim.rating);
 
+  view.people.update(toPersonViews(sim), clockAlpha(clock), now / 1000);
+  view.plates.update(sim);
+  if (++tipFrame % 15 === 0) tips.update(sim, game.mode === 'build' || sim.phase !== 'running');
+  view.floating.update(dt);
   view.render();
 
   if (debug) {
@@ -77,6 +229,11 @@ function frame(now: number): void {
     debug.update({
       fps,
       tick: sim.tick,
+      objects: sim.objects.length,
+      guests: sim.guests.length,
+      groups: sim.groups.length,
+      served: sim.stats.guestsServed,
+      lost: sim.stats.guestsLost,
       zoom: view.rig.zoom,
       drawCalls: info.calls,
       triangles: info.triangles,
@@ -86,5 +243,12 @@ function frame(now: number): void {
 }
 requestAnimationFrame(frame);
 
-// Expose a read-only handle for screenshots / debugging.
-(window as unknown as { __game: unknown }).__game = { sim, params };
+// Expose a handle for screenshots / debugging.
+(window as unknown as { __game: unknown }).__game = {
+  sim,
+  params,
+  game,
+  setSpeed,
+  /** Fast-forward n ticks (debugging / screenshots). */
+  skip: (n: number) => runTicks(sim, n),
+};

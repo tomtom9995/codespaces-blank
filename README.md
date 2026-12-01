@@ -4,7 +4,8 @@ Mobiler Restaurant-Simulator (Aufbau-Sim) als Web-App – TypeScript, Vite, Thre
 
 - Spielen: https://tomtom9995.github.io/codespaces-blank/
 - `?debug=1` – FPS, Sim-Infos, eruda-Konsole
-- `?scenario=demo` – Demo-Restaurant
+- `?scenario=demo` – Demo-Restaurant (wird nicht gespeichert)
+- `?seed=<n>` – fester Zufalls-Seed für ein neues Spiel
 
 ## Entwicklung
 

@@ -74,3 +74,25 @@ export function createCellMarker(): THREE.Mesh {
   marker.visible = false;
   return marker;
 }
+
+/** Door mat on the entrance cell plus two small door posts at the front edge. */
+export function createDoormat(x: number, z: number): THREE.Group {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: PALETTE.door, roughness: 1, flatShading: true });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.03, 0.8), mat);
+  mesh.position.set(x + 0.5, 0.015, z + 0.5);
+  mesh.receiveShadow = true;
+  g.add(mesh);
+  const postMat = new THREE.MeshStandardMaterial({ color: PALETTE.wallTrim, roughness: 0.9, flatShading: true });
+  for (const dx of [0.02, 0.98]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.4, 0.1), postMat);
+    post.position.set(x + dx, 0.62, z + 1.02);
+    post.castShadow = true;
+    g.add(post);
+  }
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.12, 0.12), postMat);
+  beam.position.set(x + 0.5, 1.36, z + 1.02);
+  beam.castShadow = true;
+  g.add(beam);
+  return g;
+}

@@ -52,34 +52,40 @@ Mobiler Restaurant-Simulator (Aufbau-Sim im Stil von „Restaurant Empire“, 20
 - Hinweis: `?scenario=demo` zeigt in M0 nur den leeren Raum; Inhalt folgt ab M2/M3.
 
 ### M1 Sim-Kern
-- [ ] Raster mit Belegung, Objektkatalog (Tisch 2er/4er, Stuhl, Herd, Theke, Pflanze) mit Kosten
-- [ ] Platzieren/Verkaufen als Commands (headless)
-- [ ] A*-Wegfindung auf dem Raster
-- [ ] Gäste: Spawn am Eingang, warten auf Tisch, setzen sich, gehen wieder
-- [ ] Headless-Tests (deterministisch mit festem Seed)
+- [x] Raster mit Belegung, Objektkatalog (Tisch 2er/4er, Stuhl, Herd, Theke, Pflanze) mit Kosten und Drehung
+- [x] Platzieren/Verkaufen als Commands (headless), 50 % Rückerstattung, Eingang + Wartefeld bleiben frei, belegte Tische/Stühle unverkäuflich
+- [x] Sitzplätze: Stühle orthogonal neben einem Tisch, bis zu dessen Kapazität
+- [x] A*-Wegfindung auf dem Raster (4er-Nachbarschaft, deterministisch)
+- [x] Gäste in Gruppen (1–4): kommen durch die Tür → warten auf Tisch → gehen zu ihren Stühlen → sitzen (Platzhalter-Verweildauer bis M3) → gehen; Geduld läuft ab → gehen verärgert; volle Warteschlange → abgewiesen
+- [x] Demo-Restaurant (`createDemoState`), mit `?scenario=demo` läuft die Sim (Zahlen unter `?debug=1`)
+- [x] Headless-Tests: Lebenszyklus, Determinismus, Speichern/Laden mitten im Lauf, Performance
 
 ### M2 Bauen & Darstellung
-- [ ] Sim-Zustand sichtbar (Objekte, Gäste) mit Interpolation
-- [ ] Baumodus mit Katalog, Vorschau grün/rot, ✓/✕-Buttons
-- [ ] Kosten abziehen, Verkaufen
-- [ ] `?scenario=demo` liefert ein eingerichtetes Restaurant
+- [x] Sim-Zustand sichtbar: prozedurale Low-Poly-Möbel, Gäste (Kapsel + Kopf, Laufwippen, Sitzpose), Interpolation zwischen Ticks
+- [x] Baumodus mit Katalog, Vorschau grün/rot, Drehen, ✓/✕-Buttons, Stühle drehen sich automatisch zum Tisch
+- [x] Kosten abziehen, Objekt antippen → Karte mit „Verkaufen“, Fehlermeldungen als Toast
+- [x] `?scenario=demo` liefert ein eingerichtetes Restaurant
+- [x] Eingang mit Fußmatte und Türrahmen
 
 ### M3 Service-Loop
-- [ ] Bestellen, Kochen, Servieren, Essen, Bezahlen
-- [ ] Personal (Kellner, Koch) mit Aufgaben-Queue
-- [ ] Geduld, verärgerte Gäste
-- [ ] HUD (Kasse, Uhrzeit, Tempo-Buttons), Status-Icons, „+12 €“
+- [x] Bestellen (Kellner am Tisch), Kochen (Koch am freien Herd, Wareneinsatz), Ablage an der Theke, Servieren, Essen, Kassieren, Abräumen
+- [x] Personal (Kellner, Koch) mit Aufgaben-Queue: Priorität Servieren > Kassieren > Bestellung > Abräumen, sonst älteste zuerst; unerreichbare Aufgaben bleiben liegen
+- [x] Geduld pro Wartephase (Tisch, Bestellung, Essen, Rechnung) → verärgerte Gäste gehen ohne zu zahlen
+- [x] HUD: Kasse, Tag + Uhrzeit, Bewertung, Tempo ⏸/1×/2×/4×; Status-Icons über den Köpfen (pulsieren, wenn die Geduld knapp wird), „+12 €“ steigt beim Bezahlen auf
 
 ### M4 Wirtschaft
-- [ ] Tageszyklus, Löhne/Miete, Wareneinsatz
-- [ ] Speisekarte mit Preisen, Preis-Zufriedenheit
-- [ ] Personal-Panel (einstellen/entlassen)
-- [ ] Bewertung 0–5 ★ steuert Gästeandrang, Tagesbericht
-- [ ] Savegame (localStorage) nach jedem Tag, Game Over nach 3 Tagen im Minus
-- [ ] Balancing-Test: 7 Tage headless
+- [x] Tageszyklus (≈ 4 Min bei 1×, 11–23 Uhr, Einlass bis 80 %), Löhne/Miete am Tagesende, Wareneinsatz beim Kochen
+- [x] Speisekarte mit 4 Gerichten, Preise per −/+, Preis-Zufriedenheit (zu teuer → unzufrieden, seltener bestellt)
+- [x] Personal-Panel (einstellen/entlassen, max. 6 je Rolle)
+- [x] Zufriedenheit aus Wartezeit, Preisen und Pflanzen → Bewertung 0–5 ★ (geglättet) → Gästeandrang 0,4×–1,4×
+- [x] Tagesbericht (Umsatz, Kosten, Gewinn, bediente/verlorene Gäste, Bewertung), Spiel pausiert bis „Nächster Tag“
+- [x] Savegame in localStorage nach jedem Tag und beim Verlassen (nicht im Demo), Game Over nach 3 Verlusttagen in Folge, „Neues Spiel“ im Menü
+- [x] Neues Spiel mit Startküche, 4 Tischen, 1 Kellner, 1 Koch
+- [x] Balancing-Test: 7 Tage headless mit festen Seeds – Standard-Setup macht Gewinn, neues Spiel überlebt, ohne Kellner gehen alle Gäste verloren
 
 ### M5 Feinschliff
-- [ ] Licht/Farben, Animationen (Laufwippen)
-- [ ] Sounds (WebAudio)
-- [ ] Tutorial-Hinweise
-- [ ] Performance (60 fps Mittelklasse-Handy)
+- [x] Licht/Farben nachjustiert, Teller mit Essen auf den Tischen, Geschirr auf schmutzigen Tischen
+- [x] Animationen: Laufwippen, Sitzpose, leichtes Wippen beim Essen/Arbeiten, pulsierende Status-Icons, aufsteigende Beträge
+- [x] Sounds per WebAudio-Synth (Tür, Kasse, verärgert, Bauen, Verkaufen, Klick, Tagesende), Ton an/aus im Menü
+- [x] Tutorial-Hinweise (nacheinander, abhängig vom Spielstand, „Tipps wieder anzeigen“ im Menü)
+- [x] Performance: geteilte Geometrien/Materialien, InstancedMesh für Boden und Teller, DPR ≤ 2, Pause bei verstecktem Tab

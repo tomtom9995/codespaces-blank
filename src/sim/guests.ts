@@ -1,0 +1,296 @@
+import { TICKS_PER_SECOND } from './clock';
+import { CONFIG } from './config';
+import { cellIndex, cellOf } from './grid';
+import { dishWeight, pricePenalty } from './menu';
+import { moveWalker, pathTo, teleport } from './movement';
+import { nextFloat, nextInt } from './rng';
+import type { Group, GroupPhase, Guest, SimState } from './state';
+import { cancelTasksFor, createTask } from './tasks';
+import { computeSeating, objectById } from './world';
+
+export function stepGuests(state: SimState): void {
+  maybeSpawnGroup(state);
+  assignTables(state);
+  updatePatience(state);
+  for (const g of state.guests) moveWalker(state, g, CONFIG.guestSpeed);
+  advancePhases(state);
+}
+
+/** Arrival rate scales with the rating: 0 ★ → 0.4×, 3 ★ → 1×, 5 ★ → 1.4×. */
+export function arrivalsPerMinute(state: SimState): number {
+  return CONFIG.baseArrivalsPerMinute * (0.4 + 0.2 * state.rating);
+}
+
+export function doorsOpen(state: SimState): boolean {
+  return state.phase === 'running' && state.dayTick < CONFIG.dayTicks * CONFIG.closingFraction;
+}
+
+function rollGroupSize(state: SimState): number {
+  const weights = CONFIG.groupSizeWeights;
+  const total = weights.reduce((a, b) => a + b, 0);
+  let r = nextFloat(state.rng) * total;
+  for (let i = 0; i < weights.length; i++) {
+    r -= weights[i] ?? 0;
+    if (r < 0) return i + 1;
+  }
+  return weights.length;
+}
+
+/**
+ * Arrivals use a jittered interval (mean ± 50 %) instead of a Poisson process,
+ * so busy and quiet days differ less and balancing stays predictable.
+ */
+function maybeSpawnGroup(state: SimState): void {
+  if (!doorsOpen(state)) return;
+  if (state.nextArrival <= 0) state.nextArrival = state.dayTick + nextInterval(state) / 2;
+  if (state.dayTick < state.nextArrival) return;
+  state.nextArrival = state.dayTick + nextInterval(state);
+  spawnGroup(state, rollGroupSize(state));
+}
+
+function nextInterval(state: SimState): number {
+  const mean = (60 * TICKS_PER_SECOND) / arrivalsPerMinute(state);
+  return Math.max(1, Math.round(mean * (0.5 + nextFloat(state.rng))));
+}
+
+function setPhase(state: SimState, group: Group, phase: GroupPhase): void {
+  // Record how much patience the finished waiting phase used.
+  if (group.patienceMax > 0) {
+    group.waitUsed += 1 - Math.max(0, group.patience) / group.patienceMax;
+    group.waitPhases += 1;
+  }
+  group.phase = phase;
+  const p = (CONFIG.patience as Partial<Record<GroupPhase, number>>)[phase] ?? 0;
+  group.patience = p;
+  group.patienceMax = p;
+  void state;
+}
+
+/** Spawns a group at the entrance (exported for tests and scenarios). */
+export function spawnGroup(state: SimState, size: number): Group | null {
+  const queued = state.groups.filter((g) => g.phase === 'arriving' || g.phase === 'waiting').length;
+  if (queued >= CONFIG.maxWaitingGroups) {
+    state.stats.guestsLost += size;
+    state.dayStats.lost += size;
+    state.dayStats.satisfactionCount += 1;
+    state.events.push({ type: 'groupTurnedAway', size });
+    return null;
+  }
+  const group: Group = {
+    id: state.nextId++,
+    size,
+    memberIds: [],
+    phase: 'arriving',
+    tableId: 0,
+    patience: CONFIG.patience.waiting,
+    patienceMax: 0,
+    waitUsed: 0,
+    waitPhases: 0,
+    timer: 0,
+    dishes: [],
+    bill: 0,
+    angry: false,
+    satisfaction: 0,
+  };
+  for (let i = 0; i < size; i++) {
+    const guest: Guest = { id: state.nextId++, groupId: group.id, x: 0, z: 0, px: 0, pz: 0, path: [], seatId: 0 };
+    teleport(state, guest, state.entrance);
+    guest.path = pathTo(state, guest, state.waitCell) ?? [];
+    group.memberIds.push(guest.id);
+    state.guests.push(guest);
+  }
+  state.groups.push(group);
+  state.stats.groupsArrived += 1;
+  state.events.push({ type: 'groupArrived', groupId: group.id, size });
+  return group;
+}
+
+export function membersOf(state: SimState, group: Group): Guest[] {
+  return state.guests.filter((g) => g.groupId === group.id);
+}
+
+function assignTables(state: SimState): void {
+  const waiting = state.groups.filter((g) => g.phase === 'waiting');
+  if (waiting.length === 0) return;
+  const taken = new Set(state.groups.map((g) => g.tableId).filter((id) => id !== 0));
+  for (const id of state.dirtyTables) taken.add(id);
+  const tables = computeSeating(state)
+    .filter((t) => !taken.has(t.tableId))
+    .sort((a, b) => a.chairIds.length - b.chairIds.length || a.tableId - b.tableId);
+
+  for (const group of waiting) {
+    const members = membersOf(state, group);
+    for (const table of tables) {
+      if (taken.has(table.tableId) || table.chairIds.length < group.size) continue;
+      const paths = members.map((m, i) => {
+        const chair = objectById(state, table.chairIds[i] ?? 0);
+        return chair ? pathTo(state, m, cellIndex(state.grid, chair.x, chair.z)) : null;
+      });
+      if (paths.some((p) => p === null)) continue;
+      members.forEach((m, i) => {
+        m.seatId = table.chairIds[i] ?? 0;
+        m.path = paths[i] ?? [];
+      });
+      group.tableId = table.tableId;
+      setPhase(state, group, 'seating');
+      taken.add(table.tableId);
+      state.events.push({ type: 'groupSeated', groupId: group.id, tableId: table.tableId });
+      break;
+    }
+  }
+}
+
+/** Ordered dishes for a group, chosen by price attractiveness. */
+export function chooseDishes(state: SimState, size: number): string[] {
+  const weights = state.menu.map(dishWeight);
+  const total = weights.reduce((a, b) => a + b, 0);
+  const out: string[] = [];
+  for (let i = 0; i < size; i++) {
+    let r = nextFloat(state.rng) * total;
+    let pick = state.menu[0]?.id ?? '';
+    for (let k = 0; k < state.menu.length; k++) {
+      r -= weights[k] ?? 0;
+      if (r < 0) {
+        pick = state.menu[k]?.id ?? pick;
+        break;
+      }
+    }
+    out.push(pick);
+  }
+  return out;
+}
+
+/** Called by the waiter once the order is taken. */
+export function orderTaken(state: SimState, group: Group): void {
+  group.dishes = chooseDishes(state, group.size);
+  group.bill = group.dishes.reduce((sum, id) => sum + (state.menu.find((d) => d.id === id)?.price ?? 0), 0);
+  setPhase(state, group, 'waitingFood');
+  state.events.push({ type: 'orderTaken', groupId: group.id });
+}
+
+/** Called by the waiter once the food is on the table. */
+export function foodServed(state: SimState, group: Group): void {
+  setPhase(state, group, 'eating');
+  group.timer = nextInt(state.rng, CONFIG.eatMinTicks, CONFIG.eatMaxTicks);
+  state.events.push({ type: 'foodServed', groupId: group.id });
+}
+
+/** Satisfaction 0..1 from waiting times, prices and decoration. */
+export function computeSatisfaction(state: SimState, group: Group): number {
+  const wait = group.waitPhases > 0 ? group.waitUsed / group.waitPhases : 0;
+  let price = 0;
+  for (const id of group.dishes) {
+    const d = state.menu.find((m) => m.id === id);
+    if (d) price += pricePenalty(d);
+  }
+  price = group.dishes.length > 0 ? price / group.dishes.length : 0;
+  const plants = state.objects.filter((o) => o.type === 'plant').length;
+  const decor = Math.min(0.1, plants * 0.02);
+  return Math.max(0, Math.min(1, 1 - 0.8 * wait - price + decor));
+}
+
+/** Called by the waiter once the bill is paid. */
+export function groupPaid(state: SimState, group: Group): void {
+  setPhase(state, group, 'paying');
+  group.satisfaction = computeSatisfaction(state, group);
+  state.cash += group.bill;
+  state.dayStats.revenue += group.bill;
+  const table = objectById(state, group.tableId);
+  if (table) state.events.push({ type: 'payment', amount: group.bill, x: table.x, z: table.z });
+  if (table) {
+    state.dirtyTables.push(table.id);
+    createTask(state, 'clean', table.id);
+  }
+  startLeaving(state, group, false);
+}
+
+export function startLeaving(state: SimState, group: Group, angry: boolean): void {
+  if (group.phase !== 'paying') setPhase(state, group, 'leaving');
+  group.phase = 'leaving';
+  group.angry = angry;
+  cancelTasksFor(state, group);
+  if (angry) {
+    group.satisfaction = 0;
+    state.stats.guestsLost += group.size;
+    state.dayStats.lost += group.size;
+    // An abandoned table still needs to be cleared if food was served.
+    if (group.tableId && group.dishes.length > 0) {
+      state.dirtyTables.push(group.tableId);
+      createTask(state, 'clean', group.tableId);
+    }
+  } else {
+    state.stats.guestsServed += group.size;
+    state.dayStats.served += group.size;
+  }
+  state.dayStats.satisfactionSum += group.satisfaction;
+  state.dayStats.satisfactionCount += 1;
+  group.tableId = 0;
+  for (const m of membersOf(state, group)) {
+    m.seatId = 0;
+    m.path = pathTo(state, m, state.entrance) ?? [];
+    if (m.path.length === 0) teleport(state, m, state.entrance);
+  }
+}
+
+function updatePatience(state: SimState): void {
+  for (const group of state.groups) {
+    if (group.phase === 'eating') {
+      group.timer -= 1;
+      if (group.timer <= 0) {
+        setPhase(state, group, 'paying');
+        createTask(state, 'collect', group.id);
+      }
+      continue;
+    }
+    if (group.patienceMax <= 0 && group.phase !== 'arriving') continue;
+    if (group.phase === 'seating' || group.phase === 'leaving') continue;
+    group.patience -= 1;
+    if (group.patience <= 0) startLeaving(state, group, true);
+  }
+}
+
+function advancePhases(state: SimState): void {
+  const gone = new Set<number>();
+  for (const group of state.groups) {
+    const members = membersOf(state, group);
+    if (!members.every((m) => m.path.length === 0)) continue;
+    if (group.phase === 'arriving') {
+      const left = group.patience;
+      setPhase(state, group, 'waiting');
+      group.patience = Math.min(group.patience, left);
+    } else if (group.phase === 'seating') {
+      setPhase(state, group, 'ordering');
+      createTask(state, 'takeOrder', group.id);
+    } else if (group.phase === 'leaving') {
+      gone.add(group.id);
+      state.events.push({ type: 'groupLeft', groupId: group.id, size: group.size, angry: group.angry });
+    }
+  }
+  if (gone.size > 0) {
+    state.groups = state.groups.filter((g) => !gone.has(g.id));
+    state.guests = state.guests.filter((g) => !gone.has(g.groupId));
+  }
+}
+
+/** Removes every guest immediately (end of day). Guests who already ate pay. */
+export function sendEveryoneHome(state: SimState): void {
+  for (const group of [...state.groups]) {
+    if (group.phase === 'leaving') continue;
+    if (group.phase === 'eating' || group.phase === 'paying') {
+      group.satisfaction = computeSatisfaction(state, group);
+      state.cash += group.bill;
+      state.dayStats.revenue += group.bill;
+      startLeaving(state, group, false);
+    } else {
+      startLeaving(state, group, true);
+    }
+  }
+  state.groups = [];
+  state.guests = [];
+  state.orders = [];
+  state.tasks = state.tasks.filter((t) => t.kind === 'clean');
+  for (const s of state.staff) {
+    if (s.taskId && !state.tasks.some((t) => t.id === s.taskId)) s.taskId = 0;
+  }
+  void cellOf;
+}

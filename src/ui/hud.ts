@@ -1,20 +1,74 @@
+import type { Mode } from '../app/game';
+import type { Speed } from '../sim/clock';
+import { button, el } from './dom';
 import { formatMoney } from './format';
+import { ratingText } from './stars';
 
-/** Minimal M0 top bar; becomes the real HUD in M3. */
-export function mountHud(root: HTMLElement): { setCell(text: string): void } {
-  const bar = document.createElement('div');
-  bar.className = 'top-bar';
-  const cash = document.createElement('div');
-  cash.className = 'chip';
-  cash.textContent = `💰 ${formatMoney(5000)}`;
-  const cell = document.createElement('div');
-  cell.className = 'chip';
-  cell.textContent = 'Tippe auf eine Fliese';
-  bar.append(cash, cell);
-  root.appendChild(bar);
+export interface HudHandlers {
+  onBuild(): void;
+  onStaff(): void;
+  onMenu(): void;
+  onOptions(): void;
+  onSpeed(speed: Speed): void;
+}
+
+/** Top bar (cash, day/clock, rating, speed) and bottom action bar. */
+export function mountHud(root: HTMLElement, h: HudHandlers) {
+  const top = el('div', 'top-bar');
+  const cash = el('div', 'chip cash');
+  const clock = el('div', 'chip clock');
+  const rating = el('div', 'chip rating');
+  top.append(cash, clock, rating);
+  root.appendChild(top);
+
+  const speedBar = el('div', 'speed-bar');
+  const speeds: [Speed, string, string][] = [
+    [0, '❚❚', 'Pause'],
+    [1, '1×', 'Normal'],
+    [2, '2×', 'Schnell'],
+    [4, '4×', 'Sehr schnell'],
+  ];
+  const speedButtons = new Map<Speed, HTMLButtonElement>();
+  for (const [s, label, aria] of speeds) {
+    const b = button('seg', label, () => h.onSpeed(s));
+    b.setAttribute('aria-label', aria);
+    speedButtons.set(s, b);
+    speedBar.append(b);
+  }
+  root.appendChild(speedBar);
+
+  const bottom = el('div', 'bottom-bar');
+  bottom.append(
+    button('btn big', '🔨 Bauen', h.onBuild),
+    button('btn big', '👥', h.onStaff),
+    button('btn big', '📋', h.onMenu),
+    button('btn big', '☰', h.onOptions),
+  );
+  const [, staffBtn, menuBtn, optBtn] = [...bottom.children] as HTMLButtonElement[];
+  staffBtn?.setAttribute('aria-label', 'Personal');
+  menuBtn?.setAttribute('aria-label', 'Speisekarte');
+  optBtn?.setAttribute('aria-label', 'Optionen');
+  root.appendChild(bottom);
+
   return {
-    setCell: (text) => {
-      cell.textContent = text;
+    setCash(value: number) {
+      const text = `💰 ${formatMoney(value)}`;
+      if (cash.textContent !== text) cash.textContent = text;
+      cash.classList.toggle('negative', value < 0);
+    },
+    setClock(day: number, time: string, closing: boolean) {
+      const text = `Tag ${day} · ${time}${closing ? ' 🔒' : ''}`;
+      if (clock.textContent !== text) clock.textContent = text;
+    },
+    setRating(value: number) {
+      const text = `★ ${ratingText(value)}`;
+      if (rating.textContent !== text) rating.textContent = text;
+    },
+    setSpeed(speed: Speed) {
+      for (const [s, b] of speedButtons) b.classList.toggle('active', s === speed);
+    },
+    setMode(mode: Mode) {
+      bottom.classList.toggle('hidden', mode === 'build');
     },
   };
 }

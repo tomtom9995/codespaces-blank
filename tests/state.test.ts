@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createSimState, deserialize, serialize, stepSim } from '../src/sim/state';
+import { stepSim } from '../src/sim/sim';
+import { createSimState, deserialize, serialize } from '../src/sim/state';
 
 describe('sim state', () => {
   it('has the portrait grid size', () => {
