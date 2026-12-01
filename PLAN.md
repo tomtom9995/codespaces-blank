@@ -189,7 +189,7 @@ Vorbild sind die Systeme klassischer Restaurant-Aufbausims wie *Restaurant Empir
 - Für den Vorher-/Nachher-Vergleich `npm run shot` mit `?scenario=demo` und gleicher Kamera nutzen. Die Screenshots kommen nebeneinander in die PR-Beschreibung.
 - Kamera für reproduzierbare Screenshots per `__game.game.view.rig` setzen (`distance`, `focus(x, z)`, `rotate(a)`).
 
-**Reihenfolge:** V1 → V2 → V3 → G1 → G2 → G3 → G4 → G5. Danach optional die Punkte unter „Ideen für später“.
+**Reihenfolge:** V1 → V2 → V3 → G1 → G2 → G3 → G4 → G5. Die Inhalts-Pakete S1–S4 können dazwischen eingeschoben werden (S1 und S2 brauchen keine Grafik-Pakete). Danach optional „Offene Spielwünsche“ und „Ideen für später“.
 
 **Relevante Dateien (Render-Schicht):**
 
@@ -290,6 +290,58 @@ Vorbild sind die Systeme klassischer Restaurant-Aufbausims wie *Restaurant Empir
 - [ ] Größere bzw. erweiterbare Räume
 - [ ] Lieferanten-Ereignisse (Sonderangebote, Engpässe), Kritiker-Besuche
 - [ ] Personal antippen → Detailkarte, Schichten/Pausen
+
+## Inhalts-Pakete S1–S4 (nach V1–V3, vor oder parallel zu G1–G5)
+
+Hier darf `src/sim` geändert werden. Bei jeder Formatänderung `SAVE_VERSION` erhöhen und `migrate()` ergänzen.
+
+### S1 Personal-Detailkarte
+- [ ] Antippen einer Figur oder Tippen in der Personalliste öffnet eine Detailkarte:
+  - Name, Rolle, Können (Sterne) und Erfahrung bis zum nächsten Stern
+  - Stimmung mit Grund (Lohn, Auslastung, Trinkgeld)
+  - aktuelle Aufgabe („nimmt Bestellung an Tisch 4 auf“)
+  - heute erledigte Aufgaben, Lohn
+- [ ] Aktionen direkt auf der Karte: Lohn erhöhen, Pause schicken, Entlassen, Kamera folgt.
+- [ ] Optional: Schichtplan (Früh/Spät), Pausen und Krankmeldungen.
+- [ ] Zur Figur ein kleines Porträt, gezeichnet aus Hemdfarbe und Outfit.
+
+### S2 Weitere Story-Stränge
+Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Einträge ergänzt, mehrstufige Stränge über `schedule()`.
+- [ ] **Fußball-EM:**
+  - Fernseher kaufen? Public Viewing an Spieltagen bringt Andrang bei Getränken, das Essen leidet.
+  - Finale mit Ausgang per Würfel.
+- [ ] **Hochzeits-Großbuchung:** ein Abend exklusiv mit Festpreis-Menü. Absage riskiert Ruf, Annahme bedeutet Stress für Küche und Personal.
+- [ ] **Streik bzw. Gewerkschaft:** Team fordert mehr Lohn – nachgeben, verhandeln oder aussitzen (Kündigungen).
+- [ ] **Erbschaft bzw. Investor:** Geldspritze gegen Gewinnbeteiligung oder Auflagen.
+- [ ] **Lebensmittelpreise steigen:** Einsatz +X % für Wochen – Preise anheben oder Marge opfern.
+- [ ] **Food-Truck-Festival:** eigenen Truck mieten (Nebengeschäft auf Zeit).
+- [ ] **Stammgast-Geschichten:** wiederkehrende Gäste mit Namen, eigenen Wünschen und Mini-Quests.
+- [ ] **Image-Kopplung:** Billigzutaten bzw. Premium verschieben das Image automatisch ein wenig, ebenso Preise.
+
+### S3 Musik
+- [ ] Ruhige, prozedurale Hintergrundmusik über WebAudio, ohne Dateien. Alternativ CC0-Loops unter `public/audio/` (nur nach Rückfrage).
+- [ ] Die Stimmung folgt dem Spiel:
+  - Tempo und Instrumente nach Tageszeit: morgens leicht, abends jazzig
+  - voller Laden = dichter
+  - Story-Ereignis = kurzer Stinger
+  - Club-Nacht = Beat
+- [ ] Eigene Lautstärke für Musik und Effekte im Optionsmenü, gemerkt in localStorage. Musik startet erst nach der ersten Berührung (iOS).
+
+### S4 KI-Stimmen
+- [ ] **Erste Stufe, ohne Kosten und ohne Server:** Web Speech API (`speechSynthesis`) mit deutscher Stimme des Geräts.
+  - Story-Ereignisse vorlesen (Nachrichtensprecher-Stil)
+  - Gäste-Zitate und Begrüßungen des Oberkellners kurz einsprechen
+  - Abschaltbar, eigene Lautstärke, nicht mehr als eine Stimme gleichzeitig
+- [ ] **Zweite Stufe, optional:** natürliche KI-Stimmen (TTS-Dienst) für die Story-Texte.
+  - Erst klären: Kosten, API-Key und Datenschutz.
+  - Der Key darf nie im Client-Code oder Repo landen. Dafür ist ein kleiner Proxy bzw. eine Serverless-Funktion nötig, weil GitHub Pages nur statische Dateien ausliefert.
+  - Alternative: Story-Texte vorab einmalig vertonen und als komprimierte Audiodateien unter `public/audio/voice/` ablegen.
+- [ ] Untertitel bleiben immer sichtbar, Stimmen sind nur Zusatz.
+
+**Prüfung S1–S4:**
+- Tests für neue Sim-Logik (Story-Ereignisse, Personal-Aktionen).
+- Playwright-Screenshots der Detailkarte.
+- Audio prüft der Nutzer am Handy (headless nicht hörbar).
 
 ## Anhang: Originalauftrag (wörtlich, maßgeblich bei Unklarheiten)
 
