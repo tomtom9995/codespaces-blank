@@ -73,6 +73,9 @@ export function createView(
   const baseWidth = ((gridWidth + gridDepth) / Math.SQRT2) * 1.08;
   const bounds = new THREE.Box2(new THREE.Vector2(0, 0), new THREE.Vector2(gridWidth, gridDepth));
   const rig = new CameraRig(center, baseWidth, bounds);
+  // Start a bit closer than "whole room": furniture and people read better on phones.
+  rig.camera.zoom = 1.3;
+  rig.camera.updateProjectionMatrix();
 
   const resize = () => {
     const w = canvas.clientWidth;

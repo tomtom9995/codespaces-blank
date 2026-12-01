@@ -1,0 +1,47 @@
+import { button, el } from './dom';
+import { mountSheet } from './sheet';
+
+export interface OptionsHandlers {
+  onNewGame(): void;
+  onToggleSound(): boolean;
+  onResetTips(): void;
+  soundOn(): boolean;
+}
+
+export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
+  const sheet = mountSheet(root, '☰ Optionen');
+  const sound = button('btn wide', '', () => {
+    h.onToggleSound();
+    label();
+  });
+  const label = () => {
+    sound.textContent = h.soundOn() ? '🔊 Ton: an' : '🔇 Ton: aus';
+  };
+  let armed = false;
+  const reset = button('btn wide bad', '🗑️ Neues Spiel', () => {
+    if (!armed) {
+      armed = true;
+      reset.textContent = 'Wirklich? Fortschritt geht verloren';
+      return;
+    }
+    h.onNewGame();
+  });
+  const tips = button('btn wide', '💡 Tipps wieder anzeigen', () => {
+    h.onResetTips();
+    sheet.close();
+  });
+  sheet.body.append(
+    sound,
+    tips,
+    reset,
+    el('div', 'panel-foot', 'Der Spielstand wird nach jedem Tag und beim Verlassen automatisch gespeichert.'),
+  );
+  return {
+    open() {
+      armed = false;
+      reset.textContent = '🗑️ Neues Spiel';
+      label();
+      sheet.open();
+    },
+  };
+}

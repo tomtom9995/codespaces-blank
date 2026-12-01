@@ -1,22 +1,56 @@
 import { TICKS_PER_SECOND } from './clock';
 
-/** Tunable gameplay constants (all durations in ticks). */
+const S = TICKS_PER_SECOND;
+
+/** Tunable gameplay constants (durations in ticks, money in euros). */
 export const CONFIG = {
   gridWidth: 12,
   gridDepth: 16,
-  startCash: 5000,
+  startCash: 3000,
   /** Fraction of the purchase price refunded when selling. */
   sellRefund: 0.5,
-  /** Cells per tick (2 cells per second). */
-  walkSpeed: 2 / TICKS_PER_SECOND,
-  /** Average group arrivals per minute of game time. */
-  arrivalsPerMinute: 2,
-  /** Max groups waiting at the entrance before new arrivals turn away. */
+  /** Cells per tick. */
+  guestSpeed: 2 / S,
+  staffSpeed: 2.6 / S,
+
+  // --- Day cycle ---
+  /** One day ≈ 4 minutes at 1×. */
+  dayTicks: 240 * S,
+  /** Doors close for new guests at this fraction of the day. */
+  closingFraction: 0.8,
+  /** Extra time after the day ends for remaining guests before they are sent home. */
+  overtimeTicks: 30 * S,
+  /** In-game clock: 11:00 to 23:00. */
+  openHour: 11,
+  closeHour: 23,
+  rentPerDay: 90,
+  wages: { waiter: 40, cook: 50 } as const,
+  maxStaffPerRole: 6,
+  /** Consecutive loss days that end the game. */
+  lossDaysForGameOver: 3,
+
+  // --- Guests ---
+  /** Group arrivals per minute at rating 3 ★. */
+  baseArrivalsPerMinute: 4.5,
   maxWaitingGroups: 4,
-  patienceTicks: 45 * TICKS_PER_SECOND,
-  /** Placeholder stay time until the service loop (M3) exists. */
-  diningMinTicks: 20 * TICKS_PER_SECOND,
-  diningMaxTicks: 35 * TICKS_PER_SECOND,
+  patience: {
+    waiting: 45 * S,
+    ordering: 40 * S,
+    waitingFood: 100 * S,
+    paying: 40 * S,
+  } as const,
+  eatMinTicks: 15 * S,
+  eatMaxTicks: 25 * S,
   /** Relative weights for group sizes 1..4. */
   groupSizeWeights: [3, 4, 2, 1] as const,
+  startRating: 3,
+
+  // --- Staff work durations ---
+  takeOrderTicks: 2 * S,
+  pickupTicks: Math.round(0.5 * S),
+  serveTicks: 1 * S,
+  collectTicks: Math.round(1.5 * S),
+  cleanTicks: 2 * S,
 } as const;
+
+export type StaffRole = keyof typeof CONFIG.wages;

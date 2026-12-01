@@ -62,7 +62,13 @@ export function sellObject(state: SimState, id: number): Result<SellError> {
   const idx = state.objects.findIndex((o) => o.id === id);
   const obj = state.objects[idx];
   if (!obj) return { ok: false, error: 'notFound' };
-  if (state.groups.some((g) => g.tableId === id) || state.guests.some((g) => g.seatId === id)) {
+  const busy =
+    state.groups.some((g) => g.tableId === id) ||
+    state.guests.some((g) => g.seatId === id) ||
+    state.dirtyTables.includes(id) ||
+    state.staff.some((s) => s.taskId !== 0 && s.targetId === id) ||
+    state.orders.some((o) => o.pickupId === id);
+  if (busy) {
     return { ok: false, error: 'inUse' };
   }
   state.objects.splice(idx, 1);
