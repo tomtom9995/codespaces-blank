@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyCommand } from '../src/sim/commands';
+import { dayLengthTicks, lastAdmissionTick } from '../src/sim/calendar';
 import { CONFIG } from '../src/sim/config';
 import { LOCATIONS } from '../src/sim/content';
 import { clockText, endDay } from '../src/sim/economy';
@@ -44,9 +45,9 @@ describe('day cycle', () => {
 
   it('closes the doors for new guests late in the day', () => {
     const s = createDemoState(2);
-    runTicks(s, Math.ceil(CONFIG.dayTicks * CONFIG.closingFraction) + 1);
+    runTicks(s, lastAdmissionTick(s) + 1);
     const arrived = s.stats.groupsArrived;
-    runTicks(s, CONFIG.dayTicks * (1 - CONFIG.closingFraction) - 20);
+    runTicks(s, dayLengthTicks(s) - lastAdmissionTick(s) - 20);
     expect(s.stats.groupsArrived).toBe(arrived);
   });
 

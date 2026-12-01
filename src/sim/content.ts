@@ -123,6 +123,51 @@ export const LOCATIONS: Readonly<Record<LocationId, LocationDef>> = {
 };
 export const LOCATION_IDS: LocationId[] = ['uni', 'hafen', 'altstadt', 'villen'];
 
+// ---------------------------------------------------------------- Floor plans
+export interface StructureBlock {
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+  kind: 'pillar' | 'wall' | 'chimney';
+}
+
+export type LayoutId = LocationId | 'open';
+
+/** Each location has its own room shape inside the 12×16 main room. */
+export const LAYOUTS: Readonly<Record<LayoutId, { name: string; blocks: StructureBlock[] }>> = {
+  open: { name: 'Offener Raum', blocks: [] },
+  uni: {
+    name: 'L-förmiges Ladenlokal',
+    blocks: [{ x: 9, z: 12, w: 3, d: 4, kind: 'wall' }],
+  },
+  hafen: {
+    name: 'Alte Lagerhalle mit Säulen',
+    blocks: [
+      { x: 4, z: 5, w: 1, d: 1, kind: 'pillar' },
+      { x: 8, z: 5, w: 1, d: 1, kind: 'pillar' },
+      { x: 4, z: 11, w: 1, d: 1, kind: 'pillar' },
+      { x: 8, z: 11, w: 1, d: 1, kind: 'pillar' },
+    ],
+  },
+  altstadt: {
+    name: 'Gewölbe mit Kamin',
+    blocks: [
+      { x: 8, z: 0, w: 2, d: 1, kind: 'chimney' },
+      { x: 0, z: 13, w: 2, d: 3, kind: 'wall' },
+    ],
+  },
+  villen: {
+    name: 'Salon mit Säulen am Eingang',
+    blocks: [
+      { x: 3, z: 12, w: 1, d: 1, kind: 'pillar' },
+      { x: 9, z: 12, w: 1, d: 1, kind: 'pillar' },
+      { x: 0, z: 15, w: 1, d: 1, kind: 'wall' },
+      { x: 11, z: 15, w: 1, d: 1, kind: 'wall' },
+    ],
+  },
+};
+
 // ---------------------------------------------------------------- Recipes
 export type Course = 'starter' | 'main' | 'dessert' | 'drink';
 export const COURSES: Course[] = ['starter', 'main', 'dessert', 'drink'];

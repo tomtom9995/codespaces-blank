@@ -136,6 +136,25 @@ Vorbild sind die Systeme klassischer Restaurant-Aufbausims wie *Restaurant Empir
 - [x] Sichtbare Warteschlange auf dem Gehweg vor der Tür (Gruppen rücken auf, Ungeduldige gehen die Straße runter), Schild über der Schlange, 🚶-Chip im HUD (Farbe = Geduld, antippen springt zur Tür), „🚫 Voll“ bei voller Schlange
 - [x] Spielstand v4 → v5 wird migriert (kein Neustart nötig)
 
+### M12 Bauen 2.0
+- [x] Tippen platziert sofort (kein ✓ mehr), Halten & Ziehen zielt mit Vorschau, Loslassen platziert
+- [x] Tisch-Sets (2er/4er inkl. Stühle, automatisch ausgerichtet), Kategorien Tische/Küche/Deko/Draußen
+- [x] Rückgängig (volle Erstattung), Möbel halten & ziehen = verschieben, Karte mit Drehen/Verschieben/Verkaufen
+
+### M13 Betrieb & Kalender
+- [x] Kalender: Wochentage (Fr/Sa voll), Jahreszeiten à 14 Tage, Start im Herbst oder Winter (gewürfelt), tägliches Wetter mit Temperatur
+- [x] Öffnungszeiten 7–2 Uhr (ab morgen gültig), Andrangskurve über den Tag (Mittag/Abend), Löhne skalieren mit der Länge
+- [x] Trinkgeld-Regelung (Kellner / Topf / Haus) mit Wirkung auf Stimmung bzw. Kasse; Kartenzahlung (Gebühr vs. zufriedenere Gäste)
+
+### M14 Ausbau
+- [x] Größeres Grundstück: Terrasse vor der Tür (2 Stufen, Wochen-Genehmigung, nur bei Wetter, Winterpause), Biergarten rechts (2 Stufen, Seitentür), Heizpilz, Sonnenschirm
+- [x] Wände mit Türen (Wegfindung), Gäste mit Vorliebe für draußen
+- [x] Nebengeschäft (Kiosk / Café to go / Imbiss, 3 Stufen) und Keller-Club (Keller ausbauen → Club, Nächte, Eintritt, 3 Stufen) mit Abendabrechnung
+- [x] Grundriss je Standort (L-Form, Säulenhalle, Gewölbe mit Kamin, Salon), Fenster
+- [x] 🏢 Betrieb-Panel (Zeiten, Kasse, Ausbau), Wetter + Wochentag im HUD, Optionen über ⚙︎
+- [x] Leerlauf: Köche warten am Herd, Kellner an der Theke statt im Eingang
+- [x] Spielstand v5 → v6 migriert (bestehende Räume bleiben offen)
+
 ### Ideen für später
 - [ ] Mehrere Restaurants / Filialen, Standortwechsel
 - [ ] Größere bzw. erweiterbare Räume

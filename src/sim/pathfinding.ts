@@ -13,6 +13,7 @@ export function findPath(
   start: number,
   goal: number,
   walkable: (index: number) => boolean,
+  edgeOk: (from: number, to: number) => boolean = () => true,
 ): number[] | null {
   if (start === goal) return [];
   const n = g.width * g.depth;
@@ -43,6 +44,7 @@ export function findPath(
       const ni = cellIndex(g, nx, nz);
       if (closed[ni]) continue;
       if (ni !== goal && !walkable(ni)) continue;
+      if (!edgeOk(cur, ni)) continue;
       const tentative = (gScore[cur] ?? Infinity) + 1;
       if (tentative < (gScore[ni] ?? Infinity)) {
         gScore[ni] = tentative;

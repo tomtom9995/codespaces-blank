@@ -9,6 +9,8 @@ export interface HudHandlers {
   onStaff(): void;
   onMenu(): void;
   onOptions(): void;
+  onOperations(): void;
+  onClock(): void;
   onCheck(): void;
   onMarketing(): void;
   onQueue(): void;
@@ -19,7 +21,7 @@ export interface HudHandlers {
 export function mountHud(root: HTMLElement, h: HudHandlers) {
   const top = el('div', 'top-bar');
   const cash = el('div', 'chip cash');
-  const clock = el('div', 'chip clock');
+  const clock = button('chip clock', '', h.onClock);
   const rating = el('div', 'chip rating');
   const queue = button('chip queue hidden', '', h.onQueue);
   queue.setAttribute('aria-label', 'Warteschlange anzeigen');
@@ -40,6 +42,9 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
     speedButtons.set(s, b);
     speedBar.append(b);
   }
+  const gear = button('seg', '⚙︎', h.onOptions);
+  gear.setAttribute('aria-label', 'Optionen');
+  speedBar.append(gear);
   root.appendChild(speedBar);
 
   // "What's missing?" hint, like a need alert in a life sim.
@@ -52,16 +57,16 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
     button('btn big', '👥', h.onStaff),
     button('btn big', '📋', h.onMenu),
     button('btn big', '📣', h.onMarketing),
+    button('btn big', '🏢', h.onOperations),
     button('btn big', '📊', h.onCheck),
-    button('btn big', '☰', h.onOptions),
   );
-  const [buildBtn, staffBtn, menuBtn, mkBtn, checkBtn, optBtn] = [...bottom.children] as HTMLButtonElement[];
+  const [buildBtn, staffBtn, menuBtn, mkBtn, opBtn, checkBtn] = [...bottom.children] as HTMLButtonElement[];
+  opBtn?.setAttribute('aria-label', 'Betrieb');
   mkBtn?.setAttribute('aria-label', 'Marketing');
   buildBtn?.setAttribute('aria-label', 'Bauen');
   staffBtn?.setAttribute('aria-label', 'Personal');
   menuBtn?.setAttribute('aria-label', 'Speisekarte');
   checkBtn?.setAttribute('aria-label', 'Restaurant-Check');
-  optBtn?.setAttribute('aria-label', 'Optionen');
   root.appendChild(bottom);
 
   return {
@@ -70,8 +75,8 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
       if (cash.textContent !== text) cash.textContent = text;
       cash.classList.toggle('negative', value < 0);
     },
-    setClock(day: number, time: string, closing: boolean) {
-      const text = `Tag ${day} · ${time}${closing ? ' 🔒' : ''}`;
+    setClock(weekday: string, time: string, weather: string, closing: boolean) {
+      const text = `${weather} ${weekday} ${time}${closing ? ' 🔒' : ''}`;
       if (clock.textContent !== text) clock.textContent = text;
     },
     setRating(value: number) {

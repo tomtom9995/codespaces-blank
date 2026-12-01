@@ -25,7 +25,9 @@ import { mountHud } from './ui/hud';
 import { mountMarketingPanel } from './ui/marketingPanel';
 import { mountMenuPanel } from './ui/menuPanel';
 import { runOnboarding } from './ui/onboarding';
+import { mountOperationsPanel } from './ui/operationsPanel';
 import { mountOptionsPanel } from './ui/optionsPanel';
+import { SEASON_INFO, WEATHER_INFO, daysLeftInSeason, season, weekdayName } from './sim/calendar';
 import { mountReport } from './ui/report';
 import { mountSelectionPanel } from './ui/selectionPanel';
 import { mountStaffPanel } from './ui/staffPanel';
@@ -59,6 +61,7 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
   const clock = createClock(1);
   const view = createView(canvas, sim.grid.width, sim.grid.depth, cellOf(sim.grid, sim.entrance));
   view.objects.sync(sim.objects);
+  view.lot.update(sim);
 
   const toast = mountToast(uiRoot);
   const sound = new Sound();
@@ -88,6 +91,7 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
   const run = (cmd: Parameters<GameController['command']>[0], okText?: string) => {
     const r = game.command(cmd);
     if (r.ok && okText) toast(okText);
+    view.lot.update(sim);
     staffPanel.refresh(sim);
     menuPanel.refresh(sim);
     checkPanel.refresh(sim);
@@ -100,6 +104,12 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
     onStaff: () => staffPanel.open(sim),
     onMenu: () => menuPanel.open(sim),
     onCheck: () => checkPanel.open(sim),
+    onOperations: () => operationsPanel.open(sim),
+    onClock: () => {
+      const se = SEASON_INFO[season(sim)];
+      const w = WEATHER_INFO[sim.calendar.weather];
+      toast(`Tag ${sim.day} · ${weekdayName(sim)} · ${se.icon} ${se.name} (noch ${daysLeftInSeason(sim)} Tage) · ${w.icon} ${w.name}, ${sim.calendar.temperature} °C`);
+    },
     onMarketing: () => marketingPanel.open(sim),
     onQueue: () => {
       const door = cellOf(sim.grid, sim.entrance);
@@ -109,17 +119,17 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
     onSpeed: setSpeed,
   });
   const buildBar = mountBuildBar(uiRoot, {
-    onSelect: (t) => game.selectBuildType(t),
+    onSelect: (item) => game.selectItem(item),
     onRotate: () => game.rotate(),
-    onConfirm: () => game.confirmPlace(),
-    onCancel: () => game.cancelPreview(),
+    onUndo: () => game.undo(),
     onClose: () => game.setMode('play'),
   });
-  const selection = mountSelectionPanel(
-    uiRoot,
-    () => game.sellSelected(),
-    () => game.deselect(),
-  );
+  const selection = mountSelectionPanel(uiRoot, {
+    onSell: () => game.sellSelected(),
+    onMove: () => game.moveSelected(),
+    onRotate: () => game.rotateSelected(),
+    onClose: () => game.deselect(),
+  });
   const staffPanel = mountStaffPanel(uiRoot, {
     onHire: (id) => {
       const c = sim.candidates.find((x) => x.id === id);
@@ -136,6 +146,10 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
     onIngredients: (level) => run({ type: 'setIngredients', level }),
   });
   const checkPanel = mountCheckPanel(uiRoot);
+  const operationsPanel = mountOperationsPanel(uiRoot, (cmd, ok) => {
+    run(cmd, ok);
+    operationsPanel.refresh(sim);
+  });
   const marketingPanel = mountMarketingPanel(uiRoot, {
     onCampaign: (id) => run({ type: 'toggleCampaign', id }),
     onPromotion: (id) => run({ type: 'togglePromotion', id }),
@@ -176,6 +190,10 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
     onPinch: (c, f) => view.rig.zoomAt(c.x, c.y, f),
     onWheelZoom: (x, y, f) => view.rig.zoomAt(x, y, f),
     onTap: (p) => game.tap(p.x, p.y),
+    onHold: (p) => game.holdStart(p.x, p.y),
+    onHoldMove: (p) => game.holdMove(p.x, p.y),
+    onHoldEnd: (p) => game.holdEnd(p.x, p.y),
+    onHoldCancel: () => game.holdCancel(),
   });
 
   new ResizeObserver(() => view.resize()).observe(canvas);
@@ -256,12 +274,13 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
     // Events can also come from skip() or commands, so check every frame.
     if (sim.events.length > 0) handleEvents();
     if (ticks > 0) view.objects.sync(sim.objects);
+    if (frameNo % 30 === 0) view.lot.update(sim);
     if (sim.cash !== lastCash) {
       lastCash = sim.cash;
       hud.setCash(sim.cash);
       if (game.mode === 'build') buildBar.setAffordable(sim.cash);
     }
-    hud.setClock(sim.day, clockText(sim), sim.phase === 'running' && !doorsOpen(sim));
+    hud.setClock(weekdayName(sim), clockText(sim), WEATHER_INFO[sim.calendar.weather].icon, sim.phase === 'running' && !doorsOpen(sim));
     hud.setRating(sim.rating);
     if (frameNo % 10 === 0) {
       const q = queuedGroups(sim);
@@ -274,6 +293,7 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
       staffPanel.refresh(sim);
       checkPanel.refresh(sim);
       marketingPanel.refresh(sim);
+      operationsPanel.refresh(sim);
       const need = sim.dayTick > 200 || sim.day > 1 ? topNeed(sim) : null;
       hud.setNeed(need ? `${need.icon} ${need.label}: ${need.value < 0.35 ? 'dringend' : 'ausbaufähig'}` : null, !!need && need.value < 0.35);
     }

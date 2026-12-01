@@ -9,7 +9,9 @@ function complaintLines(r: DayReport): HTMLElement[] {
   const top = Object.entries(r.complaints)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3);
-  const out: HTMLElement[] = [el('div', 'report-sub', `Gästestimmen: ${r.praise} × Lob`)];
+  const out: HTMLElement[] = [
+    el('div', 'report-sub', `Gästestimmen: ${r.praise} × Lob · Trinkgeld gesamt ${formatMoney(r.tips)}`),
+  ];
   if (top.length > 0) {
     out.push(
       el(
@@ -34,10 +36,14 @@ export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame
       modal.card.replaceChildren(
         el('div', 'modal-title', `Tagesbericht – Tag ${r.day}`),
         line('Umsatz', formatMoney(r.revenue)),
+        ...(r.tipsHouse > 0 ? [line('Trinkgeld (Haus)', formatSigned(r.tipsHouse))] : []),
+        ...(r.annex !== 0 ? [line('Nebengeschäft', formatSigned(r.annex))] : []),
+        ...(r.club !== 0 ? [line(`Keller-Club (${r.clubGuests} Gäste)`, formatSigned(r.club))] : []),
         line('Wareneinsatz', formatSigned(-r.foodCost)),
         line('Löhne', formatSigned(-r.wages)),
         line('Miete', formatSigned(-r.rent)),
         ...(r.marketing > 0 ? [line('Werbung', formatSigned(-r.marketing))] : []),
+        ...(r.cardFees > 0 ? [line('Kartenzahlung', formatSigned(-r.cardFees))] : []),
         line('Gewinn', formatSigned(r.profit), r.profit >= 0 ? 'good total' : 'bad total'),
         line('Gäste bedient', String(r.served)),
         line('Gäste verloren', String(r.lost), r.lost > 0 ? 'bad' : ''),

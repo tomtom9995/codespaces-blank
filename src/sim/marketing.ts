@@ -1,4 +1,4 @@
-import { CONFIG } from './config';
+import { hourOfDay } from './calendar';
 import {
   CAMPAIGNS,
   LOCATIONS,
@@ -19,10 +19,6 @@ export function activePromotions(state: SimState): PromotionDef[] {
   return PROMOTIONS.filter((p) => state.promotions.includes(p.id));
 }
 
-/** In-game hour (fractional), 11.0 .. 23.0. */
-export function hourOfDay(state: SimState): number {
-  return CONFIG.openHour + (state.dayTick / CONFIG.dayTicks) * (CONFIG.closeHour - CONFIG.openHour);
-}
 
 export function promotionRunning(state: SimState, p: PromotionDef): boolean {
   if (!state.promotions.includes(p.id)) return false;

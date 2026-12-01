@@ -1,0 +1,302 @@
+import {
+  ANNEXES,
+  ANNEX_KINDS,
+  CELLAR_DIG_COST,
+  CLUB_BUILD_COST,
+  CLUB_FAIR_ENTRY,
+  MAX_ANNEX_LEVEL,
+  MAX_CLUB_LEVEL,
+  annexUpgradeCost,
+  clubCapacity,
+  clubPopularity,
+  clubUpgradeCost,
+} from '../sim/business';
+import {
+  SEASON_INFO,
+  WEATHER_INFO,
+  daysLeftInSeason,
+  demandAt,
+  formatHour,
+  outdoorWeather,
+  season,
+  weekdayName,
+} from '../sim/calendar';
+import { CARD_TERMINAL_PER_DAY } from '../sim/economy';
+import { gardenCost, permitCost, terraceCost } from '../sim/expansion';
+import type { Command } from '../sim/commands';
+import type { SimState, TipPolicy } from '../sim/state';
+import { outdoorOpen } from '../sim/zones';
+import { button, el } from './dom';
+import { formatMoney } from './format';
+import { mountSheet } from './sheet';
+import { tabs } from './tabs';
+
+type Tab = 'hours' | 'cash' | 'expand';
+
+const TIP_POLICIES: [TipPolicy, string, string][] = [
+  ['staff', '🤵 Kellner behalten ihr Trinkgeld', 'Beste Stimmung bei den Kellnern.'],
+  ['pool', '🫙 Trinkgeld-Topf fürs ganze Team', 'Alle freuen sich ein bisschen, auch Küche und Empfang.'],
+  ['house', '🏦 Das Haus behält das Trinkgeld', 'Mehr Geld in der Kasse – die Kellner sind sauer.'],
+];
+
+/** 🏢 Betrieb: opening hours, cash desk (tips, card payment), expansion. */
+export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?: string) => void) {
+  const sheet = mountSheet(root, '🏢 Betrieb');
+  let tab: Tab = 'hours';
+  let sim: SimState | null = null;
+  let lastKey = '';
+  const bar = tabs<Tab>(
+    [
+      ['hours', 'Zeiten'],
+      ['cash', 'Kasse'],
+      ['expand', 'Ausbau'],
+    ],
+    (t) => {
+      tab = t;
+      lastKey = '';
+      if (sim) render(sim);
+    },
+  );
+  const content = el('div', 'tab-content');
+  sheet.body.append(bar.el, content);
+
+  const stepper = (label: string, value: string, minus: () => void, plus: () => void) => {
+    const row = el('div', 'row dish-row');
+    row.append(
+      el('div', 'row-main row-title', label),
+      button('btn round small-round', '−', minus),
+      el('div', 'price', value),
+      button('btn round small-round', '+', plus),
+    );
+    return row;
+  };
+
+  const card = (title: string, sub: string, ...rest: HTMLElement[]) => {
+    const c = el('div', 'panel-section');
+    c.append(el('div', 'row-title', title), el('div', 'row-sub', sub), ...rest);
+    return c;
+  };
+
+  const renderHours = (s: SimState) => {
+    const h = s.nextHours;
+    const changed = h.open !== s.hours.open || h.close !== s.hours.close;
+    content.append(
+      el(
+        'div',
+        'panel-foot',
+        `Heute: ${formatHour(s.hours.open)}–${formatHour(s.hours.close)} Uhr. Änderungen gelten ab morgen. Löhne richten sich nach der Länge des Tages.`,
+      ),
+      stepper('Öffnen', `${formatHour(h.open)}`, () => run({ type: 'setHours', open: h.open - 1, close: h.close }), () =>
+        run({ type: 'setHours', open: h.open + 1, close: h.close }),
+      ),
+      stepper('Schließen', `${formatHour(h.close)}`, () => run({ type: 'setHours', open: h.open, close: h.close - 1 }), () =>
+        run({ type: 'setHours', open: h.open, close: h.close + 1 }),
+      ),
+    );
+    if (changed) content.append(el('div', 'need-advice warn', `Ab morgen: ${formatHour(h.open)}–${formatHour(h.close)} Uhr`));
+    // Demand curve as a tiny bar chart.
+    const chart = el('div', 'demand-chart');
+    for (let hour = 7; hour < 26; hour++) {
+      const col = el('div', 'demand-col');
+      const fill = el('div', 'demand-fill');
+      fill.style.height = `${Math.round((demandAt(hour) / 1.5) * 100)}%`;
+      fill.classList.toggle('open', hour >= h.open && hour < h.close);
+      col.append(fill, el('span', '', hour % 3 === 0 ? String(hour % 24) : ''));
+      chart.append(col);
+    }
+    content.append(el('div', 'section-title', 'Gäste-Andrang über den Tag'), chart);
+    content.append(el('div', 'panel-foot', 'Mittags und abends ist am meisten los. Frühstück und späte Stunden bringen wenig, kosten aber Lohn.'));
+  };
+
+  const renderCash = (s: SimState) => {
+    content.append(el('div', 'section-title', 'Trinkgeld'));
+    for (const [policy, title, desc] of TIP_POLICIES) {
+      const b = button(`choice ${s.tipPolicy === policy ? 'selected' : ''}`, '', () => run({ type: 'setTipPolicy', policy }));
+      b.append(el('div', 'choice-title', title), el('div', 'choice-sub', desc));
+      content.append(b);
+    }
+    content.append(el('div', 'panel-foot', `Heute bisher ${formatMoney(s.dayStats.tips)} Trinkgeld.`));
+    content.append(el('div', 'section-title', 'Bezahlen'));
+    const on = s.cardPayment;
+    const b = button(`choice toggle ${on ? 'selected' : ''}`, '', () => run({ type: 'setCardPayment', on: !on }));
+    const head = el('div', 'toggle-head');
+    head.append(el('div', 'choice-title', '💳 Kartenzahlung annehmen'), el('span', `switch ${on ? 'on' : ''}`));
+    b.append(
+      head,
+      el('div', 'choice-sub', `${formatMoney(CARD_TERMINAL_PER_DAY)}/Tag Terminal + 1,5 % Gebühr`),
+      el('div', 'choice-desc', 'Viele Gäste – vor allem Feinschmecker – zahlen lieber mit Karte. Nur Bargeld nervt sie.'),
+    );
+    content.append(b);
+  };
+
+  const renderExpand = (s: SimState) => {
+    const se = season(s);
+    const weatherOk = outdoorWeather(s);
+    content.append(
+      el(
+        'div',
+        'panel-foot',
+        `${SEASON_INFO[se].icon} ${SEASON_INFO[se].name}, noch ${daysLeftInSeason(s)} Tage · ${weekdayName(s)} · ${WEATHER_INFO[s.calendar.weather].icon} ${s.calendar.temperature} °C`,
+      ),
+    );
+
+    // Terrace
+    const t = s.expansions.terrace;
+    const tCost = terraceCost(s);
+    const permitDays = Math.max(0, t.permitUntil - s.day + 1);
+    const tStatus =
+      t.level === 0
+        ? 'Tische vor der Tür auf dem Gehweg.'
+        : outdoorOpen(s, 'terrace')
+          ? '✅ Heute geöffnet'
+          : se === 'winter'
+            ? '❄️ Winterpause'
+            : permitDays === 0
+              ? '📄 Keine Genehmigung'
+              : weatherOk
+                ? 'Geschlossen'
+                : '🌧️ Heute zu kalt / nass (Heizpilz hilft)';
+    const tBtns = el('div', 'select-actions');
+    if (tCost !== null) {
+      const b = button('btn good', `${t.level === 0 ? 'Einrichten' : 'Vergrößern'} ${formatMoney(tCost)}`, () =>
+        run({ type: 'buildTerrace' }, t.level === 0 ? 'Terrasse eingerichtet – jetzt Genehmigung buchen' : 'Terrasse vergrößert'),
+      );
+      b.disabled = s.cash < tCost;
+      tBtns.append(b);
+    }
+    if (t.level > 0) {
+      for (const weeks of [1, 2, 4]) {
+        const b = button('btn small', `${weeks} Wo. ${formatMoney(permitCost(s, weeks))}`, () =>
+          run({ type: 'bookPermit', weeks }, `Genehmigung für ${weeks} ${weeks === 1 ? 'Woche' : 'Wochen'} gebucht`),
+        );
+        b.disabled = se === 'winter' || s.cash < permitCost(s, weeks);
+        tBtns.append(b);
+      }
+    }
+    content.append(
+      card(
+        `⛱️ Terrasse ${t.level > 0 ? `(Stufe ${t.level}/2)` : ''}`,
+        `${tStatus}${t.level > 0 ? ` · Genehmigung: ${permitDays > 0 ? `noch ${permitDays} Tage` : 'keine'}` : ''}`,
+        el('div', 'choice-desc', 'Draußen sitzen bei schönem Wetter (Frühling bis Herbst). Die Stadt verlangt eine Genehmigung pro Woche.'),
+        tBtns,
+      ),
+    );
+
+    // Garden
+    const g = s.expansions.garden;
+    const gCost = gardenCost(s);
+    const gBtns = el('div', 'select-actions');
+    if (gCost !== null) {
+      const b = button('btn good', `${g.level === 0 ? 'Biergarten eröffnen' : 'Erweitern'} ${formatMoney(gCost)}`, () =>
+        run({ type: 'buildGarden' }, g.level === 0 ? 'Biergarten eröffnet 🍺' : 'Biergarten erweitert'),
+      );
+      b.disabled = s.cash < gCost;
+      gBtns.append(b);
+    }
+    content.append(
+      card(
+        `🍺 Biergarten ${g.level > 0 ? `(Stufe ${g.level}/2)` : ''}`,
+        g.level === 0 ? 'Der Hof rechts neben dem Lokal.' : outdoorOpen(s, 'garden') ? '✅ Heute geöffnet' : '⛔ Heute geschlossen (Wetter/Saison)',
+        el('div', 'choice-desc', 'Viele Plätze im Freien, ohne Genehmigung. Zugang durch die Seitentür. Nur bei gutem Wetter.'),
+        gBtns,
+      ),
+    );
+
+    // Annex
+    const a = s.expansions.annex;
+    const aBox = el('div', 'tab-content');
+    if (!a.kind) {
+      for (const kind of ANNEX_KINDS) {
+        const d = ANNEXES[kind];
+        const b = button('choice', '', () => run({ type: 'openAnnex', kind }, `${d.name} eröffnet`));
+        b.disabled = s.cash < d.cost;
+        b.append(el('div', 'choice-title', `${d.icon} ${d.name} · ${formatMoney(d.cost)}`), el('div', 'choice-desc', d.description));
+        aBox.append(b);
+      }
+    } else {
+      const d = ANNEXES[a.kind];
+      const last = s.reports.at(-1)?.annex;
+      aBox.append(el('div', 'choice-desc', `${d.icon} ${d.name} · Stufe ${a.level}/${MAX_ANNEX_LEVEL}${last !== undefined ? ` · gestern ${formatMoney(last)}` : ''}`));
+      if (a.level < MAX_ANNEX_LEVEL) {
+        const b = button('btn good', `Ausbauen ${formatMoney(annexUpgradeCost(s))}`, () => run({ type: 'upgradeAnnex' }, 'Nebengeschäft ausgebaut'));
+        b.disabled = s.cash < annexUpgradeCost(s);
+        aBox.append(b);
+      }
+    }
+    content.append(card('🏪 Nebengeschäft', 'Ein zweites Standbein im Laden nebenan – bringt jeden Abend Gewinn.', aBox));
+
+    // Cellar club
+    const c = s.expansions.cellar;
+    const cBox = el('div', 'tab-content');
+    if (!c.dug) {
+      const b = button('btn good', `Keller ausbauen ${formatMoney(CELLAR_DIG_COST)}`, () => run({ type: 'digCellar' }, 'Keller ausgebaut'));
+      b.disabled = s.cash < CELLAR_DIG_COST;
+      cBox.append(b);
+    } else if (!c.club) {
+      const b = button('btn good', `Club einbauen ${formatMoney(CLUB_BUILD_COST)}`, () => run({ type: 'buildClub' }, 'Der Keller-Club ist eröffnet 🪩'));
+      b.disabled = s.cash < CLUB_BUILD_COST;
+      cBox.append(b);
+    } else {
+      const last = s.reports.at(-1);
+      cBox.append(
+        el(
+          'div',
+          'choice-desc',
+          `Stufe ${c.level}/${MAX_CLUB_LEVEL} · ${clubCapacity(c.level)} Plätze · Auslastung heute ca. ${Math.round(clubPopularity(s) * 100)} %${last ? ` · letzte Nacht ${last.clubGuests} Gäste, ${formatMoney(last.club)}` : ''}`,
+        ),
+      );
+      const nights = el('div', 'select-actions');
+      for (const [n, label] of [
+        ['weekend', 'Nur Fr + Sa'],
+        ['daily', 'Jede Nacht'],
+      ] as const) {
+        const b = button(`btn small ${c.nights === n ? 'active' : ''}`, label, () => run({ type: 'setClub', nights: n, entry: c.entry }));
+        nights.append(b);
+      }
+      cBox.append(nights);
+      cBox.append(
+        stepper(`Eintritt (fair ${formatMoney(CLUB_FAIR_ENTRY)})`, formatMoney(c.entry), () =>
+          run({ type: 'setClub', nights: c.nights, entry: c.entry - 1 }),
+        () => run({ type: 'setClub', nights: c.nights, entry: c.entry + 1 }),
+        ),
+      );
+      if (c.level < MAX_CLUB_LEVEL) {
+        const b = button('btn good', `Club vergrößern ${formatMoney(clubUpgradeCost(s))}`, () => run({ type: 'buildClub' }, 'Club vergrößert'));
+        b.disabled = s.cash < clubUpgradeCost(s);
+        cBox.append(b);
+      }
+    }
+    content.append(
+      card(
+        '🪩 Keller-Club',
+        'Nach Feierabend wird unten gefeiert: Eintritt und Getränke. Am Wochenende brummt es, Social Media und Radio helfen.',
+        cBox,
+      ),
+    );
+  };
+
+  const render = (s: SimState) => {
+    sim = s;
+    const e = s.expansions;
+    const key = `${tab}|${JSON.stringify(s.nextHours)}|${s.tipPolicy}|${s.cardPayment}|${JSON.stringify(e)}|${s.day}|${Math.floor(s.cash / 100)}|${Math.floor(s.dayStats.tips)}`;
+    if (key === lastKey) return;
+    lastKey = key;
+    bar.set(tab);
+    content.replaceChildren();
+    if (tab === 'hours') renderHours(s);
+    else if (tab === 'cash') renderCash(s);
+    else renderExpand(s);
+  };
+
+  return {
+    open(s: SimState, initial: Tab = 'hours') {
+      tab = initial;
+      lastKey = '';
+      render(s);
+      sheet.open();
+    },
+    refresh(s: SimState) {
+      if (sheet.isOpen) render(s);
+    },
+  };
+}

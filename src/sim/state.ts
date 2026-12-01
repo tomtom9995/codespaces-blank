@@ -5,17 +5,24 @@ import {
   LOCATIONS,
   type CampaignId,
   type CuisineId,
+  type LayoutId,
   type LocationId,
   type PromotionId,
   type Segment,
   type ThemeId,
 } from './content';
 import { cellIndex, type GridSize } from './grid';
-import { createRng, type RngState } from './rng';
+import { rollWeather, type Season, type Weather } from './calendar';
+import { createRng, nextFloat, type RngState } from './rng';
 
-export const GRID_WIDTH = CONFIG.gridWidth;
-export const GRID_DEPTH = CONFIG.gridDepth;
-export const SAVE_VERSION = 5;
+/** Whole lot: main room 12×16, terrace rows in front, garden to the right. */
+export const GRID_WIDTH = 20;
+export const GRID_DEPTH = 19;
+/** Main room footprint (x < MAIN_W, z < MAIN_D). */
+export const MAIN_W = CONFIG.gridWidth;
+export const MAIN_D = CONFIG.gridDepth;
+export const DOOR_X = 6;
+export const SAVE_VERSION = 6;
 
 export interface PlacedObject {
   id: number;
@@ -76,6 +83,12 @@ export interface Group {
   bill: number;
   /** Left because patience ran out. */
   angry: boolean;
+  /** Wants to pay by card. */
+  wantsCard: boolean;
+  /** Prefers a table outside when the weather allows. */
+  likesOutdoor: boolean;
+  /** Tip given when paying. */
+  tip: number;
   /** Phase in which the group lost its patience ('' if it did not). */
   lostIn: GroupPhase | '';
   /** 0..1, set when the group leaves. */
@@ -220,6 +233,34 @@ export interface DayStats {
   /** Complaint counts by category id. */
   complaints: Record<string, number>;
   praise: number;
+  tips: number;
+  /** Tips the house kept (policy 'house'). */
+  tipsHouse: number;
+  cardFees: number;
+  /** Results of side businesses tonight (profit, may be negative). */
+  annex: number;
+  club: number;
+  clubGuests: number;
+}
+
+export type TipPolicy = 'staff' | 'pool' | 'house';
+export type AnnexKind = 'kiosk' | 'cafe' | 'imbiss';
+
+export interface Expansions {
+  /** 0 = none, 1 = two rows, 2 = three rows. */
+  terrace: { level: number; permitUntil: number };
+  /** 0 = none, 1 = half, 2 = full garden. */
+  garden: { level: number };
+  annex: { kind: AnnexKind | null; level: number };
+  cellar: { dug: boolean; club: boolean; level: number; nights: 'weekend' | 'daily'; entry: number };
+}
+
+export interface CalendarState {
+  startSeason: Season;
+  /** 0 = Monday. */
+  startWeekday: number;
+  weather: Weather;
+  temperature: number;
 }
 
 export interface DayReport extends DayStats {
@@ -248,6 +289,8 @@ export interface SimState {
   rng: RngState;
   grid: GridSize;
   setup: RestaurantSetup;
+  /** Room shape (structure blocks inside the main room). */
+  layout: LayoutId;
   /** Door cell on the front edge; guests spawn and despawn here. */
   entrance: number;
   /** Cell just inside the door where groups queue. */
@@ -276,6 +319,14 @@ export interface SimState {
   metrics: Metrics;
   feedback: Feedback[];
   goals: string[];
+  /** Opening hours today (close may exceed 24 = after midnight). */
+  hours: { open: number; close: number };
+  /** Hours that apply from the next day on. */
+  nextHours: { open: number; close: number };
+  calendar: CalendarState;
+  tipPolicy: TipPolicy;
+  cardPayment: boolean;
+  expansions: Expansions;
   phase: SimPhase;
   day: number;
   dayTick: number;
@@ -300,6 +351,12 @@ export function emptyDayStats(): DayStats {
     satisfactionCount: 0,
     complaints: {},
     praise: 0,
+    tips: 0,
+    tipsHouse: 0,
+    cardFees: 0,
+    annex: 0,
+    club: 0,
+    clubGuests: 0,
   };
 }
 
@@ -317,16 +374,20 @@ export const DEFAULT_SETUP: RestaurantSetup = {
 export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SETUP): SimState {
   const recipes = CUISINES[setup.cuisine].recipes.filter((x) => x.learnCost === 0);
   const grid = { width: GRID_WIDTH, depth: GRID_DEPTH };
-  const doorX = Math.floor(grid.width / 2);
-  return {
+  const rng = createRng(seed);
+  // The dice decide whether we open in autumn or in winter, and on which weekday.
+  const startSeason: Season = nextFloat(rng) < 0.5 ? 'autumn' : 'winter';
+  const startWeekday = Math.floor(nextFloat(rng) * 7);
+  const state: SimState = {
     version: SAVE_VERSION,
     seed,
     tick: 0,
-    rng: createRng(seed),
+    rng,
     grid,
     setup: { ...setup },
-    entrance: cellIndex(grid, doorX, grid.depth - 1),
-    waitCell: cellIndex(grid, doorX, grid.depth - 2),
+    layout: 'open',
+    entrance: cellIndex(grid, DOOR_X, grid.depth - 1),
+    waitCell: cellIndex(grid, DOOR_X, MAIN_D - 2),
     cash: LOCATIONS[setup.location].startCash,
     nextId: 1,
     objects: [],
@@ -356,6 +417,17 @@ export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SE
     },
     feedback: [],
     goals: [],
+    hours: { open: 11, close: 23 },
+    nextHours: { open: 11, close: 23 },
+    calendar: { startSeason, startWeekday, weather: 'clouds', temperature: 10 },
+    tipPolicy: 'staff',
+    cardPayment: false,
+    expansions: {
+      terrace: { level: 0, permitUntil: 0 },
+      garden: { level: 0 },
+      annex: { kind: null, level: 0 },
+      cellar: { dug: false, club: false, level: 1, nights: 'weekend', entry: 8 },
+    },
     phase: 'running',
     day: 1,
     dayTick: 0,
@@ -367,6 +439,8 @@ export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SE
     stats: { guestsServed: 0, guestsLost: 0, groupsArrived: 0, gourmetsDelighted: 0 },
     events: [],
   };
+  rollWeather(state);
+  return state;
 }
 
 export function serialize(state: SimState): string {
@@ -396,6 +470,51 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
       g.paid = g.dishes.map((id) => menu.find((m) => m.recipeId === id)?.price ?? 0);
     }
     save.version = 5;
+  }
+  if (save.version === 5) {
+    // v5 → v6: bigger lot (terrace in front, garden to the right), calendar, opening hours.
+    const oldGrid = save.grid as GridSize;
+    const grid = { width: GRID_WIDTH, depth: GRID_DEPTH };
+    const remap = (i: number) => cellIndex(grid, i % oldGrid.width, Math.floor(i / oldGrid.width));
+    const occ = new Array<number>(grid.width * grid.depth).fill(0);
+    (save.occupancy as number[]).forEach((id, i) => {
+      if (id) occ[remap(i)] = id;
+    });
+    save.occupancy = occ;
+    save.grid = grid;
+    // Existing restaurants keep their open room so no furniture ends up inside a wall.
+    save.layout = 'open';
+    save.entrance = cellIndex(grid, DOOR_X, grid.depth - 1);
+    save.waitCell = cellIndex(grid, DOOR_X, MAIN_D - 2);
+    for (const w of [...((save.guests as Walker[]) ?? []), ...((save.staff as Walker[]) ?? [])]) {
+      w.path = w.path.map(remap);
+    }
+    // Waiting guests stood on the old sidewalk; keep them out of the new terrace rows.
+    for (const g of (save.guests as Guest[]) ?? []) {
+      if (g.z > MAIN_D - 1) {
+        g.z += 3;
+        g.pz += 3;
+        if (g.glide) g.glide = [g.glide[0], g.glide[1] + 3];
+      }
+    }
+    for (const g of (save.groups as Group[]) ?? []) {
+      g.wantsCard = false;
+      g.likesOutdoor = false;
+      g.tip = 0;
+    }
+    save.dayStats = { ...emptyDayStats(), ...(save.dayStats as DayStats) };
+    save.hours = { open: 11, close: 23 };
+    save.nextHours = { open: 11, close: 23 };
+    save.calendar = { startSeason: 'autumn', startWeekday: 0, weather: 'clouds', temperature: 12 };
+    save.tipPolicy = 'staff';
+    save.cardPayment = false;
+    save.expansions = {
+      terrace: { level: 0, permitUntil: 0 },
+      garden: { level: 0 },
+      annex: { kind: null, level: 0 },
+      cellar: { dug: false, club: false, level: 1, nights: 'weekend', entry: 8 },
+    };
+    save.version = 6;
   }
   return save;
 }

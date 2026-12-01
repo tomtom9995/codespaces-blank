@@ -117,6 +117,25 @@ function goToHostSpot(state: SimState, s: Staff): void {
   }
 }
 
+/**
+ * Idle staff wait at their station instead of standing in the doorway:
+ * cooks by a stove, waiters by the counter (the pass).
+ */
+function goToStation(state: SimState, s: Staff): void {
+  if ((state.tick + s.id) % 10 !== 0) return; // no need to check every tick
+  const type = s.role === 'cook' ? 'stove' : 'counter';
+  const station = state.objects.find((o) => o.type === type) ?? state.objects.find((o) => o.type === 'stove');
+  if (!station) return;
+  const cells = approachCells(state, station.id);
+  const x = Math.round(s.x);
+  const z = Math.round(s.z);
+  const w = state.grid.width;
+  const adjacent = cells.some((c) => Math.abs((c % w) - x) + Math.abs(Math.floor(c / w) - z) === 1);
+  if (adjacent) return;
+  const path = pathNextTo(state, s, cells);
+  if (path) s.path = path;
+}
+
 /** Duration multiplier: skilled, happy staff work faster. */
 export function workFactor(s: Staff): number {
   return (1.3 - 0.08 * s.skill) * (1.2 - 0.4 * s.morale);
@@ -161,6 +180,7 @@ export function stepStaff(state: SimState): void {
       continue;
     }
     if (!s.taskId) assign(state, s);
+    if (!s.taskId && s.path.length === 0) goToStation(state, s);
     moveWalker(state, s, walkSpeed(s));
     if (s.taskId) {
       s.busyTicks += 1;

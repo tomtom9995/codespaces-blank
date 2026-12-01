@@ -1,7 +1,6 @@
 import { cellIndex, cellOf } from './grid';
-import { findPath } from './pathfinding';
 import type { SimState, Walker } from './state';
-import { footprintCells, isWalkable, objectById } from './world';
+import { footprintCells, objectById, pathBetween } from './world';
 
 /** Cell the walker stands on, or is stepping into next. */
 export function anchorCell(state: SimState, w: Walker): number {
@@ -11,7 +10,7 @@ export function anchorCell(state: SimState, w: Walker): number {
 /** Path from the walker's anchor cell to `goal` (goal may be blocked), keeping the current step. */
 export function pathTo(state: SimState, w: Walker, goal: number): number[] | null {
   const start = anchorCell(state, w);
-  const rest = findPath(state.grid, start, goal, (i) => isWalkable(state, i));
+  const rest = pathBetween(state, start, goal);
   if (!rest) return null;
   return w.path.length > 0 ? [start, ...rest] : rest;
 }

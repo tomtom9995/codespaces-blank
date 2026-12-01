@@ -19,6 +19,7 @@ Projekt: mobiler Restaurant-Simulator als Web-App (TypeScript + Vite + Three.js)
 - `state.ts` Zustand/Typen, `sim.ts` Tick, `world.ts` Bauen/Sitzplätze, `pathfinding.ts` A*, `movement.ts` Laufen
 - `guests.ts` Gästegruppen, `staff.ts` Personal + Jobs, `tasks.ts` Aufgaben-Queue, `economy.ts` Tageszyklus, `menu.ts` Speisekarte
 - `content.ts` Standorte, Küchen/Rezepte, Gästetypen, Werbung, Zutaten, Looks, Namen
+- `calendar.ts` Wochentage, Jahreszeiten, Wetter, Öffnungszeiten, Andrangskurve · `zones.ts` Grundstück (Raum/Terrasse/Biergarten), Wände, Grundrisse · `expansion.ts` Ausbau-Käufe · `business.ts` Nebengeschäft + Keller-Club
 - `marketing.ts` Werbekanäle, Aktionen, Gästemix, Andrang
 - `feedback.ts` Ambiente, Kennzahlen, Gästestimmen · `advisor.ts` Restaurant-Check (Bedürfnis-Leisten) · `goals.ts` Ziele
 - `commands.ts` einzige Schreib-Schnittstelle für die UI, `scenarios.ts` Neues Spiel + Demo, `config.ts` Balancing-Konstanten

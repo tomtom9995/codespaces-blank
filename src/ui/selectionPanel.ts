@@ -1,18 +1,30 @@
 import { button, el } from './dom';
 
-/** Small card for the selected object with a sell button. */
-export function mountSelectionPanel(root: HTMLElement, onSell: () => void, onClose: () => void) {
+export interface SelectionHandlers {
+  onSell(): void;
+  onMove(): void;
+  onRotate(): void;
+  onClose(): void;
+}
+
+/** Card for the selected object: rotate, move, sell. */
+export function mountSelectionPanel(root: HTMLElement, h: SelectionHandlers) {
   const card = el('div', 'sheet select-sheet hidden');
   const title = el('div', 'select-title');
   const info = el('div', 'select-info');
-  const sell = button('btn bad', 'Verkaufen', onSell);
-  const close = button('btn round', '✕', onClose);
+  const close = button('btn round', '✕', h.onClose);
   close.setAttribute('aria-label', 'Schließen');
-  const row = el('div', 'select-row');
+  const head = el('div', 'select-row');
   const text = el('div', 'select-text');
   text.append(title, info);
-  row.append(text, sell, close);
-  card.append(row);
+  head.append(text, close);
+  const rotate = button('btn', '↻ Drehen', h.onRotate);
+  const move = button('btn', '✥ Verschieben', h.onMove);
+  const sell = button('btn bad', 'Verkaufen', h.onSell);
+  const actions = el('div', 'select-actions');
+  actions.append(rotate, move, sell);
+  const hint = el('div', 'select-hint', 'Tipp: Möbel gedrückt halten und ziehen, um sie zu verschieben.');
+  card.append(head, actions, hint);
   root.appendChild(card);
   return {
     show(t: string, i: string, sellLabel: string | null) {
@@ -22,6 +34,12 @@ export function mountSelectionPanel(root: HTMLElement, onSell: () => void, onClo
       if (sellLabel) sell.textContent = sellLabel;
       card.classList.remove('hidden');
       root.classList.add('has-selection');
+    },
+    setMoving(moving: boolean) {
+      hint.textContent = moving
+        ? 'Tippe auf den neuen Platz (oder halten & ziehen).'
+        : 'Tipp: Möbel gedrückt halten und ziehen, um sie zu verschieben.';
+      move.classList.toggle('active', moving);
     },
     hide() {
       card.classList.add('hidden');

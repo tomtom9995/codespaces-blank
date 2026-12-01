@@ -1010,3 +1010,69 @@ body {
   font-weight: 700;
   color: #2f8a4c;
 }
+
+/* ---------- Build & selection v2 ---------- */
+.build-cats {
+  margin-bottom: 8px;
+}
+.catalog-item.is-set {
+  background: #fff7ec;
+}
+.catalog-item .ci-hint {
+  font-size: 10px;
+  color: #9a8172;
+  text-align: center;
+  line-height: 1.1;
+  padding: 0 4px;
+}
+.select-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.select-actions .btn {
+  flex: 1;
+  padding: 0 8px;
+  font-size: 14px;
+}
+.select-hint {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #9a8172;
+}
+.demand-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 70px;
+  padding: 6px 4px 16px;
+  background: #fff;
+  border-radius: 12px;
+}
+.demand-col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  position: relative;
+}
+.demand-col span {
+  position: absolute;
+  bottom: -14px;
+  font-size: 9px;
+  color: #9a8172;
+}
+.demand-fill {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: rgba(74, 58, 50, 0.15);
+}
+.demand-fill.open {
+  background: #f0b440;
+}
+.btn.small.active {
+  background: var(--ink);
+  color: #fffaf2;
+}

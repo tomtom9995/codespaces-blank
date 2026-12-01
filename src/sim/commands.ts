@@ -2,15 +2,40 @@ import type { ObjectType, Rotation } from './catalog';
 import type { StaffRole } from './config';
 import { CAMPAIGNS, INGREDIENTS, PROMOTIONS, type CampaignId, type PromotionId } from './content';
 import { startNextDay } from './economy';
+import {
+  bookPermit,
+  buildClub,
+  buildGarden,
+  buildTerrace,
+  digCellar,
+  openAnnex,
+  setClub,
+  setHours,
+  setTipPolicy,
+  upgradeAnnex,
+  type ExpansionError,
+} from './expansion';
 import { MAX_PRICE, MIN_PRICE, addToMenu, learnRecipe, removeFromMenu, type MenuError } from './menu';
 import { fireStaff, hireCandidate, hireStaff, raiseWage } from './staff';
-import type { SimState } from './state';
-import { placeObject, sellObject, type PlaceError, type SellError } from './world';
+import type { AnnexKind, SimState, TipPolicy } from './state';
+import {
+  moveObject,
+  placeObject,
+  placeSet,
+  sellObject,
+  undoPlacement,
+  type PlaceError,
+  type SellError,
+  type SetId,
+} from './world';
 
 /** Everything the UI may ask the simulation to do. */
 export type Command =
   | { type: 'place'; object: ObjectType; x: number; z: number; rot: Rotation }
   | { type: 'sell'; id: number }
+  | { type: 'placeSet'; set: SetId; x: number; z: number; rot: Rotation }
+  | { type: 'move'; id: number; x: number; z: number; rot: Rotation }
+  | { type: 'undoPlace'; ids: number[] }
   | { type: 'hire'; role: StaffRole }
   | { type: 'hireCandidate'; id: number }
   | { type: 'fire'; id: number }
@@ -22,13 +47,24 @@ export type Command =
   | { type: 'setIngredients'; level: number }
   | { type: 'toggleCampaign'; id: CampaignId }
   | { type: 'togglePromotion'; id: PromotionId }
+  | { type: 'setHours'; open: number; close: number }
+  | { type: 'setTipPolicy'; policy: TipPolicy }
+  | { type: 'setCardPayment'; on: boolean }
+  | { type: 'buildTerrace' }
+  | { type: 'bookPermit'; weeks: number }
+  | { type: 'buildGarden' }
+  | { type: 'openAnnex'; kind: AnnexKind }
+  | { type: 'upgradeAnnex' }
+  | { type: 'digCellar' }
+  | { type: 'buildClub' }
+  | { type: 'setClub'; nights: 'weekend' | 'daily'; entry: number }
   | { type: 'startDay' };
 
-export type CommandError = PlaceError | SellError | MenuError | 'staffLimit' | 'invalid';
-export type CommandResult = { ok: true; id?: number } | { ok: false; error: CommandError };
+export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid';
+export type CommandResult = { ok: true; id?: number; ids?: number[] } | { ok: false; error: CommandError };
 
 const fail = (error: CommandError): CommandResult => ({ ok: false, error });
-const done = (err: MenuError | null): CommandResult => (err ? fail(err) : { ok: true });
+const done = (err: MenuError | ExpansionError | null): CommandResult => (err ? fail(err) : { ok: true });
 
 export function applyCommand(state: SimState, cmd: Command): CommandResult {
   switch (cmd.type) {
@@ -36,6 +72,12 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
       return placeObject(state, cmd.object, cmd.x, cmd.z, cmd.rot);
     case 'sell':
       return sellObject(state, cmd.id);
+    case 'placeSet':
+      return placeSet(state, cmd.set, cmd.x, cmd.z, cmd.rot);
+    case 'move':
+      return moveObject(state, cmd.id, cmd.x, cmd.z, cmd.rot);
+    case 'undoPlace':
+      return undoPlacement(state, cmd.ids);
     case 'hire': {
       const s = hireStaff(state, cmd.role);
       return s ? { ok: true, id: s.id } : fail('staffLimit');
@@ -76,6 +118,30 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
       state.promotions = on ? state.promotions.filter((x) => x !== cmd.id) : [...state.promotions, cmd.id];
       return { ok: true };
     }
+    case 'setHours':
+      return done(setHours(state, cmd.open, cmd.close));
+    case 'setTipPolicy':
+      setTipPolicy(state, cmd.policy);
+      return { ok: true };
+    case 'setCardPayment':
+      state.cardPayment = cmd.on;
+      return { ok: true };
+    case 'buildTerrace':
+      return done(buildTerrace(state));
+    case 'bookPermit':
+      return done(bookPermit(state, cmd.weeks));
+    case 'buildGarden':
+      return done(buildGarden(state));
+    case 'openAnnex':
+      return done(openAnnex(state, cmd.kind));
+    case 'upgradeAnnex':
+      return done(upgradeAnnex(state));
+    case 'digCellar':
+      return done(digCellar(state));
+    case 'buildClub':
+      return done(buildClub(state));
+    case 'setClub':
+      return done(setClub(state, cmd.nights, cmd.entry));
     case 'startDay':
       return startNextDay(state) ? { ok: true } : fail('invalid');
   }
@@ -94,4 +160,10 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   menuFull: 'Die Karte ist voll (max. 8 Gerichte)',
   known: 'Rezept schon bekannt',
   lastMain: 'Mindestens ein Hauptgericht muss bleiben',
+  locked: 'Diese Fläche gehört dir noch nicht (🏢 Ausbau)',
+  maxLevel: 'Schon voll ausgebaut',
+  winter: 'Im Winter gibt es keine Terrassen-Genehmigung',
+  needsTerrace: 'Erst die Terrasse einrichten',
+  needsCellar: 'Erst den Keller ausbauen',
+  hours: 'Öffnungszeiten ungültig (mind. 6 Stunden)',
 };

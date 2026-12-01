@@ -149,7 +149,7 @@ describe('save migration', () => {
     delete old.campaigns;
     delete old.promotions;
     const loaded = deserialize(JSON.stringify(old));
-    expect(loaded.version).toBe(5);
+    expect(loaded.version).toBe(6);
     expect(loaded.campaigns).toEqual(['newspaper']);
     expect(loaded.promotions).toEqual([]);
   });

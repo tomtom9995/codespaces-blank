@@ -8,12 +8,34 @@ import { PALETTE } from './palette';
 export class ObjectLayer {
   readonly group = new THREE.Group();
   private readonly meshes = new Map<number, THREE.Group>();
+  private readonly placed = new Map<number, string>();
+  private hiddenId = 0;
+
+  /** Hides one object (while it is being dragged). */
+  setHidden(id: number): void {
+    if (this.hiddenId) {
+      const m = this.meshes.get(this.hiddenId);
+      if (m) m.visible = true;
+    }
+    this.hiddenId = id;
+    const m = this.meshes.get(id);
+    if (m) m.visible = false;
+  }
 
   sync(objects: readonly PlacedObject[]): void {
     const seen = new Set<number>();
     for (const o of objects) {
       seen.add(o.id);
-      if (this.meshes.has(o.id)) continue;
+      const key = `${o.x},${o.z},${o.rot}`;
+      const existing = this.meshes.get(o.id);
+      if (existing) {
+        if (this.placed.get(o.id) !== key) {
+          placeMesh(existing, o);
+          this.placed.set(o.id, key);
+        }
+        continue;
+      }
+      this.placed.set(o.id, key);
       const mesh = createObjectMesh(o.type);
       mesh.userData.objectId = o.id;
       placeMesh(mesh, o);
@@ -24,6 +46,7 @@ export class ObjectLayer {
       if (seen.has(id)) continue;
       this.group.remove(mesh);
       this.meshes.delete(id);
+      this.placed.delete(id);
     }
   }
 }
@@ -34,52 +57,69 @@ export function placeMesh(mesh: THREE.Object3D, o: Pick<PlacedObject, 'type' | '
   mesh.rotation.y = (o.rot * Math.PI) / 2;
 }
 
-/** Translucent green/red preview of an object in build mode. */
+type Part = Pick<PlacedObject, 'type' | 'x' | 'z' | 'rot'>;
+
+/** Translucent green/red preview of one object or a whole table set. */
 export class Ghost {
   readonly group = new THREE.Group();
-  private mesh: THREE.Group | null = null;
+  private meshes: THREE.Group[] = [];
+  private pads: THREE.Mesh[] = [];
   private key = '';
   private readonly ok = new THREE.MeshBasicMaterial({
     color: PALETTE.ghostOk,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.5,
     depthWrite: false,
   });
   private readonly bad = new THREE.MeshBasicMaterial({
     color: PALETTE.ghostBad,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.5,
     depthWrite: false,
   });
-  private readonly pad: THREE.Mesh;
+  private readonly padGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 
   constructor() {
-    this.pad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.ok);
-    this.pad.position.y = 0.015;
-    this.group.add(this.pad);
     this.group.visible = false;
   }
 
-  show(o: Pick<PlacedObject, 'type' | 'x' | 'z' | 'rot'>, valid: boolean): void {
-    const key = o.type;
+  show(o: Part, valid: boolean): void {
+    this.showParts([o], valid);
+  }
+
+  showParts(parts: readonly Part[], valid: boolean): void {
+    const key = parts.map((p) => p.type).join();
     if (key !== this.key) {
-      if (this.mesh) this.group.remove(this.mesh);
-      this.mesh = createObjectMesh(o.type);
-      this.mesh.traverse((c) => {
-        if (c instanceof THREE.Mesh) c.castShadow = false;
+      this.group.clear();
+      this.meshes = parts.map((p) => {
+        const m = createObjectMesh(p.type);
+        m.traverse((c) => {
+          if (c instanceof THREE.Mesh) c.castShadow = false;
+        });
+        this.group.add(m);
+        return m;
       });
-      this.group.add(this.mesh);
+      this.pads = parts.map(() => {
+        const pad = new THREE.Mesh(this.padGeo, this.ok);
+        this.group.add(pad);
+        return pad;
+      });
       this.key = key;
     }
     const m = valid ? this.ok : this.bad;
-    this.mesh?.traverse((c) => {
-      if (c instanceof THREE.Mesh) c.material = m;
+    parts.forEach((p, i) => {
+      const mesh = this.meshes[i];
+      const pad = this.pads[i];
+      if (!mesh || !pad) return;
+      mesh.traverse((c) => {
+        if (c instanceof THREE.Mesh) c.material = m;
+      });
+      placeMesh(mesh, p);
+      const { w, d } = footprint(p.type, p.rot);
+      pad.material = m;
+      pad.scale.set(w, 1, d);
+      pad.position.set(p.x + w / 2, 0.02, p.z + d / 2);
     });
-    this.pad.material = m;
-    if (this.mesh) placeMesh(this.mesh, o);
-    const { w, d } = footprint(o.type, o.rot);
-    this.pad.scale.set(w, 1, d);
-    this.pad.position.set(o.x + w / 2, 0.015, o.z + d / 2);
     this.group.visible = true;
   }
 

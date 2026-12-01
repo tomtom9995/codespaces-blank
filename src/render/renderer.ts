@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CameraRig } from './cameraRig';
-import { createCellMarker, createFloor, createDoormat } from './floor';
+import { createCellMarker } from './floor';
+import { LotLayer } from './lot';
 import { Ghost, ObjectLayer, SelectionOutline } from './objects';
 import { PeopleLayer } from './people';
 import { FloatingTexts } from './floating';
@@ -22,6 +23,7 @@ export interface View {
   floating: FloatingTexts;
   plates: PlatesLayer;
   queue: QueueLayer;
+  lot: LotLayer;
   /** Id of the object under a screen point (raycast on meshes), or 0. */
   pickObject(x: number, y: number): number;
   resize(): void;
@@ -47,7 +49,8 @@ export function createView(
   const hemi = new THREE.HemisphereLight(PALETTE.sky, PALETTE.groundLight, 1.7);
   scene.add(hemi);
 
-  const center = new THREE.Vector3(gridWidth / 2, 0, gridDepth / 2);
+  // Frame the main room (12×16); the lot around it is reachable by panning.
+  const center = new THREE.Vector3(6, 0, 9);
   const sun = new THREE.DirectionalLight(PALETTE.sun, 2.2);
   sun.position.set(center.x + 9, 18, center.z + 6);
   sun.target.position.copy(center);
@@ -60,8 +63,8 @@ export function createView(
   Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 60 });
   scene.add(sun, sun.target);
 
-  scene.add(createFloor(gridWidth, gridDepth));
-  scene.add(createDoormat(entrance.x, entrance.z));
+  const lot = new LotLayer();
+  scene.add(lot.group);
   const marker = createCellMarker();
   scene.add(marker);
   const objects = new ObjectLayer();
@@ -76,9 +79,9 @@ export function createView(
   const ndc = new THREE.Vector2();
 
   // Screen width of the iso diamond ≈ (w + d)/√2; add margin.
-  const baseWidth = ((gridWidth + gridDepth) / Math.SQRT2) * 1.08;
+  const baseWidth = ((12 + 16) / Math.SQRT2) * 1.08;
   // Allow panning a bit past the front edge to see the queue on the sidewalk.
-  const bounds = new THREE.Box2(new THREE.Vector2(0, 0), new THREE.Vector2(gridWidth, gridDepth + 5));
+  const bounds = new THREE.Box2(new THREE.Vector2(0, 0), new THREE.Vector2(gridWidth, gridDepth + 4));
   const rig = new CameraRig(center, baseWidth, bounds);
   // Start a bit closer than "whole room": furniture and people read better on phones.
   rig.camera.zoom = 1.3;
@@ -105,6 +108,7 @@ export function createView(
     floating,
     plates,
     queue,
+    lot,
     pickObject: (x, y) => {
       ndc.set((x / canvas.clientWidth) * 2 - 1, -(y / canvas.clientHeight) * 2 + 1);
       raycaster.setFromCamera(ndc, rig.camera);

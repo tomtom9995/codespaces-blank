@@ -27,7 +27,8 @@ describe('placing and selling objects', () => {
     const s = createSimState(1);
     placeObject(s, 'plant', 5, 5);
     expect(canPlace(s, 'table4', 4, 5, 0)).toBe('occupied');
-    expect(canPlace(s, 'table4', 11, 0, 0)).toBe('outOfBounds');
+    expect(canPlace(s, 'table4', 11, 0, 0)).toBe('locked');
+    expect(canPlace(s, 'table4', 19, 0, 0)).toBe('outOfBounds');
     expect(canPlace(s, 'plant', -1, 0, 0)).toBe('outOfBounds');
     const door = cellOf(s.grid, s.entrance);
     expect(canPlace(s, 'plant', door.x, door.z, 0)).toBe('reserved');
@@ -89,5 +90,55 @@ describe('seating', () => {
     placeObject(s, 'chair', 4, 4);
     expect(computeSeating(s)[0]?.chairIds).toEqual([]);
     expect(cellIndex(s.grid, 4, 4)).toBeGreaterThan(0);
+  });
+});
+
+describe('table sets, moving and undo', () => {
+  it('a 4-set places a table with four chairs facing it, as one purchase', async () => {
+    const { placeSet, setCost } = await import('../src/sim/world');
+    const s = createSimState(1);
+    const cash = s.cash;
+    const r = placeSet(s, 'set4', 4, 4, 0);
+    expect(r.ok).toBe(true);
+    expect(s.objects.filter((o) => o.type === 'chair')).toHaveLength(4);
+    expect(s.cash).toBe(cash - setCost('set4'));
+    expect(computeSeating(s)[0]?.chairIds).toHaveLength(4);
+    // Rotated variant also works and the seats belong to the table.
+    expect(placeSet(s, 'set2', 9, 9, 1).ok).toBe(true);
+    expect(computeSeating(s).map((t) => t.chairIds.length).sort()).toEqual([2, 4]);
+  });
+
+  it('a set is all-or-nothing', async () => {
+    const { placeSet } = await import('../src/sim/world');
+    const s = createSimState(1);
+    placeObject(s, 'plant', 3, 4);
+    const before = JSON.stringify(s.objects);
+    expect(placeSet(s, 'set2', 4, 4, 0)).toEqual({ ok: false, error: 'occupied' });
+    expect(JSON.stringify(s.objects)).toBe(before);
+  });
+
+  it('moving is free and validated', async () => {
+    const { moveObject } = await import('../src/sim/world');
+    const s = createSimState(1);
+    const r = placeObject(s, 'stove', 0, 0);
+    if (!r.ok) throw new Error('place');
+    placeObject(s, 'plant', 5, 5);
+    const cash = s.cash;
+    expect(moveObject(s, r.id, 4, 5, 0)).toEqual({ ok: false, error: 'occupied' });
+    expect(moveObject(s, r.id, 2, 3, 1).ok).toBe(true);
+    expect(objectAt(s, 2, 4)?.type).toBe('stove');
+    expect(objectAt(s, 0, 0)).toBeUndefined();
+    expect(s.cash).toBe(cash);
+  });
+
+  it('undo refunds the full price', async () => {
+    const { placeSet, undoPlacement } = await import('../src/sim/world');
+    const s = createSimState(1);
+    const cash = s.cash;
+    const r = placeSet(s, 'set4', 4, 4, 0);
+    if (!r.ok) throw new Error('place');
+    expect(undoPlacement(s, r.ids).ok).toBe(true);
+    expect(s.cash).toBe(cash);
+    expect(s.objects).toHaveLength(0);
   });
 });

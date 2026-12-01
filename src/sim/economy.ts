@@ -1,3 +1,5 @@
+import { runAnnex, runClub } from './business';
+import { dayLengthTicks, formatHour, hourOfDay, hoursFactor, rollWeather } from './calendar';
 import { CONFIG } from './config';
 import { LOCATIONS } from './content';
 import { dailyMarketingCost } from './marketing';
@@ -7,9 +9,12 @@ import { emptyDayStats, type DayReport, type SimState } from './state';
 import { checkGoals } from './goals';
 import { fairWage } from './staff';
 
+/** Wages are agreed for 12 hours; longer opening hours cost more. */
 export function dailyWages(state: SimState): number {
-  return state.staff.reduce((sum, s) => sum + s.wage, 0);
+  return Math.round(state.staff.reduce((sum, s) => sum + s.wage, 0) * hoursFactor(state));
 }
+
+export const CARD_TERMINAL_PER_DAY = 4;
 
 export function dailyRent(state: SimState): number {
   return LOCATIONS[state.setup.location].rentPerDay;
@@ -21,8 +26,9 @@ export function dailyMarketing(state: SimState): number {
 
 /** Ends the day once the clock ran out and guests left (or overtime is over). */
 export function checkDayEnd(state: SimState): void {
-  if (state.dayTick < CONFIG.dayTicks) return;
-  if (state.groups.length > 0 && state.dayTick < CONFIG.dayTicks + CONFIG.overtimeTicks) return;
+  const len = dayLengthTicks(state);
+  if (state.dayTick < len) return;
+  if (state.groups.length > 0 && state.dayTick < len + CONFIG.overtimeTicks) return;
   endDay(state);
 }
 
@@ -32,9 +38,9 @@ export function checkDayEnd(state: SimState): void {
  */
 function updateMorale(state: SimState): void {
   for (const s of [...state.staff]) {
-    const util = s.role === 'host' ? 0.5 : s.busyTicks / CONFIG.dayTicks;
+    const util = s.role === 'host' ? 0.5 : s.busyTicks / dayLengthTicks(state);
     const pay = s.wage / fairWage(s.role, s.skill) - 1;
-    const delta = 0.06 + pay * 0.6 - Math.max(0, util - 0.75) * 0.5;
+    const delta = 0.06 + pay * 0.6 - Math.max(0, util - 0.75) * 0.5 + tipMood(state, s);
     s.morale = Math.max(0, Math.min(1, s.morale + delta));
     s.busyTicks = 0;
     if (s.morale < 0.08) {
@@ -44,14 +50,42 @@ function updateMorale(state: SimState): void {
   }
 }
 
+/**
+ * Tips lift the mood: waiters keep theirs (policy 'staff'), everyone shares
+ * (policy 'pool') or the house keeps them, which waiters resent.
+ */
+function tipMood(state: SimState, s: SimState['staff'][number]): number {
+  const tips = state.dayStats.tips;
+  const waiters = state.staff.filter((m) => m.role === 'waiter').length || 1;
+  switch (state.tipPolicy) {
+    case 'staff':
+      return s.role === 'waiter' ? Math.min(0.1, tips / waiters / 120) : 0;
+    case 'pool':
+      return Math.min(0.06, tips / Math.max(1, state.staff.length) / 120);
+    case 'house':
+      return s.role === 'waiter' ? -0.05 : 0;
+  }
+}
+
 export function endDay(state: SimState): DayReport {
   sendEveryoneHome(state);
+  const ds = state.dayStats;
+  // Side businesses run alongside / after the restaurant.
+  ds.annex = runAnnex(state);
+  const club = runClub(state);
+  ds.club = club.profit;
+  ds.clubGuests = club.guests;
+  const card = state.cardPayment ? CARD_TERMINAL_PER_DAY : 0;
+  ds.cardFees = round2(ds.cardFees + card);
+  state.cash -= card;
+  state.cash += ds.annex + ds.club;
   const wages = dailyWages(state);
   const rent = dailyRent(state);
   const marketing = dailyMarketing(state);
   state.cash -= wages + rent + marketing;
-  const ds = state.dayStats;
-  const profit = round2(ds.revenue - ds.foodCost - wages - rent - marketing);
+  const profit = round2(
+    ds.revenue + ds.tipsHouse + ds.annex + ds.club - ds.foodCost - ds.cardFees - wages - rent - marketing,
+  );
   const dayRating = ds.satisfactionCount > 0 ? (ds.satisfactionSum / ds.satisfactionCount) * 5 : state.rating;
   state.rating = Math.round((state.rating * 0.5 + dayRating * 0.5) * 10) / 10;
   state.lossStreak = profit < 0 ? state.lossStreak + 1 : 0;
@@ -98,17 +132,15 @@ export function startNextDay(state: SimState): boolean {
   state.dayTick = 0;
   state.nextArrival = 0;
   state.dayStats = emptyDayStats();
+  state.hours = { ...state.nextHours };
+  rollWeather(state);
   generateCandidates(state);
   return true;
 }
 
-/** In-game time of day as "HH:MM". */
+/** In-game time of day as "HH:MM" (15-minute steps). */
 export function clockText(state: SimState): string {
-  const span = (CONFIG.closeHour - CONFIG.openHour) * 60;
-  const minutes = Math.min(span, Math.floor((state.dayTick / CONFIG.dayTicks) * span));
-  const h = CONFIG.openHour + Math.floor(minutes / 60);
-  const m = Math.floor((minutes % 60) / 15) * 15;
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  return formatHour(Math.min(hourOfDay(state), state.hours.close));
 }
 
 function round2(v: number): number {

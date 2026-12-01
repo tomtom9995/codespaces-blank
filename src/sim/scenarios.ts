@@ -33,6 +33,7 @@ function addTable4(put: ReturnType<typeof placer>, x: number, z: number): void {
  */
 export function createNewGame(seed: number, setup: RestaurantSetup = DEFAULT_SETUP): SimState {
   const s = createSimState(seed, setup);
+  s.layout = setup.location;
   s.cash = 1e6;
   const put = placer(s);
   put('stove', 0, 0);
@@ -56,6 +57,7 @@ export function createNewGame(seed: number, setup: RestaurantSetup = DEFAULT_SET
  */
 export function createDemoState(seed: number, setup: RestaurantSetup = DEFAULT_SETUP): SimState {
   const s = createSimState(seed, setup);
+  s.layout = setup.location;
   s.cash = 1e6;
   const put = placer(s);
 

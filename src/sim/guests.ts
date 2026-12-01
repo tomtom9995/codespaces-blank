@@ -1,16 +1,17 @@
 import { TICKS_PER_SECOND } from './clock';
 import { CONFIG } from './config';
 import { cellIndex, cellOf } from './grid';
-import { findPath } from './pathfinding';
 import { LOCATIONS, SEGMENTS, SEGMENT_IDS, type Course, type Segment } from './content';
 import { discountFor, guestMix, marketingTraffic, promotionSatisfaction } from './marketing';
+import { calendarTraffic, lastAdmissionTick, season, SEASON_INFO, TICKS_PER_HOUR } from './calendar';
+import { isOutdoorZone, zoneAt } from './zones';
 import { ambienceScore, hasHost, recordAdmission, recordFeedback, recordMetrics } from './feedback';
 import { dishWeight, itemsForCourse, priceScore, recipeOf } from './menu';
 import { glideToward, moveWalker, pathTo, teleport } from './movement';
 import { nextFloat, nextInt } from './rng';
 import type { Group, GroupPhase, Guest, Metrics, SatisfactionScores, SimState } from './state';
 import { cancelTasksFor, createTask } from './tasks';
-import { computeSeating, isWalkable, objectById } from './world';
+import { computeSeating, objectById, pathBetween } from './world';
 
 export function stepGuests(state: SimState): void {
   maybeSpawnGroup(state);
@@ -78,7 +79,13 @@ function settled(g: Guest): boolean {
  */
 export function arrivalsPerMinute(state: SimState): number {
   const loc = LOCATIONS[state.setup.location];
-  return CONFIG.baseArrivalsPerMinute * loc.traffic * marketingTraffic(state) * (0.4 + 0.2 * state.rating);
+  return (
+    CONFIG.baseArrivalsPerMinute *
+    loc.traffic *
+    marketingTraffic(state) *
+    calendarTraffic(state) *
+    (0.4 + 0.2 * state.rating)
+  );
 }
 
 function rollSegment(state: SimState): Segment {
@@ -92,7 +99,7 @@ function rollSegment(state: SimState): Segment {
 }
 
 export function doorsOpen(state: SimState): boolean {
-  return state.phase === 'running' && state.dayTick < CONFIG.dayTicks * CONFIG.closingFraction;
+  return state.phase === 'running' && state.dayTick < lastAdmissionTick(state);
 }
 
 function rollGroupSize(state: SimState): number {
@@ -120,7 +127,8 @@ function maybeSpawnGroup(state: SimState): void {
 
 function nextInterval(state: SimState): number {
   const mean = (60 * TICKS_PER_SECOND) / arrivalsPerMinute(state);
-  return Math.max(1, Math.round(mean * (0.5 + nextFloat(state.rng))));
+  // Never wait longer than an in-game hour, so peaks are not skipped.
+  return Math.max(1, Math.min(TICKS_PER_HOUR, Math.round(mean * (0.5 + nextFloat(state.rng)))));
 }
 
 function setPhase(state: SimState, group: Group, phase: GroupPhase): void {
@@ -165,6 +173,9 @@ export function spawnGroup(state: SimState, size: number): Group | null {
     waitPhases: 0,
     timer: 0,
     segment: rollSegment(state),
+    wantsCard: false,
+    likesOutdoor: false,
+    tip: 0,
     dishes: [],
     paid: [],
     missingCourses: 0,
@@ -175,6 +186,8 @@ export function spawnGroup(state: SimState, size: number): Group | null {
     satisfaction: 0,
     scores: null,
   };
+  group.wantsCard = nextFloat(state.rng) < { budget: 0.4, normal: 0.6, gourmet: 0.8 }[group.segment];
+  group.likesOutdoor = nextFloat(state.rng) < SEASON_INFO[season(state)].outdoorShare;
   for (let i = 0; i < size; i++) {
     const [sx, sz] = streetEnd(state, 1);
     const guest: Guest = {
@@ -210,16 +223,26 @@ function assignTables(state: SimState): void {
     .filter((t) => !taken.has(t.tableId))
     .sort((a, b) => a.chairIds.length - b.chairIds.length || a.tableId - b.tableId);
 
+  const outside = (tableId: number) => {
+    const t = objectById(state, tableId);
+    return !!t && isOutdoorZone(zoneAt(t.x, t.z));
+  };
   for (const group of waiting) {
     const members = membersOf(state, group);
-    for (const table of tables) {
+    // Fans of fresh air try outdoor tables first, everyone else indoor first.
+    const ordered = [...tables].sort((a, b) => {
+      const pa = outside(a.tableId) === group.likesOutdoor ? 0 : 1;
+      const pb = outside(b.tableId) === group.likesOutdoor ? 0 : 1;
+      return pa - pb;
+    });
+    for (const table of ordered) {
       if (taken.has(table.tableId) || table.chairIds.length < group.size) continue;
       const paths = members.map((m, i) => {
         const chair = objectById(state, table.chairIds[i] ?? 0);
         if (!chair) return null;
         const goal = cellIndex(state.grid, chair.x, chair.z);
         // From the sidewalk: walk to the door, then path inside from there.
-        if (isOutside(state, m)) return findPath(state.grid, state.entrance, goal, (c) => isWalkable(state, c));
+        if (isOutside(state, m)) return pathBetween(state, state.entrance, goal);
         return pathTo(state, m, goal);
       });
       if (paths.some((p) => p === null)) continue;
@@ -328,7 +351,10 @@ export function computeSatisfaction(state: SimState, group: Group): number {
   const w = seg.weights;
   const sum = sc.service * w.service + sc.food * w.food + sc.price * w.price + sc.ambience * w.ambience + sc.variety * w.variety;
   const host = hasHost(state) ? 0.04 : 0;
-  return Math.max(0, Math.min(1, sum + host + promotionSatisfaction(state)));
+  const card = group.wantsCard && !state.cardPayment ? -0.08 : 0;
+  const table = objectById(state, group.tableId);
+  const fresh = table && group.likesOutdoor && isOutdoorZone(zoneAt(table.x, table.z)) ? 0.05 : 0;
+  return Math.max(0, Math.min(1, sum + host + card + fresh + promotionSatisfaction(state)));
 }
 
 function recordGroupMetrics(state: SimState, group: Group): void {
@@ -347,6 +373,21 @@ export function groupPaid(state: SimState, group: Group): void {
   if (group.segment === 'gourmet' && group.satisfaction >= 0.8) state.stats.gourmetsDelighted += group.size;
   state.cash += group.bill;
   state.dayStats.revenue += group.bill;
+  // Card payments cost a fee; cash-only annoys card payers.
+  if (group.wantsCard && state.cardPayment) {
+    const fee = Math.round(group.bill * 0.015 * 100) / 100;
+    state.cash -= fee;
+    state.dayStats.cardFees += fee;
+  } else if (group.wantsCard) {
+    state.dayStats.complaints.payment = (state.dayStats.complaints.payment ?? 0) + 1;
+  }
+  // Happy guests tip up to 12 %.
+  group.tip = Math.round(group.bill * Math.max(0, group.satisfaction - 0.4) * 0.2 * 100) / 100;
+  state.dayStats.tips += group.tip;
+  if (state.tipPolicy === 'house') {
+    state.cash += group.tip;
+    state.dayStats.tipsHouse += group.tip;
+  }
   const table = objectById(state, group.tableId);
   if (table) state.events.push({ type: 'payment', amount: group.bill, x: table.x, z: table.z });
   if (table) {

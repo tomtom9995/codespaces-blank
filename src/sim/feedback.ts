@@ -39,9 +39,10 @@ const COMPLAINTS: Record<keyof SatisfactionScores, string[]> = {
   variety: ['Kaum Auswahl auf der Karte.', 'Wir hätten gern ein Dessert gehabt.', 'Die Karte ist sehr dünn.'],
 };
 const PRAISE = ['Fantastisch, wir kommen wieder!', 'Bestes Essen seit Langem!', 'Toller Service, sehr gemütlich.', 'Preis-Leistung top!'];
-export const COMPLAINT_LABELS: Record<keyof SatisfactionScores | 'angry' | 'seats' | 'kitchen', string> = {
+export const COMPLAINT_LABELS: Record<keyof SatisfactionScores | 'angry' | 'seats' | 'kitchen' | 'payment', string> = {
   service: 'Service zu langsam',
   kitchen: 'Küche zu langsam',
+  payment: 'Keine Kartenzahlung',
   food: 'Essensqualität',
   price: 'Preise',
   ambience: 'Ambiente',
