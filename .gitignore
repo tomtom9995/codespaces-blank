@@ -1,4 +1,6 @@
 node_modules/
+dist/
+screenshots/
 *.db
 *.sqlite
 .DS_Store

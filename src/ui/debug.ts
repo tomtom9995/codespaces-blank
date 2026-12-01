@@ -1,0 +1,25 @@
+export interface DebugInfo {
+  fps: number;
+  tick: number;
+  zoom: number;
+  drawCalls: number;
+  triangles: number;
+  pixelRatio: number;
+}
+
+/** FPS + sim info overlay, and the eruda console (loaded lazily, debug only). */
+export function mountDebug(root: HTMLElement): { update(info: DebugInfo): void } {
+  const el = document.createElement('div');
+  el.className = 'debug-panel';
+  root.appendChild(el);
+  void import('eruda').then(({ default: eruda }) => eruda.init());
+  return {
+    update: (i) => {
+      el.textContent =
+        `FPS  ${i.fps.toFixed(0)}\n` +
+        `Tick ${i.tick}\n` +
+        `Zoom ${i.zoom.toFixed(2)}  DPR ${i.pixelRatio}\n` +
+        `Draw ${i.drawCalls}  Tris ${i.triangles}`;
+    },
+  };
+}
