@@ -183,13 +183,13 @@ Vorbild sind die Systeme klassischer Restaurant-Aufbausims wie *Restaurant Empir
 **Erledigt:** M0–M17 (Branch `claude/restaurant-sim-setup-66gvl4`, offener PR #5). 124 Tests grün, Spielstand v8 mit Migrationen ab v4.
 
 **Arbeitsweise für die nächsten Sessions:**
-- Pro Session **ein** Paket (V1, V2, …) umsetzen, PR öffnen und stoppen.
+- Pro Session **ein Schritt** aus „Session-Schritte“ (V1a, V1b, …): Ablauf siehe dort.
 - `src/sim` bleibt bei allen V- und G-Paketen unangetastet: reine Grafik, Render-Schicht und UI.
 - Vor jedem Commit `npm run check` und `npm run build` laufen lassen.
 - Für den Vorher-/Nachher-Vergleich `npm run shot` mit `?scenario=demo` und gleicher Kamera nutzen. Die Screenshots kommen nebeneinander in die PR-Beschreibung.
 - Kamera für reproduzierbare Screenshots per `__game.game.view.rig` setzen (`distance`, `focus(x, z)`, `rotate(a)`).
 
-**Reihenfolge:** V1 → V2 → V3 → G1 → G2 → G3 → G4 → G5. Die Inhalts-Pakete S1–S4 können dazwischen eingeschoben werden (S1 und S2 brauchen keine Grafik-Pakete). Danach optional „Offene Spielwünsche“ und „Ideen für später“.
+**Reihenfolge:** siehe Tabelle „Session-Schritte“. Danach optional „Offene Spielwünsche“ und „Ideen für später“.
 
 **Relevante Dateien (Render-Schicht):**
 
@@ -203,6 +203,52 @@ Vorbild sind die Systeme klassischer Restaurant-Aufbausims wie *Restaurant Empir
 | `src/render/textures.ts` | Canvas-Texturen |
 | `src/render/cameraRig.ts` | Perspektiv-Kamera |
 | `src/render/floating.ts` | „+X €“-Texte |
+
+## Session-Schritte (je Schritt ≈ eine Session)
+
+Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit passen sollen. Jeder Schritt endet lauffähig und getestet. Die Detail-Anforderungen stehen in den Paket-Abschnitten weiter unten bzw. im Anhang.
+
+**Ablauf pro Session (gilt auch für geplante Aufgaben):**
+1. Auf dem Arbeits-Branch `claude/next-steps` arbeiten. Gibt es ihn noch nicht, wird er von `claude/restaurant-sim-setup-66gvl4` abgezweigt, bzw. von `main`, sobald PR #5 gemergt ist.
+2. In der Liste unten den ersten Schritt mit `[~]` (angefangen) fortsetzen, sonst den ersten mit `[ ]` beginnen und sofort auf `[~]` setzen.
+3. **Oft committen und pushen**, mindestens nach jedem Teilpunkt. Bricht die Session ab, ist der Stand gesichert.
+4. Unter „Fortschritts-Notizen“ kurz festhalten, was erledigt ist und was offen bleibt.
+5. Wenn `npm run check` und `npm run build` grün sind und Screenshots geprüft wurden: Schritt auf `[x]` setzen, pushen. Dann einen PR von `claude/next-steps` gegen den Basis-Branch öffnen bzw. den offenen PR aktualisieren und in seiner Beschreibung den Abschnitt „So testest du am Handy“ ergänzen. Danach stoppen.
+6. Pro Session höchstens einen Schritt fertigstellen.
+
+| Schritt | Inhalt | Paket |
+|---|---|---|
+| [ ] V1a | Sonne mit klaren PCFSoft-Schatten, enges Shadow-Frustum, weniger Hemisphere-/Umgebungslicht, warmes Sonnenlicht, kühlere Schatten | V1 |
+| [ ] V1b | Fake-AO (Kontaktschatten-Decals, Wandecken), Stehlampen mit PointLight (Hoch), Start-Zoom ~80 % Breite, flacherer Winkel beim Reinzoomen, „+X €“ größer mit Kontur und Pop | V1 |
+| [ ] V2a | Kulisse: Gehweg, Straße mit prozedural fahrenden Autos, Bäume/Hecken, 2–3 Fassaden, Laternen, Rand-Fade, Himmelsfarbe | V2 |
+| [ ] V2b | Passanten (einige biegen als Gäste ab, rein visuell), Rasen bzw. Terrasse mit Sonnenschirmen oder Beeten | V2 |
+| [ ] V3a | Tischgedeck (Teller, Gläser, Besteck), Essen beim Servieren, Töpfe/Pfannen, Dampf-Partikel | V3 |
+| [ ] V3b | schlankere Säulen, Fliesen-Variation, Sockelleiste/Holzpaneel, größere Fenster mit Lichteinfall, Gesichter, Sitz- und Esspose | V3 |
+| [ ] G1a | `WebGPURenderer` (`three/webgpu`) mit WebGL2-Fallback, Bloom auf TSL-PostProcessing umstellen, Debug-Overlay mit Backend/Draw Calls/Dreiecken/FPS | G1 |
+| [ ] G1b | Qualitätsstufen Niedrig/Mittel/Hoch: Auto-Wahl per FPS-Messung, manuell, localStorage | G1 |
+| [ ] G1c | GLB-Registry Objekttyp → Modell unter `public/models/`, Fallback auf Grundformen, CC0-Quellen in der PR-Beschreibung | G1 |
+| [ ] G1d | `npm run assets` (gltf-transform: Meshopt, KTX2/WebP), Loader konfiguriert | G1 |
+| [ ] G2a | HDRI-Umgebungslicht ≤ 1k, Sonnenstand nach Spielzeit, warme Innenlampen und Fensterlicht am Abend | G2 |
+| [ ] G2b | weiche Schatten und Kontaktschatten unter Möbeln und Figuren (auf V1b aufbauend) | G2 |
+| [ ] G3a | GTAO + Bloom + FXAA/SMAA, Debug-Schalter je Effekt | G3 |
+| [ ] G3b | Tilt-Shift nach Zoom, warme Farbkorrektur, Vignette, Zuordnung zu Hoch/Mittel | G3 |
+| [ ] G4a | animierte GLB-Figuren (Gehen/Stehen/Sitzen/Essen) mit `AnimationMixer`, nur sichtbare animieren | G4 |
+| [ ] G4b | Partikel: Dampf, Münzen beim Bezahlen; Passanten auf die neuen Figuren umstellen | G4 |
+| [ ] G5a | Zoom Übersicht → Nahaufnahme mit Winkelkurve, sanftes Nachgleiten, Tippen auf Gast = Kamera folgt | G5 |
+| [ ] G5b | Performance-Budget messen und einhalten (Mittel ≥ 45 fps, < 200 Draw Calls, < 15 MB), `?bench=1` | G5 |
+| [ ] S1a | Personal-Detailkarte (Infos, Stimmung mit Grund, aktuelle Aufgabe, Aktionen, Kamera folgt) | S1 |
+| [ ] S1b | optional: Schichtplan, Pausen, Krankmeldungen, Porträt | S1 |
+| [ ] S2a | Story: Fußball-EM, Hochzeits-Großbuchung, Streik | S2 |
+| [ ] S2b | Story: Erbschaft/Investor, Lebensmittelpreise, Food-Truck-Festival | S2 |
+| [ ] S2c | Stammgäste mit Namen und Mini-Quests, Image-Kopplung an Zutaten und Preise | S2 |
+| [ ] S3a | prozedurale Musik (Tageszeit, Andrang, Club, Stinger), Lautstärke Musik/Effekte | S3 |
+| [ ] S4a | Vorlesen per Web Speech API (Story, Gäste, Oberkellner), abschaltbar, Untertitel bleiben | S4 |
+| [ ] S4b | optional: natürliche KI-Stimmen (vorher Kosten, Key und Proxy mit dem Nutzer klären) | S4 |
+
+**Reihenfolge:** V1a → V1b → V2a → V2b → V3a → V3b → G1a … G5b. S-Schritte dürfen eingeschoben werden, wenn der Nutzer das wünscht. S1a und S2a passen gut zwischen V und G.
+
+### Fortschritts-Notizen
+_(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.)_
 
 ## Visuelles Upgrade V1–V3 (ohne externe Assets, vor G1)
 

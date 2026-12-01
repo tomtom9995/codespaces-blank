@@ -3,7 +3,7 @@
 Projekt: mobiler Restaurant-Simulator als Web-App (TypeScript + Vite + Three.js). Spezifikation und Fortschritt: siehe `PLAN.md`.
 
 ## Ablauf
-- **Ein Meilenstein pro Session.** Am Ende: PR öffnen und stoppen.
+- **Ein Schritt pro Session** (Tabelle „Session-Schritte“ in `PLAN.md`): angefangene Schritte `[~]` zuerst fortsetzen, oft committen und pushen, am Ende PR öffnen bzw. aktualisieren und stoppen.
 - Vor jedem Commit: `npm run check` (Typecheck + Tests) und `npm run build` müssen grün sein.
 - `PLAN.md`-Checkboxen pflegen.
 - PR-Beschreibung endet mit dem Abschnitt **„So testest du am Handy“**: 3–5 konkrete Prüfschritte.
