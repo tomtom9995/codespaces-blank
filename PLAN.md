@@ -290,3 +290,59 @@ Vorbild sind die Systeme klassischer Restaurant-Aufbausims wie *Restaurant Empir
 - [ ] Größere bzw. erweiterbare Räume
 - [ ] Lieferanten-Ereignisse (Sonderangebote, Engpässe), Kritiker-Besuche
 - [ ] Personal antippen → Detailkarte, Schichten/Pausen
+
+## Anhang: Originalauftrag (wörtlich, maßgeblich bei Unklarheiten)
+
+> Grafik-Upgrade Richtung „Anno-Look“ (Wimmel-Diorama, warmes Licht, Miniatur-Unschärfe). Ergänze PLAN.md um G1–G5, setze NUR G1 um, öffne einen PR und stoppe. src/sim bleibt unangetastet.
+>
+> **G1 Renderer & Asset-Pipeline**
+> - Umstieg auf WebGPURenderer ('three/webgpu') mit WebGL2-Fallback. Im ?debug=1-Overlay: Backend, Draw Calls, Dreiecke, FPS.
+> - Qualitätsstufen Niedrig/Mittel/Hoch: automatisch per FPS-Messung beim Start, manuell umschaltbar, in localStorage gemerkt.
+> - GLB-Modelle unter public/models, Registry Objekttyp → Modell, Fallback auf die bisherigen Grundformen, wenn ein Modell fehlt.
+> - npm run assets: Kompression mit gltf-transform (Meshopt, KTX2/WebP), Loader passend konfiguriert.
+>
+> **G2 Licht & Atmosphäre**
+> - HDRI-Umgebungslicht (≤ 1k), Sonnenstand folgt der Spielzeit, abends warme Innenlampen und Fensterlicht.
+> - Weiche Schatten, Kontaktschatten unter Möbeln und Figuren.
+>
+> **G3 Post-Processing (Hoch, teils Mittel)**
+> - GTAO, Bloom für Lampen, Tilt-Shift-Unschärfe abhängig vom Zoom, warme Farbkorrektur, Vignette, FXAA/SMAA.
+> - Jeder Effekt einzeln per Debug-Schalter abschaltbar.
+>
+> **G4 Leben**
+> - Animierte GLB-Figuren (Gehen, Stehen, Sitzen, Essen) via AnimationMixer, nur sichtbare Figuren animieren.
+> - Partikel: Dampf über Herden, Münzen beim Bezahlen. Außenbereich mit Straße und Passanten.
+>
+> **G5 Kamera & Performance**
+> - Zoom von Übersicht bis Nahaufnahme, nah = flacherer Winkel, sanftes Nachgleiten, Tippen auf Gast = Kamera folgt.
+> - Budget: Stufe Mittel ≥ 45 fps auf iPhone-12-Klasse, < 200 Draw Calls, Erstladen < 15 MB.
+>
+> **Prüfung**
+> - npm run shot für jede Qualitätsstufe. Headless-Chrome hat evtl. kein WebGPU – dann prüfen die Screenshots den WebGL-Fallback; WebGPU teste ich am Handy.
+> - Fehlen Modelle: In der PR-Beschreibung passende CC0-Quellen (Kenney, Quaternius, Poly Haven) mit Zielpfaden auflisten, damit ich sie hochlade.
+>
+> Stand: Screenshot zeigt flaches Licht, leere Umgebung, Kamera zu weit weg. Ergänze PLAN.md um V1–V3 (vor G1), setze NUR V1 um, PR, stopp. src/sim unangetastet.
+>
+> **V1 Licht & Kamera (ohne externe Assets)**
+> - Directional Light als Sonne mit weichen, klar sichtbaren Schatten (Möbel, Figuren, Wände), PCFSoft, Shadow-Frustum eng ans Restaurant.
+> - Hemisphere-/Umgebungslicht reduzieren → mehr Kontrast; warmes Sonnenlicht, kühlere Schatten.
+> - Fake-AO: dunkle Kontaktschatten-Decals unter Tischen, Stühlen, Figuren, Säulen; Abdunklung in Wandecken.
+> - Stehlampen: emissive Schirme + PointLight (nur Qualität Hoch), abends dominieren sie.
+> - Start-Zoom näher (Restaurant füllt ~80 % der Breite), beim Reinzoomen flacherer Winkel.
+> - „+X €“-Text: größer, dunkle Kontur, kurzer Pop-Effekt.
+>
+> **V2 Umgebung**
+> - Szene endet nicht im Leeren: Gehweg, Straße mit fahrenden Autos (prozedural), Bäume/Hecken, 2–3 Nachbarfassaden als Kulisse, Laternen.
+> - Passanten auf dem Gehweg (aus vorhandenem Figuren-Code), einige biegen als Gäste ab.
+> - Rand-Fade: Nebel/Farbverlauf zum Hintergrund, Himmelsfarbe nach Tageszeit.
+> - Rasenfläche: Außenterrasse mit Sonnenschirmen oder Beeten statt leerer Fläche.
+>
+> **V3 Details & Leben**
+> - Tische: Teller, Gläser, Besteck; Essen erscheint beim Servieren.
+> - Küche: Töpfe/Pfannen, Dampf-Partikel beim Kochen.
+> - Säulen schlanker; Boden mit leichter Fliesen-Variation, Wände mit Sockelleiste/Holzpaneel, größere Fenster mit Lichteinfall.
+> - Figuren: Arme, angedeutetes Gesicht, Laufanimation (Arme schwingen), Sitz- und Esspose.
+>
+> **Prüfung**
+> - npm run shot vor/nach (gleiche Kamera, ?scenario=demo), Screenshots nebeneinander in die PR-Beschreibung.
+> - Stufe Mittel weiter ≥ 45 fps.
