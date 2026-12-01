@@ -155,6 +155,12 @@ Vorbild sind die Systeme klassischer Restaurant-Aufbausims wie *Restaurant Empir
 - [x] Leerlauf: Köche warten am Herd, Kellner an der Theke statt im Eingang
 - [x] Spielstand v5 → v6 migriert (bestehende Räume bleiben offen)
 
+### M16 Realistischer Service
+- [x] Gäste setzen sich nicht mehr selbst: Oberkellner (Empfang) holt sie an der Tür ab und führt sie zum Tisch; ohne Empfang übernimmt ein Kellner (Aufgabe „Platzieren“)
+- [x] Reservierungen: tägliches Reservierungsbuch, Tisch 30 Min. vorher freigehalten (Schild „📅 19:30“), Vorrang an der Tür, ~10 % No-Shows geben den Tisch wieder frei
+- [x] Kellner tragen nach dem Abräumen das Geschirr zur Theke; Leerlauf an der Station
+- [x] Spielstand v6 → v7
+
 ### Ideen für später
 - [ ] Mehrere Restaurants / Filialen, Standortwechsel
 - [ ] Größere bzw. erweiterbare Räume

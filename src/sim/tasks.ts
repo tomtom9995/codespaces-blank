@@ -21,15 +21,15 @@ export function cancelTasksFor(state: SimState, group: Group): void {
   const orderIds = new Set(state.orders.filter((o) => o.groupId === group.id).map((o) => o.id));
   const doomed = state.tasks.filter(
     (t) =>
-      ((t.kind === 'takeOrder' || t.kind === 'collect') && t.ref === group.id) ||
+      ((t.kind === 'takeOrder' || t.kind === 'collect' || t.kind === 'seat') && t.ref === group.id) ||
       ((t.kind === 'cook' || t.kind === 'serve') && orderIds.has(t.ref)),
   );
   for (const t of doomed) removeTask(state, t.id);
   state.orders = state.orders.filter((o) => !orderIds.has(o.id));
 }
 
-/** Waiter priorities: finish what guests are waiting on longest, cleaning last. */
-const PRIORITY: Record<TaskKind, number> = { serve: 0, collect: 1, takeOrder: 2, clean: 3, cook: 0 };
+/** Waiter priorities: food first, then seating guests, bills, orders, cleaning last. */
+const PRIORITY: Record<TaskKind, number> = { serve: 0, seat: 1, collect: 2, takeOrder: 3, clean: 4, cook: 0 };
 
 export function nextOpenTask(state: SimState, kinds: readonly TaskKind[]): Task | undefined {
   let best: Task | undefined;

@@ -7,6 +7,7 @@ import { sendEveryoneHome } from './guests';
 import { generateCandidates } from './staff';
 import { emptyDayStats, type DayReport, type SimState } from './state';
 import { checkGoals } from './goals';
+import { generateReservations } from './reservations';
 import { fairWage } from './staff';
 
 /** Wages are agreed for 12 hours; longer opening hours cost more. */
@@ -135,6 +136,7 @@ export function startNextDay(state: SimState): boolean {
   state.hours = { ...state.nextHours };
   rollWeather(state);
   generateCandidates(state);
+  generateReservations(state);
   return true;
 }
 

@@ -275,6 +275,7 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
     if (sim.events.length > 0) handleEvents();
     if (ticks > 0) view.objects.sync(sim.objects);
     if (frameNo % 30 === 0) view.lot.update(sim);
+    if (frameNo % 15 === 0) view.signs.update(sim);
     if (sim.cash !== lastCash) {
       lastCash = sim.cash;
       hud.setCash(sim.cash);

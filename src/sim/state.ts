@@ -13,6 +13,7 @@ import {
 } from './content';
 import { cellIndex, type GridSize } from './grid';
 import { rollWeather, type Season, type Weather } from './calendar';
+import type { Reservation } from './reservations';
 import { createRng, nextFloat, type RngState } from './rng';
 
 /** Whole lot: main room 12×16, terrace rows in front, garden to the right. */
@@ -22,7 +23,7 @@ export const GRID_DEPTH = 19;
 export const MAIN_W = CONFIG.gridWidth;
 export const MAIN_D = CONFIG.gridDepth;
 export const DOOR_X = 6;
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export interface PlacedObject {
   id: number;
@@ -89,6 +90,8 @@ export interface Group {
   likesOutdoor: boolean;
   /** Tip given when paying. */
   tip: number;
+  /** Reservation this group came for (0 = walk-in). */
+  reservationId: number;
   /** Phase in which the group lost its patience ('' if it did not). */
   lostIn: GroupPhase | '';
   /** 0..1, set when the group leaves. */
@@ -113,7 +116,7 @@ export interface Guest extends Walker {
   seatId: number;
 }
 
-export type TaskKind = 'takeOrder' | 'cook' | 'serve' | 'collect' | 'clean';
+export type TaskKind = 'seat' | 'takeOrder' | 'cook' | 'serve' | 'collect' | 'clean';
 
 export interface Task {
   id: number;
@@ -234,6 +237,8 @@ export interface DayStats {
   complaints: Record<string, number>;
   praise: number;
   tips: number;
+  reservationsKept: number;
+  noShows: number;
   /** Tips the house kept (policy 'house'). */
   tipsHouse: number;
   cardFees: number;
@@ -316,6 +321,7 @@ export interface SimState {
   /** Active special offers. */
   promotions: PromotionId[];
   candidates: Candidate[];
+  reservations: Reservation[];
   metrics: Metrics;
   feedback: Feedback[];
   goals: string[];
@@ -352,6 +358,8 @@ export function emptyDayStats(): DayStats {
     complaints: {},
     praise: 0,
     tips: 0,
+    reservationsKept: 0,
+    noShows: 0,
     tipsHouse: 0,
     cardFees: 0,
     annex: 0,
@@ -404,6 +412,7 @@ export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SE
     campaigns: [],
     promotions: [],
     candidates: [],
+    reservations: [],
     metrics: {
       tableWait: 1,
       orderWait: 1,
@@ -515,6 +524,13 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
       cellar: { dug: false, club: false, level: 1, nights: 'weekend', entry: 8 },
     };
     save.version = 6;
+  }
+  if (save.version === 6) {
+    // v6 → v7: reservations and seating by host/waiters.
+    save.reservations = [];
+    for (const g of (save.groups as Group[]) ?? []) g.reservationId = 0;
+    save.dayStats = { ...emptyDayStats(), ...(save.dayStats as DayStats) };
+    save.version = 7;
   }
   return save;
 }

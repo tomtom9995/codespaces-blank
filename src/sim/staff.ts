@@ -1,6 +1,6 @@
 import { CONFIG, type StaffRole } from './config';
 import { FIRST_NAMES, LAST_NAMES } from './content';
-import { foodServed, groupPaid, orderTaken } from './guests';
+import { foodServed, groupPaid, orderTaken, seatGroup } from './guests';
 import { dishQuality, portionCost, recipeOf } from './menu';
 import { nextFloat, nextInt } from './rng';
 import type { Candidate } from './state';
@@ -9,8 +9,11 @@ import type { Order, SimState, Staff, Task } from './state';
 import { createTask, nextOpenTask, removeTask } from './tasks';
 import { computeSeating, objectById } from './world';
 
-const WAITER_TASKS = ['serve', 'collect', 'takeOrder', 'clean'] as const;
+const WAITER_TASKS = ['serve', 'seat', 'collect', 'takeOrder', 'clean'] as const;
 const COOK_TASKS = ['cook'] as const;
+const HOST_TASKS = ['seat'] as const;
+/** Waiters leave fresh guests to the host for a few seconds. */
+const HOST_HEAD_START = 40;
 
 export const ROLE_NAMES: Record<StaffRole, string> = { waiter: 'Kellner', cook: 'Koch', host: 'Empfang' };
 
@@ -174,13 +177,11 @@ function orderById(state: SimState, id: number): Order | undefined {
 
 export function stepStaff(state: SimState): void {
   for (const s of state.staff) {
-    if (s.role === 'host') {
-      goToHostSpot(state, s);
-      moveWalker(state, s, walkSpeed(s));
-      continue;
-    }
-    if (!s.taskId) assign(state, s);
-    if (!s.taskId && s.path.length === 0) goToStation(state, s);
+    if (s.role === 'host' && !s.taskId) {
+      assign(state, s);
+      if (!s.taskId) goToHostSpot(state, s);
+    } else if (!s.taskId) assign(state, s);
+    if (!s.taskId && s.path.length === 0 && s.role !== 'host') goToStation(state, s);
     moveWalker(state, s, walkSpeed(s));
     if (s.taskId) {
       s.busyTicks += 1;
@@ -191,11 +192,17 @@ export function stepStaff(state: SimState): void {
 
 function assign(state: SimState, s: Staff): void {
   // Try open tasks in priority order until one is reachable.
-  const kinds = s.role === 'cook' ? COOK_TASKS : WAITER_TASKS;
+  const kinds = s.role === 'cook' ? COOK_TASKS : s.role === 'host' ? HOST_TASKS : WAITER_TASKS;
   const skipped = new Set<number>();
+  const hostAround = s.role === 'waiter' && state.staff.some((m) => m.role === 'host' && m.morale > 0.15);
   for (;;) {
     const t = nextOpenTask(state, kinds);
     if (!t || skipped.has(t.id)) return;
+    if (hostAround && t.kind === 'seat' && state.tick - t.since < HOST_HEAD_START) {
+      skipped.add(t.id);
+      t.assignee = -1;
+      continue;
+    }
     if (begin(state, s, t)) return;
     // Unreachable right now: hide it from this staff member for this tick.
     skipped.add(t.id);
@@ -212,6 +219,17 @@ function begin(state: SimState, s: Staff, t: Task): boolean {
     target = orderById(state, t.ref)?.pickupId ?? 0;
   } else if (t.kind === 'clean') {
     target = t.ref;
+  } else if (t.kind === 'seat') {
+    // Fetch the guests at the door.
+    const p = pathTo(state, s, state.waitCell);
+    if (!p) return false;
+    s.path = p;
+    t.assignee = s.id;
+    s.taskId = t.id;
+    s.stage = 'go';
+    s.targetId = 0;
+    s.timer = 0;
+    return true;
   } else {
     target = state.groups.find((g) => g.id === t.ref)?.tableId ?? 0;
   }
@@ -287,7 +305,9 @@ function baseDuration(state: SimState, t: Task, stage: Staff['stage']): number {
     case 'collect':
       return CONFIG.collectTicks;
     case 'clean':
-      return CONFIG.cleanTicks;
+      return stage === 'work' ? CONFIG.cleanTicks : CONFIG.pickupTicks;
+    case 'seat':
+      return stage === 'work' ? CONFIG.serveTicks : CONFIG.pickupTicks;
     case 'serve':
       return stage === 'work' ? CONFIG.pickupTicks : CONFIG.serveTicks;
     case 'cook': {
@@ -382,7 +402,31 @@ function finishStage(state: SimState, s: Staff, t: Task): void {
       return;
     }
     case 'clean': {
-      state.dirtyTables = state.dirtyTables.filter((id) => id !== t.ref);
+      if (s.stage === 'work') {
+        state.dirtyTables = state.dirtyTables.filter((id) => id !== t.ref);
+        // Carry the dishes back to the counter.
+        const counter = state.objects.find((o) => o.type === 'counter');
+        if (counter && goTo(state, s, counter.id)) {
+          s.stage = 'goDeliver';
+          s.targetId = counter.id;
+          return;
+        }
+      }
+      removeTask(state, t.id);
+      return;
+    }
+    case 'seat': {
+      if (s.stage === 'work') {
+        const g = state.groups.find((x) => x.id === t.ref);
+        if (g && g.phase === 'waiting' && g.tableId && seatGroup(state, g)) {
+          // Lead the guests to their table.
+          if (goTo(state, s, g.tableId)) {
+            s.stage = 'goDeliver';
+            s.targetId = g.tableId;
+            return;
+          }
+        }
+      }
       removeTask(state, t.id);
       return;
     }

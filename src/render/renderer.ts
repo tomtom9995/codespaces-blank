@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CameraRig } from './cameraRig';
 import { createCellMarker } from './floor';
 import { LotLayer } from './lot';
+import { ReservationSigns } from './signs';
 import { Ghost, ObjectLayer, SelectionOutline } from './objects';
 import { PeopleLayer } from './people';
 import { FloatingTexts } from './floating';
@@ -24,6 +25,7 @@ export interface View {
   plates: PlatesLayer;
   queue: QueueLayer;
   lot: LotLayer;
+  signs: ReservationSigns;
   /** Id of the object under a screen point (raycast on meshes), or 0. */
   pickObject(x: number, y: number): number;
   resize(): void;
@@ -64,7 +66,8 @@ export function createView(
   scene.add(sun, sun.target);
 
   const lot = new LotLayer();
-  scene.add(lot.group);
+  const signs = new ReservationSigns();
+  scene.add(lot.group, signs.group);
   const marker = createCellMarker();
   scene.add(marker);
   const objects = new ObjectLayer();
@@ -109,6 +112,7 @@ export function createView(
     plates,
     queue,
     lot,
+    signs,
     pickObject: (x, y) => {
       ndc.set((x / canvas.clientWidth) * 2 - 1, -(y / canvas.clientHeight) * 2 + 1);
       raycaster.setFromCamera(ndc, rig.camera);

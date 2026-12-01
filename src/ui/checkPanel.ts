@@ -1,12 +1,13 @@
 import { computeNeeds } from '../sim/advisor';
 import { LOCATIONS, SEGMENTS } from '../sim/content';
 import { GOALS } from '../sim/goals';
+import { formatHour } from '../sim/calendar';
 import type { SimState } from '../sim/state';
 import { el } from './dom';
 import { mountSheet } from './sheet';
 import { meter, tabs } from './tabs';
 
-type Tab = 'check' | 'voices' | 'goals';
+type Tab = 'check' | 'voices' | 'bookings' | 'goals';
 
 /** 📊 Restaurant-Check: needs bars with advice, guest voices, marketing, goals. */
 export function mountCheckPanel(root: HTMLElement) {
@@ -18,6 +19,7 @@ export function mountCheckPanel(root: HTMLElement) {
     [
       ['check', 'Was fehlt?'],
       ['voices', 'Gäste'],
+      ['bookings', 'Buch'],
       ['goals', 'Ziele'],
     ],
     (t) => {
@@ -74,6 +76,27 @@ export function mountCheckPanel(root: HTMLElement) {
     }
   };
 
+  const renderBookings = (s: SimState) => {
+    content.append(
+      el('div', 'panel-foot', 'Reservierungen kommen telefonisch – mehr bei guter Bewertung, am Wochenende und mit Gourmet-Werbung. Der Tisch wird 30 Minuten vorher freigehalten.'),
+    );
+    if (s.reservations.length === 0) content.append(el('div', 'empty-hint', 'Heute keine Reservierungen.'));
+    const label: Record<string, string> = {
+      booked: '📞 gebucht',
+      held: '📅 Tisch freigehalten',
+      arrived: '🚶 ist da',
+      seated: '✅ sitzt',
+      noShow: '❌ nicht erschienen',
+    };
+    for (const r of s.reservations) {
+      const row = el('div', 'row dish-row');
+      const main = el('div', 'row-main');
+      main.append(el('div', 'row-title', `${formatHour(r.hour)} · ${r.name}`), el('div', 'row-sub', `${r.size} Personen · ${SEGMENTS[r.segment].icon} ${SEGMENTS[r.segment].name}`));
+      row.append(main, el('div', 'badge ok', label[r.status] ?? r.status));
+      content.append(row);
+    }
+  };
+
   const renderGoals = (s: SimState) => {
     content.append(el('div', 'panel-foot', `${s.goals.length} von ${GOALS.length} Zielen erreicht`));
     for (const g of GOALS) {
@@ -87,13 +110,14 @@ export function mountCheckPanel(root: HTMLElement) {
   const render = (s: SimState) => {
     sim = s;
     const needs = tab === 'check' ? computeNeeds(s).map((n) => Math.round(n.value * 20)).join() : '';
-    const key = `${tab}|${needs}|${s.feedback.length}:${s.feedback[0]?.text ?? ''}|${s.goals.length}`;
+    const key = `${tab}|${needs}|${s.feedback.length}:${s.feedback[0]?.text ?? ''}|${s.goals.length}|${s.reservations.map((r) => r.status).join()}`;
     if (key === lastKey) return;
     lastKey = key;
     bar.set(tab);
     content.replaceChildren();
     if (tab === 'check') renderCheck(s);
     else if (tab === 'voices') renderVoices(s);
+    else if (tab === 'bookings') renderBookings(s);
     else renderGoals(s);
   };
 

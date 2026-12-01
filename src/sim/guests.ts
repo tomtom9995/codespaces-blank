@@ -5,6 +5,7 @@ import { LOCATIONS, SEGMENTS, SEGMENT_IDS, type Course, type Segment } from './c
 import { discountFor, guestMix, marketingTraffic, promotionSatisfaction } from './marketing';
 import { calendarTraffic, lastAdmissionTick, season, SEASON_INFO, TICKS_PER_HOUR } from './calendar';
 import { isOutdoorZone, zoneAt } from './zones';
+import { heldTables, markReservationSeated, stepReservations } from './reservations';
 import { ambienceScore, hasHost, recordAdmission, recordFeedback, recordMetrics } from './feedback';
 import { dishWeight, itemsForCourse, priceScore, recipeOf } from './menu';
 import { glideToward, moveWalker, pathTo, teleport } from './movement';
@@ -15,6 +16,7 @@ import { computeSeating, objectById, pathBetween } from './world';
 
 export function stepGuests(state: SimState): void {
   maybeSpawnGroup(state);
+  stepReservations(state);
   updateQueue(state);
   assignTables(state);
   updatePatience(state);
@@ -147,9 +149,13 @@ function setPhase(state: SimState, group: Group, phase: GroupPhase): void {
 }
 
 /** Spawns a group at the entrance (exported for tests and scenarios). */
-export function spawnGroup(state: SimState, size: number): Group | null {
+export function spawnGroup(
+  state: SimState,
+  size: number,
+  opts: { segment?: Segment; reservationId?: number; force?: boolean } = {},
+): Group | null {
   const queued = state.groups.filter((g) => g.phase === 'arriving' || g.phase === 'waiting').length;
-  if (queued >= CONFIG.maxWaitingGroups) {
+  if (queued >= CONFIG.maxWaitingGroups && !opts.force) {
     state.stats.guestsLost += size;
     state.dayStats.lost += size;
     state.dayStats.satisfactionCount += 1;
@@ -172,7 +178,7 @@ export function spawnGroup(state: SimState, size: number): Group | null {
     waitUsed: 0,
     waitPhases: 0,
     timer: 0,
-    segment: rollSegment(state),
+    segment: opts.segment ?? rollSegment(state),
     wantsCard: false,
     likesOutdoor: false,
     tip: 0,
@@ -183,6 +189,7 @@ export function spawnGroup(state: SimState, size: number): Group | null {
     bill: 0,
     angry: false,
     lostIn: '',
+    reservationId: opts.reservationId ?? 0,
     satisfaction: 0,
     scores: null,
   };
@@ -214,11 +221,19 @@ export function membersOf(state: SimState, group: Group): Guest[] {
   return state.guests.filter((g) => g.groupId === group.id);
 }
 
+/**
+ * Finds a table for waiting groups (reservations first) and asks a host or
+ * waiter to fetch them at the door. Without any front-of-house staff the
+ * guests seat themselves.
+ */
 function assignTables(state: SimState): void {
-  const waiting = state.groups.filter((g) => g.phase === 'waiting');
+  const waiting = state.groups
+    .filter((g) => g.phase === 'waiting' && g.tableId === 0)
+    .sort((a, b) => (b.reservationId ? 1 : 0) - (a.reservationId ? 1 : 0));
   if (waiting.length === 0) return;
   const taken = new Set(state.groups.map((g) => g.tableId).filter((id) => id !== 0));
   for (const id of state.dirtyTables) taken.add(id);
+  const held = heldTables(state);
   const tables = computeSeating(state)
     .filter((t) => !taken.has(t.tableId))
     .sort((a, b) => a.chairIds.length - b.chairIds.length || a.tableId - b.tableId);
@@ -227,39 +242,67 @@ function assignTables(state: SimState): void {
     const t = objectById(state, tableId);
     return !!t && isOutdoorZone(zoneAt(t.x, t.z));
   };
+  const canSeat = state.staff.some((m) => m.role === 'host' || m.role === 'waiter');
   for (const group of waiting) {
-    const members = membersOf(state, group);
-    // Fans of fresh air try outdoor tables first, everyone else indoor first.
-    const ordered = [...tables].sort((a, b) => {
-      const pa = outside(a.tableId) === group.likesOutdoor ? 0 : 1;
-      const pb = outside(b.tableId) === group.likesOutdoor ? 0 : 1;
-      return pa - pb;
-    });
+    const mine = group.reservationId ? held.get(group.reservationId) : undefined;
+    const ordered = [...tables]
+      .filter((t) => t.tableId === mine || ![...held.values()].includes(t.tableId))
+      .sort((a, b) => {
+        if (a.tableId === mine) return -1;
+        if (b.tableId === mine) return 1;
+        // Fans of fresh air try outdoor tables first, everyone else indoor first.
+        const pa = outside(a.tableId) === group.likesOutdoor ? 0 : 1;
+        const pb = outside(b.tableId) === group.likesOutdoor ? 0 : 1;
+        return pa - pb;
+      });
     for (const table of ordered) {
       if (taken.has(table.tableId) || table.chairIds.length < group.size) continue;
-      const paths = members.map((m, i) => {
-        const chair = objectById(state, table.chairIds[i] ?? 0);
-        if (!chair) return null;
-        const goal = cellIndex(state.grid, chair.x, chair.z);
-        // From the sidewalk: walk to the door, then path inside from there.
-        if (isOutside(state, m)) return pathBetween(state, state.entrance, goal);
-        return pathTo(state, m, goal);
-      });
-      if (paths.some((p) => p === null)) continue;
-      const door = cellOf(state.grid, state.entrance);
-      members.forEach((m, i) => {
-        m.seatId = table.chairIds[i] ?? 0;
-        m.path = paths[i] ?? [];
-        m.glide = isOutside(state, m) ? [door.x, door.z] : null;
-      });
+      if (!planSeats(state, group, table.tableId, table.chairIds)) continue;
       group.tableId = table.tableId;
-      recordMetrics(state, group, { tableWait: 1 - usedFraction(group) });
-      setPhase(state, group, 'seating');
       taken.add(table.tableId);
-      state.events.push({ type: 'groupSeated', groupId: group.id, tableId: table.tableId });
+      if (canSeat) createTask(state, 'seat', group.id);
+      else seatGroup(state, group);
       break;
     }
   }
+}
+
+/** Chair paths for every member, or null if someone cannot reach a chair. */
+function planSeats(state: SimState, group: Group, _tableId: number, chairIds: number[]): number[][] | null {
+  const paths: number[][] = [];
+  const members = membersOf(state, group);
+  for (let i = 0; i < members.length; i++) {
+    const m = members[i] as Guest;
+    const chair = objectById(state, chairIds[i] ?? 0);
+    if (!chair) return null;
+    const goal = cellIndex(state.grid, chair.x, chair.z);
+    // From the sidewalk: walk to the door, then path inside from there.
+    const p = isOutside(state, m) ? pathBetween(state, state.entrance, goal) : pathTo(state, m, goal);
+    if (!p) return null;
+    paths.push(p);
+  }
+  return paths;
+}
+
+/** The group follows the host/waiter from the door to its table. */
+export function seatGroup(state: SimState, group: Group): boolean {
+  const seating = computeSeating(state).find((t) => t.tableId === group.tableId);
+  const paths = seating ? planSeats(state, group, group.tableId, seating.chairIds) : null;
+  if (!seating || !paths) {
+    group.tableId = 0; // table vanished or unreachable: back in line
+    return false;
+  }
+  const door = cellOf(state.grid, state.entrance);
+  membersOf(state, group).forEach((m, i) => {
+    m.seatId = seating.chairIds[i] ?? 0;
+    m.path = paths[i] ?? [];
+    m.glide = isOutside(state, m) ? [door.x, door.z] : null;
+  });
+  recordMetrics(state, group, { tableWait: 1 - usedFraction(group) });
+  setPhase(state, group, 'seating');
+  if (group.reservationId) markReservationSeated(state, group.reservationId);
+  state.events.push({ type: 'groupSeated', groupId: group.id, tableId: group.tableId });
+  return true;
 }
 
 function pickItem(state: SimState, course: Course, sensitivity: number): string | null {

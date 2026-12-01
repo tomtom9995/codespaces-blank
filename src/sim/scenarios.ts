@@ -1,6 +1,7 @@
 import type { ObjectType, Rotation } from './catalog';
 import { LOCATIONS } from './content';
 import { checkGoals } from './goals';
+import { generateReservations } from './reservations';
 import { addToMenu, learnRecipe } from './menu';
 import { generateCandidates, hireStaff } from './staff';
 import { DEFAULT_SETUP, createSimState, type RestaurantSetup, type SimState } from './state';
@@ -47,6 +48,7 @@ export function createNewGame(seed: number, setup: RestaurantSetup = DEFAULT_SET
   hireStaff(s, 'cook', { skill: 2 });
   s.cash = LOCATIONS[setup.location].startCash;
   generateCandidates(s);
+  generateReservations(s);
   return s;
 }
 
@@ -99,6 +101,7 @@ export function createDemoState(seed: number, setup: RestaurantSetup = DEFAULT_S
   }
   s.cash = 5000;
   generateCandidates(s);
+  generateReservations(s);
   // Goals met by the setup itself are not news.
   checkGoals(s);
   s.events = [];
