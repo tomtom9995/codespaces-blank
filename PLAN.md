@@ -449,7 +449,7 @@ Reihenfolge = Priorität. Jeder Schritt: umsetzen, `npm run check` + `npm run bu
 | Status | Schritt | Inhalt |
 |---|---|---|
 | [x] B1 | Balancing-Durchlauf | 30 Spieltage headless mit allen neuen Systemen (Stufen, Kredite, Deals, Lieferdienst, Club, Schulungen) für mehrere Seeds: Stufenaufstieg in sinnvoller Zeit, kein Dauerverlust; Werte nachjustieren, Test ergänzen |
-| [ ] B2 | Tipps für neue Systeme | Kontext-Tipps beim ersten Mal: Stufen/„Dein Weg“, Bank & Deals, Einbauten, Lieferdienst, Schulungen, Aufräumen, Umzug |
+| [x] B2 | Tipps für neue Systeme | Kontext-Tipps beim ersten Mal: Stufen/„Dein Weg“, Bank & Deals, Einbauten, Lieferdienst, Schulungen, Aufräumen, Umzug |
 | [ ] B3 | Aufräumen schneller & Stil | Aufräumen zeitlich verteilen bzw. beschleunigen (< 0,3 s am Handy), Option „kompakt“ vs. „gleichmäßig verteilt“ |
 | [ ] B4 | Gäste weichen aus | Gäste, Personal und Passanten blockieren sich nicht mehr gegenseitig (Zellen-Reservierung beim Laufen) |
 | [ ] B5 | Lieferanten-Ereignisse | Sonderangebote (Großmarkt-Rabatt), Engpässe (Gericht nicht lieferbar), Qualitätsschwankungen |
@@ -715,3 +715,5 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Stufenziele: 3 = 3,5★ / 400 Gäste / 2.000 €; 4 = 3,9★ / 1.500 / 8.000 €.
   - Ergebnis: Stufe 2 an Tag 5–9, Stufe 3 an Tag 11–16, Stufe 4 als Langzeitziel; keine Pleiten.
   - Test `tests/balancing-career.test.ts` (3 Viertel, 30 Tage).
+
+- **2026-12-02 · B2 erledigt:** Tipps in zwei Gruppen: Grundlagen in fester Reihenfolge, dazu neun Kontext-Tipps, sobald ihr Moment kommt (Dein Weg, Einbauten, Aufräumen, Geld/Bank, Vertreter-Deals, Stufe 2, Weiterbildung, Stammgast-Wunsch, Umzug). Den Tipp zur Pleite-Regel an die neue Regel angepasst.

@@ -7,6 +7,8 @@ interface Tip {
   text: string;
   /** Shown once this returns true (and all earlier tips are done). */
   when(sim: SimState): boolean;
+  /** Context tip: shown whenever its moment comes, independent of the order. */
+  context?: boolean;
 }
 
 const TIPS: Tip[] = [
@@ -52,8 +54,63 @@ const TIPS: Tip[] = [
   },
   {
     id: 'speed',
-    text: 'Oben rechts steuerst du das Tempo. Unter 📊 → Ziele findest du Meilensteine. Nach drei Verlusttagen in Folge ist Schluss!',
+    text: 'Oben rechts steuerst du das Tempo. Unter 📊 → Ziele findest du Meilensteine. Pleite bist du nach drei Verlusttagen in Folge bei leerer Kasse.',
     when: (s) => s.day > 1,
+  },
+  // ---- context tips for the bigger systems (shown when they become relevant)
+  {
+    id: 'career',
+    text: 'Oben auf ★ tippen: „Dein Weg“ zeigt deine Stufe, die drei Ziele für die nächste und deine Fixkosten pro Tag.',
+    when: (s) => s.day >= 2,
+    context: true,
+  },
+  {
+    id: 'fixtures',
+    text: 'Blasse Möbel mit 🔒 sind Einbauten (Bar, Regale, Aquarium …). Antippen und freischalten – das hebt das Ambiente.',
+    when: (s) => s.day >= 3 && s.objects.some((o) => o.locked),
+    context: true,
+  },
+  {
+    id: 'tidy',
+    text: 'Unordentlich geworden? 🔨 → 🧹 Aufräumen stellt alle Tische platzsparend in Reihen – nichts wird versperrt.',
+    when: (s) => s.objects.filter((o) => o.type === 'table2' || o.type === 'table4').length >= 4 && s.day >= 2,
+    context: true,
+  },
+  {
+    id: 'money',
+    text: 'Knapp bei Kasse? Oben auf 💰 tippen: Statistik, Bank-Kredite und Lieferanten-Deals. Lies das Kleingedruckte!',
+    when: (s) => s.cash < 1500 || s.day >= 4,
+    context: true,
+  },
+  {
+    id: 'deals',
+    text: 'Ein Vertreter war da (💰 → Deals). Brauerei-Geld ist zinslos, bindet dich aber an eine Mindestabnahme pro Tag.',
+    when: (s) => s.finance.offers.length > 0,
+    context: true,
+  },
+  {
+    id: 'level2',
+    text: 'Neue Stufe! Mehr Tische, Terrasse, Nebengeschäft, Bar und Lieferdienst (🏢 → Ausbau) sind jetzt möglich.',
+    when: (s) => s.career.level >= 2,
+    context: true,
+  },
+  {
+    id: 'training',
+    text: 'Personal antippen → 🎓 Weiterbildung: Ein Fachkurs bringt einen Stern mehr – die Person fehlt aber einen Tag.',
+    when: (s) => s.day >= 5 && s.staff.some((m) => m.skill >= 2),
+    context: true,
+  },
+  {
+    id: 'regulars',
+    text: 'Ein Stammgast hat einen Wunsch (📊 → Stamm). Erfüllst du ihn, wird er treuer und bringt Freunde mit.',
+    when: (s) => s.regulars.some((r) => r.wish),
+    context: true,
+  },
+  {
+    id: 'move',
+    text: 'Stadtgespräch! Unter ★ → „Dein Weg“ kannst du jetzt umziehen – ins Gewölbe in der Altstadt oder in die Halle am Hafen.',
+    when: (s) => s.career.level >= 3 && s.premises === 'small',
+    context: true,
   },
 ];
 
@@ -83,8 +140,11 @@ export function mountTips(root: HTMLElement) {
         return;
       }
       if (!current) {
-        const next = TIPS.find((t) => !done.has(t.id));
-        if (next && next.when(sim)) {
+        // The basics in order; context tips whenever their moment has come.
+        const basic = TIPS.find((t) => !t.context && !done.has(t.id));
+        const next =
+          basic && basic.when(sim) ? basic : TIPS.find((t) => t.context && !done.has(t.id) && t.when(sim));
+        if (next) {
           current = next;
           text.textContent = next.text;
         }
