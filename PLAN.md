@@ -238,7 +238,7 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | [x] G5b | Performance-Budget messen und einhalten (Mittel ≥ 45 fps, < 200 Draw Calls, < 15 MB), `?bench=1` | G5 |
 | [x] S1a | Personal-Detailkarte (Infos, Stimmung mit Grund, aktuelle Aufgabe, Aktionen, Kamera folgt) | S1 |
 | [x] S1b | optional: Schichtplan, Pausen, Krankmeldungen, Porträt | S1 |
-| [ ] S2a | Story: Fußball-EM, Hochzeits-Großbuchung, Streik | S2 |
+| [x] S2a | Story: Fußball-EM, Hochzeits-Großbuchung, Streik | S2 |
 | [ ] S2b | Story: Erbschaft/Investor, Lebensmittelpreise, Food-Truck-Festival | S2 |
 | [ ] S2c | Stammgäste mit Namen und Mini-Quests, Image-Kopplung an Zutaten und Preise | S2 |
 | [ ] S3a | prozedurale Musik (Tageszeit, Andrang, Club, Stinger), Lautstärke Musik/Effekte | S3 |
@@ -490,31 +490,31 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Finale mit Ausgang per Würfel.
 - [x] **Hochzeits-Großbuchung:** ein Abend exklusiv mit Festpreis-Menü. Absage riskiert Ruf, Annahme bedeutet Stress für Küche und Personal.
 - [x] **Streik bzw. Gewerkschaft:** Team fordert mehr Lohn – nachgeben, verhandeln oder aussitzen (Kündigungen).
-- [x] **Erbschaft bzw. Investor:** Geldspritze gegen Gewinnbeteiligung oder Auflagen.
-- [x] **Lebensmittelpreise steigen:** Einsatz +X % für Wochen – Preise anheben oder Marge opfern.
-- [x] **Food-Truck-Festival:** eigenen Truck mieten (Nebengeschäft auf Zeit).
-- [x] **Stammgast-Geschichten:** wiederkehrende Gäste mit Namen, eigenen Wünschen und Mini-Quests.
-- [x] **Image-Kopplung:** Billigzutaten bzw. Premium verschieben das Image automatisch ein wenig, ebenso Preise.
+- [ ] **Erbschaft bzw. Investor:** Geldspritze gegen Gewinnbeteiligung oder Auflagen.
+- [ ] **Lebensmittelpreise steigen:** Einsatz +X % für Wochen – Preise anheben oder Marge opfern.
+- [ ] **Food-Truck-Festival:** eigenen Truck mieten (Nebengeschäft auf Zeit).
+- [ ] **Stammgast-Geschichten:** wiederkehrende Gäste mit Namen, eigenen Wünschen und Mini-Quests.
+- [ ] **Image-Kopplung:** Billigzutaten bzw. Premium verschieben das Image automatisch ein wenig, ebenso Preise.
 
 ### S3 Musik
-- [x] Ruhige, prozedurale Hintergrundmusik über WebAudio, ohne Dateien. Alternativ CC0-Loops unter `public/audio/` (nur nach Rückfrage).
-- [x] Die Stimmung folgt dem Spiel:
+- [ ] Ruhige, prozedurale Hintergrundmusik über WebAudio, ohne Dateien. Alternativ CC0-Loops unter `public/audio/` (nur nach Rückfrage).
+- [ ] Die Stimmung folgt dem Spiel:
   - Tempo und Instrumente nach Tageszeit: morgens leicht, abends jazzig
   - voller Laden = dichter
   - Story-Ereignis = kurzer Stinger
   - Club-Nacht = Beat
-- [x] Eigene Lautstärke für Musik und Effekte im Optionsmenü, gemerkt in localStorage. Musik startet erst nach der ersten Berührung (iOS).
+- [ ] Eigene Lautstärke für Musik und Effekte im Optionsmenü, gemerkt in localStorage. Musik startet erst nach der ersten Berührung (iOS).
 
 ### S4 KI-Stimmen
-- [x] **Erste Stufe, ohne Kosten und ohne Server:** Web Speech API (`speechSynthesis`) mit deutscher Stimme des Geräts.
+- [ ] **Erste Stufe, ohne Kosten und ohne Server:** Web Speech API (`speechSynthesis`) mit deutscher Stimme des Geräts.
   - Story-Ereignisse vorlesen (Nachrichtensprecher-Stil)
   - Gäste-Zitate und Begrüßungen des Oberkellners kurz einsprechen
   - Abschaltbar, eigene Lautstärke, nicht mehr als eine Stimme gleichzeitig
-- [x] **Zweite Stufe, optional:** natürliche KI-Stimmen (TTS-Dienst) für die Story-Texte.
+- [ ] **Zweite Stufe, optional:** natürliche KI-Stimmen (TTS-Dienst) für die Story-Texte.
   - Erst klären: Kosten, API-Key und Datenschutz.
   - Der Key darf nie im Client-Code oder Repo landen. Dafür ist ein kleiner Proxy bzw. eine Serverless-Funktion nötig, weil GitHub Pages nur statische Dateien ausliefert.
   - Alternative: Story-Texte vorab einmalig vertonen und als komprimierte Audiodateien unter `public/audio/voice/` ablegen.
-- [x] Untertitel bleiben immer sichtbar, Stimmen sind nur Zusatz.
+- [ ] Untertitel bleiben immer sichtbar, Stimmen sind nur Zusatz.
 
 **Prüfung S1–S4:**
 - Tests für neue Sim-Logik (Story-Ereignisse, Personal-Aktionen).
@@ -660,3 +660,9 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Krankmeldungen am Morgen (~1,5 %, mehr bei schlechter Stimmung; Lohn läuft weiter, Toast und Log).
   - Porträt in der Personal-Karte (Rollenfarbe, Symbol, Initialen); Schichtwahl in der Karte. SAVE_VERSION 18.
   - Nächster Schritt laut Tabelle: S2a.
+
+- **2026-12-02 · S2a erledigt (geplanter Lauf):**
+  - Fußball-EM (Sommer): TV kaufen → 3 Spieltage mit Fan-Menü oder leiser Karte, Finale per Würfel (Sieg = Party, Niederlage = 2 Tage Flaute). Ohne TV: Image +.
+  - Hochzeit: +3.200 €, ein Abend geschlossen, Team-Stimmung −; Ergebnis hängt an den Köchen. Absage kostet etwas Ruf.
+  - Streik: Nachgeben (+10 % Lohn), Verhandeln (50 %: +5 %, sonst Warnstreik) oder Aussitzen (2 Tage Notbetrieb, Stimmung −−).
+  - Außerdem: Fälschlich abgehakte S2–S4-Punkte in PLAN.md wieder auf offen gesetzt. Nächster Schritt: S2b.
