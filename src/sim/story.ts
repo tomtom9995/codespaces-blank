@@ -1,3 +1,4 @@
+import { recipeOf } from './menu';
 import { hygieneTrained } from './training';
 /**
  * Story layer: city reputation, restaurant image, timed modifiers and
@@ -30,6 +31,8 @@ export interface Modifier {
   dailyCost?: number;
   /** Share of a positive daily profit that goes to someone else (investor). */
   profitShare?: number;
+  /** A dish that cannot be ordered while active (supplier shortage). */
+  unavailable?: string;
 }
 
 export interface StoryState {
@@ -144,6 +147,9 @@ export const storyQuality = (s: SimState) => sum(s, 'quality');
 export const storyRent = (s: SimState) => product(s, 'rent');
 export const storySatisfaction = (s: SimState) => sum(s, 'satisfaction');
 export const storyDailyCost = (s: SimState) => sum(s, 'dailyCost');
+/** Dishes that cannot be ordered right now (supplier shortages). */
+export const storyUnavailable = (s: SimState): Set<string> =>
+  new Set(activeModifiers(s).map((m) => m.unavailable).filter((x): x is string => !!x));
 export const storyProfitShare = (s: SimState) => activeModifiers(s).reduce((a, m) => a + (m.profitShare ?? 0), 0);
 
 // ------------------------------------------------------------------ events
@@ -824,6 +830,85 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
       { label: 'Nicht dabei', hint: 'Normales Wochenende', apply: (s) => result(s, 'Kein Truck', '', '🚚') },
     ],
   },
+  // ---------------------------------------------------- B5: supplier events
+  supplier_sale: {
+    id: 'supplier_sale',
+    icon: '🏷️',
+    kicker: 'Großmarkt',
+    title: 'Sonderangebot beim Großhändler',
+    text: () => 'Der Großmarkt räumt das Lager: Wer heute 300 € Vorkasse leistet, bekommt sechs Tage lang 20 % Rabatt auf den gesamten Einkauf.',
+    when: (s) => s.day >= 3,
+    weight: 2,
+    options: () => [
+      {
+        label: 'Vorkasse leisten',
+        hint: '−300 € · 6 Tage Einkauf −20 %',
+        cost: 300,
+        apply: (s) => {
+          s.cash -= 300;
+          s.dayStats.story -= 300;
+          addModifier(s, { id: 'supplierSale', label: 'Großmarkt-Rabatt', icon: '🏷️', foodCost: 0.8 }, 6);
+          result(s, 'Rabatt gesichert', 'Bei viel Betrieb rechnet sich das schnell.', '🏷️');
+        },
+      },
+      { label: 'Kein Bedarf', hint: 'Nichts passiert', apply: (s) => result(s, 'Abgelehnt', '', '🏷️') },
+    ],
+  },
+  supplier_shortage: {
+    id: 'supplier_shortage',
+    icon: '⚠️',
+    kicker: 'Lieferengpass',
+    title: 'Eine Zutat ist nicht lieferbar',
+    text: (s) => `Für „${shortageDishName(s)}“ fehlt die Hauptzutat – drei Tage lang. Ein anderer Lieferant hätte sie, aber deutlich teurer.`,
+    when: (s) => s.day >= 4 && s.menu.some((m) => recipeOf(s, m.recipeId)?.course === 'main'),
+    weight: 2,
+    options: () => [
+      {
+        label: 'Teurer woanders kaufen',
+        hint: '3 Tage Einsatz +25 %',
+        apply: (s) => {
+          addModifier(s, { id: 'shortage', label: 'Ersatz-Lieferant', icon: '🚚', foodCost: 1.25 }, 3);
+          result(s, 'Ersatz gefunden', 'Das Gericht bleibt auf der Karte – die Marge leidet.', '🚚');
+        },
+      },
+      {
+        label: 'Gericht pausieren',
+        hint: '3 Tage nicht bestellbar',
+        apply: (s) => {
+          const dish = shortageDish(s);
+          addModifier(s, { id: 'shortage', label: `${shortageDishName(s)} ausverkauft`, icon: '⚠️', unavailable: dish ?? '' }, 3);
+          result(s, 'Heute leider aus', 'Ein paar Gäste sind enttäuscht, aber die Kasse stimmt.', '⚠️');
+        },
+      },
+    ],
+  },
+  supplier_quality: {
+    id: 'supplier_quality',
+    icon: '🥬',
+    kicker: 'Wareneingang',
+    title: 'Die Lieferung sieht nicht gut aus',
+    text: () => 'Welkes Gemüse, matschige Tomaten. Zurückschicken heißt: heute nur eine Notkarte. Behalten heißt: Es schmeckt man.',
+    when: (s) => s.day >= 3,
+    weight: 2,
+    options: () => [
+      {
+        label: 'Zurückschicken',
+        hint: '1 Tag weniger Gäste · Ruf bleibt',
+        apply: (s) => {
+          addModifier(s, { id: 'badDelivery', label: 'Notkarte (Lieferung zurück)', icon: '🥬', traffic: 0.8 }, 1);
+          result(s, 'Zurück an den Absender', 'Heute gibt es nur das, was noch da ist.', '📦');
+        },
+      },
+      {
+        label: 'Trotzdem verwenden',
+        hint: '2 Tage Qualität −',
+        apply: (s) => {
+          addModifier(s, { id: 'badDelivery', label: 'Mäßige Ware', icon: '🥬', quality: -0.08 }, 2);
+          result(s, 'Wird schon gehen', 'Die Gäste merken es teilweise.', '🥬');
+        },
+      },
+    ],
+  },
   // ---------------------------------------------------- location storylines
   old_christmas: {
     id: 'old_christmas',
@@ -1248,4 +1333,15 @@ export function autoDecide(state: SimState): void {
     if ((o.cost ?? 0) < (opts[best]?.cost ?? 0)) best = i;
   });
   if (!decide(state, best)) state.story.pending = null;
+}
+
+/** The main dish hit by a shortage (deterministic for the day). */
+function shortageDish(s: SimState): string | null {
+  const mains = s.menu.map((m) => m.recipeId).filter((id) => recipeOf(s, id)?.course === 'main');
+  return mains.length ? mains[s.day % mains.length]! : null;
+}
+
+function shortageDishName(s: SimState): string {
+  const id = shortageDish(s);
+  return (id && recipeOf(s, id)?.name) || 'ein Hauptgericht';
 }

@@ -452,7 +452,7 @@ Reihenfolge = Priorität. Jeder Schritt: umsetzen, `npm run check` + `npm run bu
 | [x] B2 | Tipps für neue Systeme | Kontext-Tipps beim ersten Mal: Stufen/„Dein Weg“, Bank & Deals, Einbauten, Lieferdienst, Schulungen, Aufräumen, Umzug |
 | [x] B3 | Aufräumen schneller & Stil | Aufräumen zeitlich verteilen bzw. beschleunigen (< 0,3 s am Handy), Option „kompakt“ vs. „gleichmäßig verteilt“ |
 | [x] B4 | Gäste weichen aus | Gäste, Personal und Passanten blockieren sich nicht mehr gegenseitig (Zellen-Reservierung beim Laufen) |
-| [ ] B5 | Lieferanten-Ereignisse | Sonderangebote (Großmarkt-Rabatt), Engpässe (Gericht nicht lieferbar), Qualitätsschwankungen |
+| [x] B5 | Lieferanten-Ereignisse | Sonderangebote (Großmarkt-Rabatt), Engpässe (Gericht nicht lieferbar), Qualitätsschwankungen |
 | [ ] B6 | Spielstand sichern | Export/Import des Spielstands als Text (Backup, Gerätewechsel) in den Optionen |
 | [ ] B7 | Erfolge für neue Systeme | Ziele für Umzug, Club-Nacht, Lieferdienst, Meisterkurs, Stammgast-Treue |
 | [ ] B8 | Mehrere Filialen | Zweites Lokal eröffnen und zwischen Filialen wechseln (groß, ggf. aufteilen) |
@@ -724,3 +724,5 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Stil wählbar in den Optionen: „kompakt (mehr Platz)“ oder „gleichmäßig verteilt“ (jeder Tisch dort, wo er am weitesten von Küche und anderen Tischen entfernt ist). Auch das nächtliche Aufräumen nutzt den gewählten Stil.
 
 - **2026-12-02 · B4 erledigt:** Ausweichen in der Darstellung (`PeopleLayer.separate`): Figuren näher als ~0,55 weichen sanft aus (Laufende vor allem seitlich), Passanten machen wartenden Gästen auf dem Gehweg Platz. Die Sim bleibt unverändert, daher kein Einfluss auf Balancing und Determinismus. Gemessen: überlappende Paare −76 % (17 → 4 in 12 Stichproben).
+
+**B5 erledigt:** Drei neue Lieferanten-Ereignisse: Großmarkt-Rabatt (300 € vorab → 6 Tage −20 % Zutatenkosten), Engpass (3 Tage +25 % Einkauf oder ein Hauptgericht pausieren – Gäste können es dann nicht bestellen) und schwankende Qualität (einen Tag weniger Andrang oder zwei Tage schlechtere Qualität). Neues Effekt-Feld `unavailable`, `storyUnavailable()` filtert die Bestellwahl. Test `tests/supplier.test.ts`.

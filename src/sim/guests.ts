@@ -7,7 +7,7 @@ import { discountFor, guestMix, marketingTraffic, promotionSatisfaction } from '
 import { calendarTraffic, lastAdmissionTick, season, SEASON_INFO, TICKS_PER_HOUR } from './calendar';
 import { isOutdoorZone, zoneAt } from './zones';
 import { heldTables, markReservationSeated, stepReservations } from './reservations';
-import { storySatisfaction, storyTraffic } from './story';
+import { storySatisfaction, storyTraffic, storyUnavailable } from './story';
 import { dealSatisfaction } from './deals';
 import { ambienceScore, hasHost, recordAdmission, recordFeedback, recordMetrics } from './feedback';
 import { dishWeight, itemsForCourse, priceScore, recipeOf } from './menu';
@@ -321,7 +321,9 @@ export function seatGroup(state: SimState, group: Group): boolean {
 }
 
 function pickItem(state: SimState, course: Course, sensitivity: number): string | null {
-  const items = itemsForCourse(state, course);
+  // Dishes out of stock (supplier shortage) cannot be ordered.
+  const out = storyUnavailable(state);
+  const items = itemsForCourse(state, course).filter((m) => !out.has(m.recipeId));
   if (items.length === 0) return null;
   const weights = items.map((m) => dishWeight(state, m, sensitivity));
   const total = weights.reduce((a, b) => a + b, 0);
