@@ -16,6 +16,7 @@ import {
 } from '../sim/shifts';
 import { hoursFactor, WEEKDAYS, weekdayIndex } from '../sim/calendar';
 import { CONFIG, type StaffRole } from '../sim/config';
+import { CATALOG } from '../sim/catalog';
 import { fairWage, nightsLeft, ROLE_NAMES, wantsToQuit } from '../sim/staff';
 import type { SimState, Staff } from '../sim/state';
 import { button, el } from './dom';
@@ -32,7 +33,7 @@ const ROLE: Record<StaffRole, { plural: string; icon: string; job: string }> = {
 };
 
 export interface StaffHandlers {
-  onHire(candidateId: number): void;
+  onHire(candidateId: number, withStove?: boolean): void;
   onFire(id: number): void;
   onRaise(id: number): void;
   /** Opens the staff detail card. */
@@ -186,14 +187,24 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
       const list = s.candidates.filter((c) => c.role === role);
       if (list.length === 0) content.append(el('div', 'empty-hint', 'Heute keine Bewerbungen mehr.'));
       const full = s.staff.filter((m) => m.role === role).length >= CONFIG.maxStaffPerRole;
+      // A new cook needs a stove of their own: offer it right here.
+      const needsStove = role === 'cook' && s.objects.filter((o) => o.type === 'stove').length <= s.staff.filter((m) => m.role === 'cook').length;
+      if (needsStove && list.length > 0) {
+        content.append(el('div', 'row-sub', `🔥 Alle Herde sind belegt – ein neuer Koch braucht einen eigenen Herd (${formatMoney(CATALOG.stove.cost)}).`));
+      }
       for (const c of list) {
         const row = el('div', 'row dish-row');
         const main = el('div', 'row-main');
         main.append(el('div', 'row-title', c.name), el('div', 'row-sub', `${skillStars(c.skill)} · möchte ${formatMoney(c.wage)}/Tag`));
-        const hire = button('btn small good', 'Einstellen', () => h.onHire(c.id));
+        const hire = button(`btn small ${needsStove ? '' : 'good'}`, needsStove ? 'Nur einstellen' : 'Einstellen', () => h.onHire(c.id));
         hire.disabled = full;
         row.append(main, hire);
         content.append(row);
+        if (needsStove) {
+          const both = button('btn small good wide', `Einstellen + Herd (${formatMoney(CATALOG.stove.cost)})`, () => h.onHire(c.id, true));
+          both.disabled = full || s.cash < CATALOG.stove.cost + c.wage;
+          content.append(both);
+        }
       }
     }
   };

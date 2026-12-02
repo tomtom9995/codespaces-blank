@@ -27,7 +27,7 @@ import {
   season,
   weekdayName,
 } from '../sim/calendar';
-import { CARD_TERMINAL_PER_DAY } from '../sim/economy';
+import { CARD_TERMINAL_PER_DAY, dailyWages } from '../sim/economy';
 import { nextStageLevel, outdoorCost } from '../sim/expansion';
 import { OUTDOOR_STAGES, outdoorDayCost, stageInfo, type OutdoorZone } from '../sim/outdoor';
 import type { Command } from '../sim/commands';
@@ -117,6 +117,26 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
     }
     content.append(el('div', 'section-title', 'Gäste-Andrang über den Tag'), chart);
     content.append(el('div', 'panel-foot', 'Mittags und abends ist am meisten los. Frühstück und späte Stunden bringen wenig, kosten aber Lohn.'));
+    // Cost and yield of one hour, so the edges can be judged.
+    const hours = s.hours.close - s.hours.open;
+    const wagePerHour = dailyWages(s) / Math.max(1, hours);
+    const last = s.reports.at(-1);
+    if (last && last.revenue > 0 && hours > 0) {
+      let sum = 0;
+      for (let hr = s.hours.open; hr < s.hours.close; hr++) sum += demandAt(hr);
+      const perDemand = last.revenue / Math.max(0.1, sum);
+      const first = demandAt(s.hours.open) * perDemand;
+      const lastHour = demandAt(s.hours.close - 1) * perDemand;
+      content.append(
+        el(
+          'div',
+          'need-advice',
+          `💶 Eine Stunde kostet ca. ${formatMoney(wagePerHour)} Lohn. Gestern brachte die erste Stunde (${formatHour(s.hours.open)}) etwa ${formatMoney(first)} Umsatz, die letzte (${formatHour(s.hours.close - 1)}) etwa ${formatMoney(lastHour)}.`,
+        ),
+      );
+    } else {
+      content.append(el('div', 'need-advice', `💶 Eine Stunde kostet ca. ${formatMoney(wagePerHour)} Lohn.`));
+    }
   };
 
   const renderCash = (s: SimState) => {
@@ -404,6 +424,9 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
 
   const render = (s: SimState) => {
     sim = s;
+    // Branches are on hold until they mean more (design audit): only existing ones show.
+    bar.show('branches', s.branches.length > 0);
+    if (tab === 'branches' && s.branches.length === 0) tab = 'hours';
     const e = s.expansions;
     const key = `${tab}|${JSON.stringify(s.nextHours)}|${s.tipPolicy}|${s.cardPayment}|${JSON.stringify(e)}|${s.day}|${Math.floor(s.cash / 100)}|${Math.floor(s.dayStats.tips)}|${s.career.level}|${s.setup.name}|${s.branches.map((b) => `${b.id}:${Math.floor(b.state.cash)}:${managerOf(b)}`).join()}`;
     if (key === lastKey) return;

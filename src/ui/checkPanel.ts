@@ -175,7 +175,7 @@ export function mountCheckPanel(root: HTMLElement) {
   };
 
   const renderGoals = (s: SimState) => {
-    content.append(el('div', 'panel-foot', `${s.goals.length} von ${GOALS.length} Zielen erreicht`));
+    content.append(el('div', 'panel-foot', `${GOALS.filter((g) => s.goals.includes(g.id)).length} von ${GOALS.length} Zielen erreicht`));
     for (const g of GOALS) {
       const done = s.goals.includes(g.id);
       const row = el('div', `goal ${done ? 'done' : ''}`);

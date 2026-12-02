@@ -44,6 +44,7 @@ import {
   type PlaceError,
   type SellError,
   type SetId,
+  stoveSpot,
 } from './world';
 
 /** Everything the UI may ask the simulation to do. */
@@ -54,7 +55,7 @@ export type Command =
   | { type: 'move'; id: number; x: number; z: number; rot: Rotation }
   | { type: 'undoPlace'; ids: number[] }
   | { type: 'hire'; role: StaffRole }
-  | { type: 'hireCandidate'; id: number }
+  | { type: 'hireCandidate'; id: number; withStove?: boolean }
   | { type: 'fire'; id: number }
   | { type: 'raise'; id: number }
   | { type: 'talkTo'; id: number; action: TalkAction }
@@ -99,7 +100,7 @@ export type Command =
   | { type: 'setManager'; id: number; level: ManagerLevel }
   | { type: 'branchTransfer'; id: number; amount: number };
 
-export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid' | 'breakUsed' | LoanError | DealError | FixtureError | 'arrangeBusy' | 'arrangeNoGain' | BranchError | SpecialError | 'talkedToday' | 'dayOffTaken';
+export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid' | 'breakUsed' | LoanError | DealError | FixtureError | 'arrangeBusy' | 'arrangeNoGain' | BranchError | SpecialError | 'talkedToday' | 'dayOffTaken' | 'noStoveSpot';
 export type CommandResult = { ok: true; id?: number; ids?: number[] } | { ok: false; error: CommandError };
 
 const fail = (error: CommandError): CommandResult => ({ ok: false, error });
@@ -130,8 +131,21 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
       return s ? { ok: true, id: s.id } : fail('staffLimit');
     }
     case 'hireCandidate': {
+      if (cmd.withStove) {
+        // Hire a cook and buy the stove they need in one go.
+        const spot = stoveSpot(state);
+        if (!spot) return fail('noStoveSpot');
+        const c = state.candidates.find((x) => x.id === cmd.id);
+        if (state.cash < CATALOG.stove.cost + (c?.wage ?? 0)) return fail('noCash');
+      }
       const s = hireCandidate(state, cmd.id);
-      return typeof s === 'string' ? fail(s) : { ok: true, id: s.id };
+      if (typeof s === 'string') return fail(s);
+      if (cmd.withStove) {
+        const spot = stoveSpot(state)!;
+        placeObject(state, 'stove', spot.x, spot.z, 0);
+        ensurePass(state);
+      }
+      return { ok: true, id: s.id };
     }
     case 'fire':
       return fireStaff(state, cmd.id) ? { ok: true } : fail('notFound');
@@ -288,6 +302,7 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
 /** German messages for command errors. */
 export const ERROR_TEXT: Record<CommandError, string> = {
   outOfBounds: 'Passt nicht in den Raum',
+  noStoveSpot: 'Kein Platz für einen weiteren Herd in der Küche',
   occupied: 'Platz ist belegt',
   reserved: 'Eingang muss frei bleiben',
   noCash: 'Nicht genug Geld',

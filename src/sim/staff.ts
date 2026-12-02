@@ -10,7 +10,7 @@ import { createTask, nextOpenTask, removeTask } from './tasks';
 import { handOver } from './delivery';
 import { inTraining, trainingQuality, trainingSpeed } from './training';
 import { SHIFT_INFO, onDuty, shiftHours, todayPlan } from './shifts';
-import { formatHour } from './calendar';
+import { formatHour, hourOfDay } from './calendar';
 import { tableNumberOf } from './tables';
 import { computeSeating, objectById } from './world';
 import { trackLoad } from './load';
@@ -199,6 +199,29 @@ export function sendOnBreak(state: SimState, id: number): 'ok' | 'notFound' | 'u
   return 'ok';
 }
 
+/** Auto breaks: quiet phase after this many hours on shift; at the latest after `due`. */
+export const AUTO_BREAK = { after: 3, due: 6, quiet: 0.35 } as const;
+
+/**
+ * Staff take their daily break on their own: when it is quiet (low load) and
+ * no colleague of the same role is on break – at the latest after six hours,
+ * at the next idle moment.
+ */
+function maybeTakeBreak(state: SimState, s: Staff): boolean {
+  if (s.breakUsed || s.breakTicks > 0 || s.taskId) return false;
+  const plan = todayPlan(state, s);
+  if (plan === 'off') return false;
+  const worked = hourOfDay(state) - shiftHours(state, plan)[0];
+  if (worked < AUTO_BREAK.after) return false;
+  const mates = state.staff.filter((m) => m !== s && m.role === s.role && onDuty(state, m));
+  if (mates.some((m) => m.breakTicks > 0)) return false;
+  const quiet = (s.load ?? 0) < AUTO_BREAK.quiet && (mates.length > 0 || state.groups.length <= 1);
+  if (!quiet && worked < AUTO_BREAK.due) return false;
+  s.breakTicks = CONFIG.breakTicks;
+  s.breakUsed = true;
+  return true;
+}
+
 /** The host waits beside the queue spot, just inside the door. */
 function goToHostSpot(state: SimState, s: Staff): void {
   if (s.path.length > 0) return;
@@ -274,7 +297,7 @@ export function stepStaff(state: SimState): void {
       if (s.taskId) releaseTask(state, s);
       continue;
     }
-    if (s.breakTicks > 0) {
+    if (maybeTakeBreak(state, s) || s.breakTicks > 0) {
       // On break: no new tasks, mood recovers.
       s.breakTicks -= 1;
       s.morale = Math.min(1, s.morale + CONFIG.breakMorale / CONFIG.breakTicks);

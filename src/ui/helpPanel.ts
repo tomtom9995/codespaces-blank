@@ -47,7 +47,7 @@ function topics(): Topic[] {
       '🔨 Bauen & Platz',
       [
         'Tische kommen immer als Set mit Stühlen. Gäste und Personal brauchen Wege – jeder Stuhl muss erreichbar sein, sonst wird er rot markiert.',
-        'Zu eng? Im Bau-Modus räumt 🧹 „Aufräumen“ die Möbel automatisch ordentlich hin (kompakt oder gleichmäßig, einstellbar in den Optionen).',
+        'Zu eng? Im Bau-Modus räumt 🧹 „Aufräumen“ die Möbel automatisch platzsparend in Reihen.',
         'Ausgegraute Einrichtung (Bar, Brunnen, Regale) steht schon da und wird gegen Geld freigeschaltet. Das kleine Lokal vom Start kannst du später gegen ein größeres tauschen (Umzug unter „🎯 Dein Weg“).',
       ],
     ],

@@ -189,7 +189,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onRotate: () => game.rotate(),
     onUndo: () => game.undo(),
     onTidy: () => {
-      const r = game.command({ type: 'autoArrange', style: getPref('tidy') === 'spread' ? 'spread' : 'compact' });
+      const r = game.command({ type: 'autoArrange' });
       if (r.ok) {
         view.objects.sync(sim.objects);
         const gain = r.id ?? 0;
@@ -211,9 +211,9 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onClose: () => game.deselect(),
   });
   const staffPanel = mountStaffPanel(uiRoot, {
-    onHire: (id) => {
+    onHire: (id, withStove) => {
       const c = sim.candidates.find((x) => x.id === id);
-      run({ type: 'hireCandidate', id }, c ? `${c.name} ist jetzt im Team` : undefined);
+      run({ type: 'hireCandidate', id, ...(withStove ? { withStove } : {}) }, c ? `${c.name} ist jetzt im Team${withStove ? ' – der neue Herd steht in der Küche 🔥' : ''}` : undefined);
     },
     onFire: (id) => run({ type: 'fire', id }),
     onRaise: (id) => run({ type: 'raise', id }, 'Gehalt erhöht – die Stimmung steigt'),
@@ -328,8 +328,6 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onToggleMusic: () => music.toggle(),
     musicLabel: () => music.label,
     onToggleVoice: () => voice.toggle(),
-    onToggleTidy: () => setPref('tidy', getPref('tidy') === 'spread' ? 'compact' : 'spread'),
-    tidyLabel: () => (getPref('tidy') === 'spread' ? '🧹 Aufräumen: gleichmäßig verteilt' : '🧹 Aufräumen: kompakt (mehr Platz)'),
     voiceLabel: () => voice.label,
     onHelp: () => helpPanel.open(0),
     onExport: () => encodeSave(sim),
