@@ -459,7 +459,7 @@ Reihenfolge = Priorität. Jeder Schritt: umsetzen, `npm run check` + `npm run bu
 | [x] B9 | Filialen im Tagesbericht | Tagesbericht zeigt die Ergebnisse aller Filialen und die Firmenkasse, Warnung bei Filialen im Minus |
 | [x] B10 | Tagesgericht | Täglich wechselndes Tagesgericht mit Rabatt: lockt Gäste, verkauft übrige Zutaten, Stammgäste mögen es |
 | [x] B11 | Konkurrenz im Viertel | Ein Rivale eröffnet in der Nähe: Preiskampf, Abwerben von Personal, Reaktionen über Werbung/Qualität |
-| [ ] B12 | Spielhilfe | „Wie funktioniert …?“-Seite: Ziele, Stufen, Geld, Gäste, Personal kurz erklärt (Optionen und Karriere-Panel) |
+| [x] B12 | Spielhilfe | „Wie funktioniert …?“-Seite: Ziele, Stufen, Geld, Gäste, Personal kurz erklärt (Optionen und Karriere-Panel) |
 | [ ] S4b | KI-Stimmen | wartet auf Nutzer (Kosten, API-Schlüssel, Proxy) – überspringen |
 
 ## Neue Nutzerwünsche (Dezember 2026) – nächste Pakete
@@ -760,3 +760,5 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
 - **Nach 14 Tagen Showdown:** Ab 3,7 ★ gibt der Rivale auf (+10 % Gäste). Sonst zieht sich der Kampf 2 Wochen weiter (−5 %).
 
 Test: `tests/rival.test.ts`.
+
+**B12 erledigt:** Neue Hilfeseite „❓ Wie funktioniert …?“, erreichbar über ☰ Optionen und unten in „🎯 Dein Weg“. Sie hat 9 aufklappbare Themen: Ziel und Stufen, Geld, Gäste, Personal, Bauen, Speisekarte, Ausbau und Filialen, Ereignisse, Spielstand. Zahlen wie Tischlimits, Filialkosten und Tagesgericht-Rabatt werden direkt aus der Sim gelesen und bleiben so aktuell. Datei: `src/ui/helpPanel.ts`.
