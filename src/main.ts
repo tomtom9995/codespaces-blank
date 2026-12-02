@@ -249,6 +249,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
       switch (e.type) {
         case 'payment':
           view.floating.spawn(formatSigned(e.amount), e.x, e.z);
+          view.coins.burst(e.x, e.z, e.amount);
           sound.play('coin');
           break;
         case 'groupArrived':

@@ -18,6 +18,7 @@ export const MAX_PIXEL_RATIO = 2;
 import { Traffic } from './traffic';
 import { Passersby } from './passersby';
 import { SteamLayer } from './steam';
+import { CoinBursts } from './coins';
 
 export type Quality = 'low' | 'medium' | 'high';
 
@@ -66,6 +67,7 @@ export interface View {
   traffic: Traffic;
   passersby: Passersby;
   steam: SteamLayer;
+  coins: CoinBursts;
   /** Id of the object under a screen point (raycast on meshes), or 0. */
   pickObject(x: number, y: number): number;
   setQuality(q: Quality): void;
@@ -127,7 +129,8 @@ export async function createView(
   // Pedestrians walk beyond the end of the waiting line, near the curb.
   const passersby = new Passersby(gridDepth + 6.6);
   const steam = new SteamLayer();
-  scene.add(traffic.group, passersby.group, steam.group);
+  const coins = new CoinBursts();
+  scene.add(traffic.group, passersby.group, steam.group, coins.group);
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
 
@@ -195,6 +198,7 @@ export async function createView(
     traffic,
     passersby,
     steam,
+    coins,
     pickObject: (x, y) => {
       ndc.set((x / canvas.clientWidth) * 2 - 1, -(y / canvas.clientHeight) * 2 + 1);
       raycaster.setFromCamera(ndc, rig.camera);
@@ -216,6 +220,7 @@ export async function createView(
       lot.updateWalls(rig, dt);
       traffic.update(dt);
       passersby.update(dt, performance.now() / 1000);
+      coins.update(dt);
       // Fog starts behind the restaurant, whatever the zoom: only the far edges fade.
       const fog = scene.fog as THREE.Fog | null;
       if (fog) {
