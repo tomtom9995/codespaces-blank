@@ -457,7 +457,7 @@ Reihenfolge = Priorität. Jeder Schritt: umsetzen, `npm run check` + `npm run bu
 | [x] B7 | Erfolge für neue Systeme | Ziele für Umzug, Club-Nacht, Lieferdienst, Meisterkurs, Stammgast-Treue |
 | [x] B8 | Mehrere Filialen | Zweites Lokal eröffnen und zwischen Filialen wechseln (groß, ggf. aufteilen) |
 | [x] B9 | Filialen im Tagesbericht | Tagesbericht zeigt die Ergebnisse aller Filialen und die Firmenkasse, Warnung bei Filialen im Minus |
-| [ ] B10 | Tagesgericht | Täglich wechselndes Tagesgericht mit Rabatt: lockt Gäste, verkauft übrige Zutaten, Stammgäste mögen es |
+| [x] B10 | Tagesgericht | Täglich wechselndes Tagesgericht mit Rabatt: lockt Gäste, verkauft übrige Zutaten, Stammgäste mögen es |
 | [ ] B11 | Konkurrenz im Viertel | Ein Rivale eröffnet in der Nähe: Preiskampf, Abwerben von Personal, Reaktionen über Werbung/Qualität |
 | [ ] B12 | Spielhilfe | „Wie funktioniert …?“-Seite: Ziele, Stufen, Geld, Gäste, Personal kurz erklärt (Optionen und Karriere-Panel) |
 | [ ] S4b | KI-Stimmen | wartet auf Nutzer (Kosten, API-Schlüssel, Proxy) – überspringen |
@@ -746,3 +746,9 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
 - **Code:** `src/sim/branches.ts`, Test `tests/branches.test.ts`.
 
 **B9 erledigt:** Die Filialleitungen rechnen jetzt am Tagesende ab (`endDay` → `runBranches`). Der Tagesbericht zeigt pro Filiale Gäste und Gewinn/Verlust, dazu die Firmenkasse gesamt. Gerät eine Filiale ins Minus, erscheint eine Warnung. Neues Feld: `DayReport.branches`.
+
+**B10 erledigt:** Unter Speisekarte → Karte → „⭐ Tagesgericht“ lässt sich ein Gericht wählen (keine Getränke).
+- **Wirkung:** 15 % günstiger und 2,5× so oft bestellt.
+- **Andrang:** in den ersten 3 Tagen +6 % Gäste; danach lässt der Reiz über 3 Tage nach, die Anzeige zeigt 🆕/⏳/😴.
+- **Format:** Neues optionales Feld `special` im Zustand (ohne Migration); Modul `src/sim/special.ts`, Test `tests/special.test.ts`.
+- **Nicht umgesetzt:** Die Kopplung an Stammgäste aus der Beschreibung fehlt noch.

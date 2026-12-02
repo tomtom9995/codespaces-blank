@@ -1,6 +1,7 @@
 import { COURSES, COURSE_NAMES, INGREDIENTS, type Recipe } from '../sim/content';
 import { MAX_MENU_ITEMS, portionCost, priceFactor, recipeOf } from '../sim/menu';
 import type { SimState } from '../sim/state';
+import { SPECIAL, activeSpecial, specialFreshness } from '../sim/special';
 import { CUISINES } from '../sim/content';
 import { button, el } from './dom';
 import { formatMoney, formatMoneyExact } from './format';
@@ -13,6 +14,7 @@ export interface MenuHandlers {
   onAdd(id: string): void;
   onLearn(id: string): void;
   onIngredients(level: number): void;
+  onSpecial(id: string | null): void;
 }
 
 type Tab = 'menu' | 'recipes' | 'ingredients';
@@ -53,8 +55,34 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
     return row;
   };
 
+  const renderSpecial = (s: SimState) => {
+    const current = activeSpecial(s);
+    const fresh = specialFreshness(s);
+    content.append(el('div', 'section-title', '⭐ Tagesgericht'));
+    content.append(
+      el(
+        'div',
+        'panel-foot',
+        current
+          ? `${recipeOf(s, current)?.name ?? ''}: ${Math.round((1 - SPECIAL.price) * 100)} % günstiger, wird viel öfter bestellt. ${fresh >= 1 ? '🆕 Neu – lockt zusätzliche Gäste.' : fresh > 0 ? '⏳ Der Reiz lässt nach – bald mal wechseln.' : '😴 Kennt jeder schon – wechsle es, dann kommen wieder mehr Gäste.'}`
+          : `Ein Gericht ${Math.round((1 - SPECIAL.price) * 100)} % günstiger anbieten: wird viel öfter bestellt und lockt ein paar Tage lang zusätzliche Gäste.`,
+      ),
+    );
+    const chips = el('div', 'special-chips');
+    for (const m of s.menu) {
+      const r = recipeOf(s, m.recipeId);
+      if (!r || r.course === 'drink') continue;
+      const on = current === r.id;
+      const b = button(`btn small ${on ? 'good' : ''}`, `${on ? '⭐ ' : ''}${r.icon} ${r.name}`, () => h.onSpecial(on ? null : r.id));
+      b.setAttribute('aria-pressed', String(on));
+      chips.append(b);
+    }
+    content.append(chips);
+  };
+
   const renderMenu = (s: SimState) => {
     content.append(el('div', 'panel-foot', `${s.menu.length} von ${MAX_MENU_ITEMS} Plätzen auf der Karte`));
+    renderSpecial(s);
     for (const course of COURSES) {
       const items = s.menu.filter((m) => recipeOf(s, m.recipeId)?.course === course);
       content.append(el('div', 'section-title', COURSE_NAMES[course]));
@@ -71,7 +99,7 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
         const mood = f > 1.3 ? 'Zu teuer' : f > 1.08 ? 'Etwas teuer' : f < 0.85 ? 'Sehr günstig' : 'Fair';
         const sub = el('div', 'row-sub', `Fair ${formatMoney(r.basePrice)} · ${mood}`);
         sub.dataset.mood = f > 1.3 ? 'bad' : f > 1.08 ? 'warn' : 'ok';
-        main.append(el('div', 'row-title', `${r.icon} ${r.name}`), sub);
+        main.append(el('div', 'row-title', `${activeSpecial(s) === r.id ? '⭐ ' : ''}${r.icon} ${r.name}`), sub);
         const minus = button('btn round small-round', '−', () => h.onPrice(r.id, m.price - 0.5));
         const plus = button('btn round small-round', '+', () => h.onPrice(r.id, m.price + 0.5));
         minus.setAttribute('aria-label', `${r.name} billiger`);
@@ -123,7 +151,7 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
 
   const render = (s: SimState) => {
     sim = s;
-    const key = `${tab}|${s.menu.map((m) => m.recipeId + m.price).join()}|${s.knownRecipes.length}|${s.ingredientLevel}|${Math.floor(s.cash / 50)}`;
+    const key = `${tab}|${s.menu.map((m) => m.recipeId + m.price).join()}|${s.knownRecipes.length}|${s.ingredientLevel}|${Math.floor(s.cash / 50)}|${s.special?.recipeId ?? ''}|${specialFreshness(s)}`;
     if (key === lastKey) return;
     lastKey = key;
     bar.set(tab);

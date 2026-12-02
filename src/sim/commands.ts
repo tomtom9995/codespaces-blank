@@ -2,6 +2,7 @@ import type { ObjectType, Rotation } from './catalog';
 import type { StaffRole } from './config';
 import { CAMPAIGNS, INGREDIENTS, PROMOTIONS, type CampaignId, type LocationId, type PromotionId } from './content';
 import { startNextDay } from './economy';
+import { setSpecial, type SpecialError } from './special';
 import { openBranch, switchBranch, transfer, type BranchError } from './branches';
 import { decide } from './story';
 import {
@@ -86,11 +87,12 @@ export type Command =
   | { type: 'setClub'; nights: ClubNights; entry: number; barStaff?: number; security?: number; dj?: ClubDj }
   | { type: 'decide'; option: number }
   | { type: 'startDay' }
+  | { type: 'setSpecial'; recipeId: string | null }
   | { type: 'openBranch'; location: LocationId }
   | { type: 'switchBranch'; id: number }
   | { type: 'branchTransfer'; id: number; amount: number };
 
-export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid' | 'breakUsed' | LoanError | DealError | FixtureError | 'arrangeBusy' | 'arrangeNoGain' | BranchError;
+export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid' | 'breakUsed' | LoanError | DealError | FixtureError | 'arrangeBusy' | 'arrangeNoGain' | BranchError | SpecialError;
 export type CommandResult = { ok: true; id?: number; ids?: number[] } | { ok: false; error: CommandError };
 
 const fail = (error: CommandError): CommandResult => ({ ok: false, error });
@@ -236,6 +238,10 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
       return decide(state, cmd.option) ? { ok: true } : fail('noCash');
     case 'startDay':
       return startNextDay(state) ? { ok: true } : fail('invalid');
+    case 'setSpecial': {
+      const err = setSpecial(state, cmd.recipeId);
+      return err ? fail(err) : { ok: true };
+    }
     case 'openBranch': {
       const r = openBranch(state, cmd.location);
       return typeof r === 'string' ? fail(r) : { ok: true, id: r.id };
@@ -257,6 +263,8 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   occupied: 'Platz ist belegt',
   reserved: 'Eingang muss frei bleiben',
   noCash: 'Nicht genug Geld',
+  notOnMenu: 'Das Gericht steht nicht auf der Karte',
+  noDrinkSpecial: 'Ein Getränk kann kein Tagesgericht sein',
   branchLevel: 'Filialen gibt es ab Stufe 3 (Stadtgespräch)',
   branchMax: 'Mehr Filialen schaffst du nicht gleichzeitig',
   branchPlace: 'In diesem Viertel hast du schon ein Lokal',

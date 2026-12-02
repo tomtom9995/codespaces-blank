@@ -477,6 +477,8 @@ export interface SimState {
   delivery: DeliveryState;
   /** Regular guests with names, loyalty and wishes. */
   regulars: Regular[];
+  /** Daily special: dish and the day it was set (optional, older saves have none). */
+  special?: { recipeId: string; since: number } | null;
   /** Further restaurants of the company, run by managers. */
   branches: Branch[];
   /** Last branch id handed out. */
