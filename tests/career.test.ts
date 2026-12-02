@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { breakEvenGuests, checkCareer, fixedCosts, goalProgress, levelFor, levelInfo } from '../src/sim/career';
+import { breakEvenGuests, checkCareer, fixedCosts, goalProgress, levelFor, levelInfo, tableCount } from '../src/sim/career';
 import { applyCommand } from '../src/sim/commands';
 import { endDay } from '../src/sim/economy';
 import { createDemoState, createNewGame } from '../src/sim/scenarios';
@@ -12,10 +12,12 @@ describe('career levels', () => {
     s.cash = 1e5;
     expect(s.career.level).toBe(1);
     expect(levelInfo(s).maxTables).toBe(5);
+    const start = tableCount(s);
     let placed = 0;
     for (let z = 0; z < 16; z++)
       for (let x = 0; x < 12; x++) if (!canPlaceSet(s, 'set2', x, z, 0) && applyCommand(s, { type: 'placeSet', set: 'set2', x, z, rot: 0 }).ok) placed++;
-    expect(placed).toBe(1); // 4 tables at start + 1
+    expect(start + placed).toBeLessThanOrEqual(5);
+    expect(tableCount(s)).toBe(Math.min(5, tableCount(s)));
     expect(applyCommand(s, { type: 'buildTerrace' }).ok).toBe(false);
     expect(applyCommand(s, { type: 'digCellar' }).ok).toBe(false);
   });

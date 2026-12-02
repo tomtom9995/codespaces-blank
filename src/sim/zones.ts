@@ -1,7 +1,7 @@
 import { outdoorWeather, season } from './calendar';
 import { cellIndex, inBounds } from './grid';
 import { LAYOUTS } from './content';
-import { DOOR_X, FOYER_FURNITURE, MAIN_D, MAIN_W, foyerCells, type SimState } from './state';
+import { DOOR_X, FOYER_FURNITURE, MAIN_D, MAIN_W, SMALL_ROOM, foyerCells, type SimState } from './state';
 
 /**
  * The lot: main room (12×16) with the door at the front, terrace rows on the
@@ -59,6 +59,7 @@ export function outdoorOpen(state: SimState, zone: 'terrace' | 'garden'): boolea
 /** Walls / pillars of the room's floor plan. */
 export function isStructure(state: SimState, x: number, z: number): boolean {
   if (FOYER_FURNITURE.some((f) => f.x === x && f.z === z)) return true;
+  if (outsidePremises(state, x, z)) return true;
   return LAYOUTS[state.layout].blocks.some((b) => x >= b.x && x < b.x + b.w && z >= b.z && z < b.z + b.d);
 }
 
@@ -104,4 +105,11 @@ export function reservedCells(state: SimState): number[] {
   const cells = [...foyerCells(g.width), cellIndex(g, MAIN_W, GARDEN_DOOR_Z)];
   for (let z = MAIN_D; z < g.depth; z++) cells.push(cellIndex(g, DOOR_X, z));
   return cells;
+}
+
+/** Main-room cells that belong to the storage behind the wall while in the small starter shop. */
+export function outsidePremises(state: SimState, x: number, z: number): boolean {
+  if (state.premises !== 'small') return false;
+  if (x >= MAIN_W || z >= MAIN_D || x < 0 || z < 0) return false;
+  return x < SMALL_ROOM.x0 || x >= SMALL_ROOM.x1 || z < SMALL_ROOM.z0 || z >= SMALL_ROOM.z1;
 }

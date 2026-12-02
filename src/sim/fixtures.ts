@@ -18,10 +18,10 @@ interface Spot {
 export const FIXTURE_LEVEL: Partial<Record<ObjectType, number>> = { shelf: 1, aquarium: 2, bar: 2, fountain: 3 };
 
 const SPOTS: readonly Spot[] = [
-  { type: 'bar', at: [[9, 13, 0], [1, 12, 0], [9, 12, 0], [0, 10, 0]] },
-  { type: 'shelf', at: [[0, 3, 0], [0, 4, 0], [0, 6, 0]] },
-  { type: 'shelf', at: [[11, 3, 0], [11, 4, 0], [11, 6, 0]] },
-  { type: 'aquarium', at: [[9, 0, 0], [6, 0, 0], [4, 0, 0]] },
+  { type: 'bar', at: [[9, 13, 0], [1, 12, 0], [9, 12, 0], [0, 10, 0], [6, 5, 0], [0, 12, 0]] },
+  { type: 'shelf', at: [[0, 3, 0], [0, 4, 0], [0, 6, 0], [0, 8, 0]] },
+  { type: 'shelf', at: [[11, 3, 0], [11, 4, 0], [11, 6, 0], [8, 8, 0], [8, 9, 0]] },
+  { type: 'aquarium', at: [[9, 0, 0], [6, 0, 0], [4, 0, 0], [7, 7, 1], [0, 10, 1]] },
   { type: 'fountain', at: [[9, 9, 0], [1, 9, 0], [5, 10, 0], [9, 4, 0]] },
 ];
 
@@ -33,7 +33,7 @@ function fits(state: SimState, type: ObjectType, x: number, z: number, rot: Rota
   for (const c of cells) {
     if (reserved.has(c) || state.occupancy[c] !== 0) return null;
     if (!cellBuildable(state, c % w, Math.floor(c / w))) return null;
-    // Main room only.
+    // Main room only (inside the current premises – cellBuildable checks the storage).
     if (c % w >= 12 || Math.floor(c / w) >= 16) return null;
   }
   if (blocksAccess(state, [{ type, cells }])) return null;

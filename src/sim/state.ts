@@ -30,6 +30,9 @@ export const MAIN_D = CONFIG.gridDepth;
 export const DOOR_X = 6;
 
 /** Foyer behind the door: carpet, kept free for arriving guests (not buildable). */
+/** The starter shop: the front-left part of the main room. */
+export const SMALL_ROOM = { x0: 0, x1: 9, z0: 5, z1: MAIN_D } as const;
+
 export const FOYER = { x: DOOR_X - 1, z: MAIN_D - 3, w: 3, d: 3 } as const;
 /** Fixed foyer furniture: the host's reception desk and the cloakroom. */
 export const FOYER_FURNITURE = [
@@ -44,7 +47,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 
 export interface PlacedObject {
   id: number;
@@ -258,7 +261,8 @@ export type SimEvent =
   | { type: 'gameOver' }
   | { type: 'levelUp'; level: number; name: string }
   | { type: 'deliveryOut'; amount: number }
-  | { type: 'trainingDone'; name: string; course: string };
+  | { type: 'trainingDone'; name: string; course: string }
+  | { type: 'moved'; title: string };
 
 export interface SimStats {
   guestsServed: number;
@@ -341,6 +345,8 @@ export interface Totals {
 
 export type TipPolicy = 'staff' | 'pool' | 'house';
 export type AnnexKind = 'kiosk' | 'cafe' | 'imbiss';
+/** small = the starter shop (part of the room), full = the whole room. */
+export type Premises = 'small' | 'full';
 export type ClubNights = 'sat' | 'weekend' | 'thuSat' | 'daily';
 export type ClubDj = 'none' | 'booked' | 'resident';
 
@@ -399,6 +405,10 @@ export interface SimState {
   setup: RestaurantSetup;
   /** Room shape (structure blocks inside the main room). */
   layout: LayoutId;
+  /** Size of the premises: a small shop to start, the full room after moving. */
+  premises: Premises;
+  /** Move planned for tonight (relocation id) or null. */
+  plannedMove: 'city' | 'harbor' | null;
   /** Door cell on the front edge; guests spawn and despawn here. */
   entrance: number;
   /** Cell just inside the door where groups queue. */
@@ -524,6 +534,8 @@ export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SE
     grid,
     setup: { ...setup },
     layout: 'open',
+    premises: 'full',
+    plannedMove: null,
     entrance: cellIndex(grid, DOOR_X, grid.depth - 1),
     waitCell: cellIndex(grid, DOOR_X, MAIN_D - 2),
     cash: LOCATIONS[setup.location].startCash,
@@ -762,6 +774,12 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     const e = save.expansions as Expansions;
     e.cellar = { ...{ barStaff: 2, security: 1, dj: 'booked' as const }, ...(e.cellar as object) } as Expansions['cellar'];
     save.version = 16;
+  }
+  if (save.version === 16) {
+    // v16 → v17: premises size. Existing restaurants keep their full room.
+    save.premises = 'full';
+    save.plannedMove = null;
+    save.version = 17;
   }
   return save;
 }
