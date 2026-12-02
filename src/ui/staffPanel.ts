@@ -1,3 +1,5 @@
+import { LOAD_ICON, LOAD_TEXT, loadLevel } from '../sim/load';
+import { onDuty } from '../sim/shifts';
 import { CONFIG, type StaffRole } from '../sim/config';
 import { fairWage, nightsLeft, ROLE_NAMES, wantsToQuit } from '../sim/staff';
 import type { SimState, Staff } from '../sim/state';
@@ -69,7 +71,10 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
       el('span', 'mood-text', warn ? (left !== null ? `Will kündigen – noch ${left} ${left === 1 ? 'Nacht' : 'Nächte'}` : 'Denkt an Kündigung') : moodText(m.morale)),
       meter(m.morale),
     );
-    row.append(head, mood);
+    const load = m.load ?? 0;
+    const lvl = loadLevel(load);
+    const loadLine = el('div', `load-line load-${lvl}`, onDuty(sim!, m) ? `${LOAD_ICON[lvl]} Auslastung ${Math.round(load * 100)} % – ${LOAD_TEXT[lvl]}` : '⚪ Gerade nicht im Dienst');
+    row.append(head, mood, loadLine);
     return row;
   };
 
@@ -109,7 +114,7 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
 
   const render = (s: SimState) => {
     sim = s;
-    const key = `${tab}|${s.staff.map((m) => `${m.id}:${m.skill}:${m.wage}:${Math.round(m.morale * 20)}`).join()}|${s.candidates.map((c) => c.id).join()}`;
+    const key = `${tab}|${s.staff.map((m) => `${m.id}:${m.skill}:${m.wage}:${Math.round(m.morale * 20)}:${Math.round((m.load ?? 0) * 20)}:${onDuty(s, m)}`).join()}|${s.candidates.map((c) => c.id).join()}`;
     if (key === lastKey) return;
     lastKey = key;
     bar.set(tab);

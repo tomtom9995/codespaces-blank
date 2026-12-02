@@ -13,6 +13,7 @@ import { SHIFT_INFO, onDuty, shiftHours } from './shifts';
 import { formatHour } from './calendar';
 import { tableNumberOf } from './tables';
 import { computeSeating, objectById } from './world';
+import { trackLoad } from './load';
 
 const WAITER_TASKS = ['serve', 'seat', 'collect', 'takeOrder', 'clean'] as const;
 const COOK_TASKS = ['cook'] as const;
@@ -296,6 +297,7 @@ export function stepStaff(state: SimState): void {
       s.busyTicks += 1;
       if (s.path.length === 0) work(state, s);
     }
+    trackLoad(s, s.taskId !== 0);
   }
 }
 

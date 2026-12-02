@@ -17,8 +17,10 @@ import { cellOf } from './sim/grid';
 import { doorsOpen, queuedGroups } from './sim/guests';
 import { CONFIG } from './sim/config';
 import { createDemoState, createNewGame } from './sim/scenarios';
+import { LOAD_ICON, liveLoad, loadLevel } from './sim/load';
 import { runTicks, stepSim } from './sim/sim';
 import { drainEvents, type SimState } from './sim/state';
+import { onDuty } from './sim/shifts';
 import { Sound } from './ui/audio';
 import { mountBuildBar } from './ui/buildBar';
 import { mountBuildInfo } from './ui/buildInfo';
@@ -607,6 +609,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
       const guests = q.reduce((a, g) => a + g.size, 0);
       hud.setQueue(q.length, urgency);
       view.queue.update(q.length, guests, urgency, q.length >= CONFIG.maxWaitingGroups);
+      hud.setLoad(loadView(sim));
     }
     if (frameNo % 20 === 0) {
       staffPanel.refresh(sim);
@@ -694,3 +697,32 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
 }
 
 void initialState(uiRoot).then((sim) => startGame(sim, canvas, uiRoot));
+
+/** HUD view of the live load: chip text, colour and the details shown on tap. */
+function loadView(sim: SimState): { text: string; level: 'ok' | 'warn' | 'bad'; title: string; lines: string[] } | null {
+  if (sim.phase !== 'running' || (sim.groups.length === 0 && sim.orders.length === 0)) return null;
+  const l = liveLoad(sim);
+  const orders = l.ordersQueued + l.ordersCooking + l.ordersReady;
+  const team = (['waiter', 'cook'] as const)
+    .map((role) => {
+      const on = sim.staff.filter((m) => m.role === role && onDuty(sim, m));
+      if (on.length === 0) return `${role === 'waiter' ? 'Kellner' : 'Küche'}: niemand im Dienst`;
+      const avg = on.reduce((a, m) => a + (m.load ?? 0), 0) / on.length;
+      return `${role === 'waiter' ? 'Kellner' : 'Küche'} ${Math.round(avg * 100)} % ${LOAD_ICON[loadLevel(avg)]}`;
+    })
+    .join(' · ');
+  const lines = [
+    `🍽 Tische: ${l.tablesUsed} von ${l.tablesTotal} belegt`,
+    `🚶 Am Eingang: ${l.queueGroups > 0 ? `${l.queueGroups} Gruppen (${l.queueGuests} Gäste)` : 'niemand'}`,
+    `🧾 Bestellungen: ${orders === 0 ? 'keine offen' : `${l.ordersQueued} warten auf die Küche, ${l.ordersCooking} am Herd, ${l.ordersReady} fertig am Pass`}`,
+    `🙋 Tische warten auf Kellner: ${l.tablesCalling}`,
+    `👥 ${team}`,
+  ];
+  const b = l.bottleneck;
+  return {
+    text: `🍽 ${l.tablesUsed}/${l.tablesTotal} · 🧾 ${orders}${b ? ` · ${b.icon}` : ''}`,
+    level: b ? (b.kind === 'seats' ? 'warn' : 'bad') : 'ok',
+    title: b ? `${b.icon} ${b.text}` : '✅ Läuft rund – kein Engpass.',
+    lines,
+  };
+}
