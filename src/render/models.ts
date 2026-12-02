@@ -70,6 +70,22 @@ export class ModelLibrary {
     return this.manifest;
   }
 
+  /** The animated character (null if not in the manifest). Clone it per person. */
+  async getCharacter(): Promise<CharacterModel | null> {
+    const files = await this.available();
+    if (!files.has(PEOPLE_MODEL)) return null;
+    try {
+      const gltf = await this.loader.loadAsync(BASE + PEOPLE_MODEL);
+      gltf.scene.traverse((o) => {
+        if (o instanceof THREE.Mesh) o.castShadow = true;
+      });
+      return { scene: gltf.scene, animations: gltf.animations };
+    } catch (err) {
+      console.warn('Figuren-Modell nicht geladen – prozedurale Figuren bleiben', err);
+      return null;
+    }
+  }
+
   /** A fresh clone of the model for this object type, normalised to its footprint, or null. */
   async get(type: ObjectType): Promise<THREE.Group | null> {
     const entry = MODEL_REGISTRY[type];
@@ -90,6 +106,14 @@ export class ModelLibrary {
     const model = await p;
     return model ? model.clone(true) : null;
   }
+}
+
+/** Animated character model shared by guests, staff and pedestrians. */
+export const PEOPLE_MODEL = 'people/person.glb';
+
+export interface CharacterModel {
+  scene: THREE.Group;
+  animations: THREE.AnimationClip[];
 }
 
 /** Centres the model on its footprint, puts it on y = 0 and scales it to fit. */

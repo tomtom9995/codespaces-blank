@@ -232,8 +232,8 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | [x] G2b | weiche Schatten und Kontaktschatten unter Möbeln und Figuren (auf V1b aufbauend) | G2 |
 | [x] G3a | GTAO + Bloom + FXAA/SMAA, Debug-Schalter je Effekt | G3 |
 | [x] G3b | Tilt-Shift nach Zoom, warme Farbkorrektur, Vignette, Zuordnung zu Hoch/Mittel | G3 |
-| [~] G4a | animierte GLB-Figuren (Gehen/Stehen/Sitzen/Essen) mit `AnimationMixer`, nur sichtbare animieren | G4 |
-| [ ] G4b | Partikel: Dampf, Münzen beim Bezahlen; Passanten auf die neuen Figuren umstellen | G4 |
+| [x] G4a | animierte GLB-Figuren (Gehen/Stehen/Sitzen/Essen) mit `AnimationMixer`, nur sichtbare animieren | G4 |
+| [~] G4b | Partikel: Dampf, Münzen beim Bezahlen; Passanten auf die neuen Figuren umstellen | G4 |
 | [ ] G5a | Zoom Übersicht → Nahaufnahme mit Winkelkurve, sanftes Nachgleiten, Tippen auf Gast = Kamera folgt | G5 |
 | [ ] G5b | Performance-Budget messen und einhalten (Mittel ≥ 45 fps, < 200 Draw Calls, < 15 MB), `?bench=1` | G5 |
 | [ ] S1a | Personal-Detailkarte (Infos, Stimmung mit Grund, aktuelle Aufgabe, Aktionen, Kamera folgt) | S1 |
@@ -355,6 +355,12 @@ _(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.
   - Stufe **Hoch** nutzt alles, **Niedrig** keine Post-Pipeline.
   - Alle sechs Effekte sind in `?debug=1` einzeln schaltbar.
   - **G3 komplett.**
+- 2026-12-02 · **G4a erledigt:**
+  - Figuren aus `people/person.glb` mit `AnimationMixer` je Person (SkeletonUtils-Clone).
+  - Clips Idle, Walk, Sit und Eat mit Überblendung 0,25 s; nur Figuren im Kamera-Frustum werden animiert.
+  - Hemd wird pro Person eingefärbt (Material „Shirt“), Zubehör wie Kochmütze, Schürze und Fliege bleibt prozedural. Passanten nutzen dasselbe Modell.
+  - Das Modell ist ein selbst erzeugtes Beispiel (`npm run models:sample`), nach `npm run assets` 44 kB. Ohne Modell bleiben die prozeduralen Figuren.
+  - **Echte CC0-Figuren:** Ein Quaternius-Charakter mit Clips namens Idle/Walk/Sit/Eat (oder umbenannt) nach `assets/models/people/person.glb`, dann `npm run assets`.
 
 ## Visuelles Upgrade V1–V3 (ohne externe Assets, vor G1)
 

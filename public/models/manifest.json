@@ -1,6 +1,7 @@
 {
   "comment": "Automatisch erzeugt von `npm run assets` aus assets/models/. Nur gelistete Modelle werden geladen, sonst nutzt das Spiel die prozedurale Grundform.",
   "files": [
-    "decor/plant.glb"
+    "decor/plant.glb",
+    "people/person.glb"
   ]
 }

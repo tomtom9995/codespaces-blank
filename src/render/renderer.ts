@@ -131,9 +131,18 @@ export async function createView(
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
 
+  // Animated GLB characters (if available); procedural people until then.
+  void objects.models.getCharacter().then((c) => {
+    if (!c) return;
+    people.setCharacter(c);
+    passersby.layer.setCharacter(c);
+  });
+
   // Allow panning a bit past the front edge to see the queue on the sidewalk.
   const bounds = new THREE.Box2(new THREE.Vector2(-2, -2), new THREE.Vector2(gridWidth + 1, gridDepth + 4));
   const rig = new CameraRig(center, bounds);
+  people.setCamera(rig.camera);
+  passersby.layer.setCamera(rig.camera);
 
   // Post-processing (TSL, WebGPU and WebGL2): GTAO, bloom, FXAA – switchable in ?debug=1.
   const post = new PostPipeline(renderer, scene, rig.camera);

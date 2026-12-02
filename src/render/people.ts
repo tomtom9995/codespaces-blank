@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import type { CharacterModel } from './models';
 import { contactShadow } from './contact';
 import { mat } from './meshes';
 import { PALETTE } from './palette';
@@ -36,9 +38,13 @@ const apronGeo = new THREE.BoxGeometry(0.26, 0.28, 0.04);
 interface Actor {
   root: THREE.Group;
   shadow: THREE.Mesh;
-  body: THREE.Mesh;
-  legs: [THREE.Object3D, THREE.Object3D];
-  arms: [THREE.Object3D, THREE.Object3D];
+  /** Procedural limbs (null when an animated model is used). */
+  legs: [THREE.Object3D, THREE.Object3D] | null;
+  arms: [THREE.Object3D, THREE.Object3D] | null;
+  /** Animated model: mixer, actions by clip name, current clip. */
+  mixer: THREE.AnimationMixer | null;
+  actions: Map<string, THREE.AnimationAction>;
+  clip: string;
   icon: THREE.Sprite;
   iconKey: string;
   heading: number;
@@ -50,8 +56,31 @@ export class PeopleLayer {
   readonly group = new THREE.Group();
   private readonly actors = new Map<number, Actor>();
   private readonly tmp = new THREE.Vector3();
+  private character: CharacterModel | null = null;
+  private camera: THREE.Camera | null = null;
+  private readonly frustum = new THREE.Frustum();
+  private readonly projScreen = new THREE.Matrix4();
+  private lastTime = -1;
+
+  /** Switch to the animated GLB character (existing people are rebuilt). */
+  setCharacter(model: CharacterModel): void {
+    this.character = model;
+    for (const a of this.actors.values()) this.group.remove(a.root);
+    this.actors.clear();
+  }
+
+  /** Camera for visibility checks: off-screen people do not animate. */
+  setCamera(camera: THREE.Camera): void {
+    this.camera = camera;
+  }
 
   update(people: readonly PersonView[], alpha: number, time: number): void {
+    const dt = this.lastTime < 0 ? 0 : Math.min(0.1, time - this.lastTime);
+    this.lastTime = time;
+    if (this.camera) {
+      this.projScreen.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
+      this.frustum.setFromProjectionMatrix(this.projScreen);
+    }
     const seen = new Set<number>();
     for (const p of people) {
       seen.add(p.id);
@@ -81,6 +110,20 @@ export class PeopleLayer {
       a.root.position.set(x + 0.5, (p.sitting ? 0.12 : 0) + bob, z + 0.5);
       // Keep the contact shadow on the floor while the body bobs or sits.
       a.shadow.position.y = 0.014 - a.root.position.y;
+      if (a.mixer) {
+        // Animated model: pick the clip, animate only if visible.
+        const want = moving ? 'Walk' : p.sitting ? (p.busy ? 'Eat' : 'Sit') : 'Idle';
+        if (want !== a.clip) {
+          const next = a.actions.get(want);
+          const prev = a.actions.get(a.clip);
+          if (next) {
+            next.reset().fadeIn(0.25).play();
+            prev?.fadeOut(0.25);
+            a.clip = want;
+          }
+        }
+        if (!this.camera || this.frustum.containsPoint(a.root.position)) a.mixer.update(dt);
+      } else if (a.legs && a.arms) {
       // Legs swing while walking, bend when sitting; arms counter-swing.
       const swing = moving ? Math.sin(time * 11 + a.phase) * 0.7 : 0;
       a.legs[0].rotation.x = p.sitting ? -1.4 : swing;
@@ -95,6 +138,7 @@ export class PeopleLayer {
       } else {
         a.arms[0].rotation.x = p.busy && !moving ? -0.9 + Math.sin(time * 6) * 0.2 : -swing * 0.8;
         a.arms[1].rotation.x = swing * 0.8;
+      }
       }
 
       if (p.icon !== a.iconKey) {
@@ -117,9 +161,10 @@ export class PeopleLayer {
   }
 
   private create(p: PersonView): Actor {
-    const root = new THREE.Group();
     const shirt =
       p.outfit === 'cook' ? 0xfdfbf7 : p.outfit === 'waiter' ? 0x3d4452 : p.outfit === 'host' ? 0x8e3b46 : p.shirt;
+    if (this.character) return this.createAnimated(p, shirt, this.character);
+    const root = new THREE.Group();
     const body = new THREE.Mesh(bodyGeo, mat(shirt));
     body.position.y = 0.52;
     body.castShadow = true;
@@ -155,29 +200,91 @@ export class PeopleLayer {
     const mouth = new THREE.Mesh(mouthGeo, mat(0x9a4a44));
     mouth.position.set(0, 0.88, 0.142);
     root.add(mouth);
-    if (p.outfit === 'cook') {
-      const hat = new THREE.Mesh(hatGeo, mat(0xffffff));
-      hat.position.y = 1.1;
-      root.add(hat);
-    }
-    if (p.outfit === 'host') {
-      const bow = new THREE.Mesh(apronGeo, mat(0xd4af5a));
-      bow.scale.set(0.5, 0.25, 1);
-      bow.position.set(0, 0.74, 0.16);
-      root.add(bow);
-    }
-    if (p.outfit === 'waiter') {
-      const apron = new THREE.Mesh(apronGeo, mat(0xfdfbf7));
-      apron.position.set(0, 0.42, 0.17);
-      root.add(apron);
-    }
+    addAccessories(root, p.outfit);
     const shadow = contactShadow(0.6, 0.6, 0.5);
     root.add(shadow);
     const icon = new THREE.Sprite();
     icon.visible = false;
     icon.renderOrder = 10;
     root.add(icon);
-    return { root, shadow, body, legs, arms, icon, iconKey: '', heading: 0, phase: (p.id * 1.7) % 6.28 };
+    void body;
+    return {
+      root,
+      shadow,
+      legs,
+      arms,
+      mixer: null,
+      actions: new Map(),
+      clip: '',
+      icon,
+      iconKey: '',
+      heading: 0,
+      phase: (p.id * 1.7) % 6.28,
+    };
+  }
+
+  /** Person from the animated GLB: tinted shirt, accessories, one mixer per person. */
+  private createAnimated(p: PersonView, shirt: number, model: CharacterModel): Actor {
+    const root = new THREE.Group();
+    const body = cloneSkinned(model.scene) as THREE.Group;
+    body.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const m = o.material as THREE.MeshStandardMaterial;
+      if (m.name === 'Shirt') {
+        o.material = m.clone();
+        (o.material as THREE.MeshStandardMaterial).color.setHex(shirt);
+      } else if (m.name === 'Trousers' && p.outfit !== 'guest') {
+        o.material = mat(0x2f3340);
+      }
+    });
+    root.add(body);
+    addAccessories(root, p.outfit);
+    const shadow = contactShadow(0.6, 0.6, 0.5);
+    root.add(shadow);
+    const icon = new THREE.Sprite();
+    icon.visible = false;
+    icon.renderOrder = 10;
+    root.add(icon);
+    const mixer = new THREE.AnimationMixer(body);
+    const actions = new Map<string, THREE.AnimationAction>();
+    for (const clip of model.animations) actions.set(clip.name, mixer.clipAction(clip));
+    const idle = actions.get('Idle');
+    idle?.play();
+    // Desynchronise the people a little.
+    mixer.setTime((p.id * 0.37) % 2);
+    return {
+      root,
+      shadow,
+      legs: null,
+      arms: null,
+      mixer,
+      actions,
+      clip: idle ? 'Idle' : '',
+      icon,
+      iconKey: '',
+      heading: 0,
+      phase: (p.id * 1.7) % 6.28,
+    };
+  }
+}
+
+/** Chef's hat, waiter's apron, host's bow tie. */
+function addAccessories(root: THREE.Group, outfit: PersonView['outfit']): void {
+  if (outfit === 'cook') {
+    const hat = new THREE.Mesh(hatGeo, mat(0xffffff));
+    hat.position.y = 1.1;
+    root.add(hat);
+  }
+  if (outfit === 'host') {
+    const bow = new THREE.Mesh(apronGeo, mat(0xd4af5a));
+    bow.scale.set(0.5, 0.25, 1);
+    bow.position.set(0, 0.74, 0.16);
+    root.add(bow);
+  }
+  if (outfit === 'waiter') {
+    const apron = new THREE.Mesh(apronGeo, mat(0xfdfbf7));
+    apron.position.set(0, 0.42, 0.17);
+    root.add(apron);
   }
 }
 
