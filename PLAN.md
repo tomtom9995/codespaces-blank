@@ -235,7 +235,7 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | [x] G4a | animierte GLB-Figuren (Gehen/Stehen/Sitzen/Essen) mit `AnimationMixer`, nur sichtbare animieren | G4 |
 | [x] G4b | Partikel: Dampf, Münzen beim Bezahlen; Passanten auf die neuen Figuren umstellen | G4 |
 | [x] G5a | Zoom Übersicht → Nahaufnahme mit Winkelkurve, sanftes Nachgleiten, Tippen auf Gast = Kamera folgt | G5 |
-| [~] G5b | Performance-Budget messen und einhalten (Mittel ≥ 45 fps, < 200 Draw Calls, < 15 MB), `?bench=1` | G5 |
+| [x] G5b | Performance-Budget messen und einhalten (Mittel ≥ 45 fps, < 200 Draw Calls, < 15 MB), `?bench=1` | G5 |
 | [ ] S1a | Personal-Detailkarte (Infos, Stimmung mit Grund, aktuelle Aufgabe, Aktionen, Kamera folgt) | S1 |
 | [ ] S1b | optional: Schichtplan, Pausen, Krankmeldungen, Porträt | S1 |
 | [ ] S2a | Story: Fußball-EM, Hochzeits-Großbuchung, Streik | S2 |
@@ -433,7 +433,7 @@ _(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.
 ### G5 Kamera & Performance
 - [x] Zoom von der Übersicht bis zur Nahaufnahme, nah mit flacherem Winkel und sanftem Nachgleiten.
 - [x] Tippen auf einen Gast lässt die Kamera ihm folgen.
-- [ ] Budget:
+- [x] Budget (Draw Calls und Ladegröße erfüllt; fps am Gerät per `?bench=1` prüfen):
   - Stufe Mittel ≥ 45 fps auf iPhone-12-Klasse
   - weniger als 200 Draw Calls
   - Erstladen unter 15 MB
@@ -571,3 +571,5 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Sound neu: weiche Marimba-/Glocken-/Holzklänge mit Filter, Echo und Kompressor statt Rechteck/Sägezahn; Mindestabstand je Sound; Stufen an/leise/aus.
   - Tagesbericht: Tabs „Heute“ (Trend-Chips gegenüber gestern) und „Verlauf & Trends“ (7/14/30 Tage, Trendsätze, Charts Gewinn/Umsatz/Gäste/Bewertung/Kasse mit Antipp-Tooltip, Tabellenansicht). Logik in `ui/trends.ts` (getestet).
   - Offen in G5b: `?bench=1`, fps auf echtem Gerät messen.
+
+- **2026-12-02 · G5b erledigt:** `?bench=1` startet die Demo, wärmt 2 s auf und misst dann 10 s mit drehender Kamera: fps, 95-%-Frametime, Draw Calls, Dreiecke und Ladegröße. Das Ergebnis erscheint als Karte mit Budget-Haken und liegt in `window.__bench`. Headless (SwiftShader, Niedrig): 72 Draw Calls, 0,4 MB. Die fps sind nur auf echter Hardware aussagekräftig, deshalb misst der Nutzer am Handy (`?bench=1&quality=medium`). Nächster Schritt: S1a.

@@ -28,6 +28,9 @@ import { mountMarketingPanel } from './ui/marketingPanel';
 import { mountMenuPanel } from './ui/menuPanel';
 import { runOnboarding } from './ui/onboarding';
 import { loadingScreen } from './ui/loading';
+import { button, el } from './ui/dom';
+import { mountModal } from './ui/sheet';
+import { BenchRecorder, budgetLines, pageBytes } from './app/bench';
 import { mountOperationsPanel } from './ui/operationsPanel';
 import { mountOptionsPanel } from './ui/optionsPanel';
 import { SEASON_INFO, WEATHER_INFO, daysLeftInSeason, hourOfDay, season, weekdayName } from './sim/calendar';
@@ -308,7 +311,34 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
 
   // Auto quality: measure the first seconds and step down if the device struggles.
   const autoQuality = new AutoQuality(view.quality, (q) => view.setQuality(q));
-  if (qualityPref !== 'auto') autoQuality.stop();
+  if (qualityPref !== 'auto' || params.bench) autoQuality.stop();
+
+  // ?bench=1: 2 s warm-up, then 10 s of measured frames with a slowly turning camera.
+  const bench = params.bench ? new BenchRecorder() : null;
+  let benchWarm = 0;
+  let benchDone = false;
+  const benchFrame = (dt: number) => {
+    if (!bench || benchDone || frameNo < 3) return;
+    view.rig.rotate(dt * 0.25);
+    if (benchWarm < 2) {
+      benchWarm += dt;
+      return;
+    }
+    const info = view.renderer.info.render;
+    bench.frame(dt * 1000, info.drawCalls, info.triangles);
+    if (bench.elapsed < 10) return;
+    benchDone = true;
+    const r = bench.summary({ backend: view.backend, quality: QUALITY_LABEL[view.quality], dpr: view.renderer.getPixelRatio(), bytes: pageBytes() });
+    (window as unknown as { __bench: unknown }).__bench = r;
+    const modal = mountModal(uiRoot);
+    modal.card.replaceChildren(
+      el('div', 'modal-title', '⏱️ Leistungstest'),
+      el('div', 'report-sub', `${r.backend} · ${r.quality} · DPR ${r.dpr} · ${r.frames} Frames in ${r.seconds.toFixed(1)} s`),
+      ...budgetLines(r).map((l) => el('div', `report-line ${l.ok ? 'good' : 'bad'}`, `${l.ok ? '✅' : '⚠️'} ${l.text}`)),
+      button('btn big good wide', 'Weiterspielen', () => modal.close()),
+    );
+    modal.open();
+  };
 
   let fpsFrames = 0;
   let fpsTime = 0;
@@ -373,6 +403,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     }
     // A few real frames on screen → the loading screen fades out.
     if (frameNo === 3) loading.hide();
+    benchFrame(dt);
 
     if (debug) {
       fpsFrames++;
