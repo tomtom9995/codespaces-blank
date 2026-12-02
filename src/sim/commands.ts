@@ -3,7 +3,7 @@ import type { StaffRole } from './config';
 import { CAMPAIGNS, INGREDIENTS, PROMOTIONS, type CampaignId, type LocationId, type PromotionId } from './content';
 import { startNextDay } from './economy';
 import { setSpecial, type SpecialError } from './special';
-import { openBranch, switchBranch, transfer, type BranchError } from './branches';
+import { openBranch, setManager, switchBranch, transfer, type BranchError, type ManagerLevel } from './branches';
 import { decide } from './story';
 import {
   bookPermit,
@@ -90,6 +90,7 @@ export type Command =
   | { type: 'setSpecial'; recipeId: string | null }
   | { type: 'openBranch'; location: LocationId }
   | { type: 'switchBranch'; id: number }
+  | { type: 'setManager'; id: number; level: ManagerLevel }
   | { type: 'branchTransfer'; id: number; amount: number };
 
 export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid' | 'breakUsed' | LoanError | DealError | FixtureError | 'arrangeBusy' | 'arrangeNoGain' | BranchError | SpecialError;
@@ -248,6 +249,10 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
     }
     case 'switchBranch': {
       const err = switchBranch(state, cmd.id);
+      return err ? fail(err) : { ok: true };
+    }
+    case 'setManager': {
+      const err = setManager(state, cmd.id, cmd.level);
       return err ? fail(err) : { ok: true };
     }
     case 'branchTransfer': {

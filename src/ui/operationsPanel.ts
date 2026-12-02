@@ -30,7 +30,7 @@ import { gardenCost, permitCost, terraceCost } from '../sim/expansion';
 import type { Command } from '../sim/commands';
 import type { SimState, TipPolicy } from '../sim/state';
 import { outdoorOpen } from '../sim/zones';
-import { BRANCH, companyCash, freeLocations } from '../sim/branches';
+import { BRANCH, MANAGERS, companyCash, freeLocations, managerOf, type ManagerLevel } from '../sim/branches';
 import { LOCATIONS } from '../sim/content';
 import { button, el } from './dom';
 import { formatMoney } from './format';
@@ -377,8 +377,19 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
       const box = el('div', 'tab-content');
       box.append(
         el('div', 'choice-desc', `Tag ${st.day} · Kasse ${formatMoney(st.cash)} · ${st.rating.toFixed(1).replace('.', ',')} ★ · Stufe ${st.career.level}`),
-        el('div', 'choice-desc', `Letzter Tag: ${b.lastServed} Gäste, ${b.lastProfit >= 0 ? 'Gewinn' : 'Verlust'} ${formatMoney(Math.abs(b.lastProfit))} (inkl. Filialleitung ${formatMoney(BRANCH.managerWage)})`),
+        el('div', 'choice-desc', `Letzter Tag: ${b.lastServed} Gäste, ${b.lastProfit >= 0 ? 'Gewinn' : 'Verlust'} ${formatMoney(Math.abs(b.lastProfit))} (inkl. Filialleitung)`),
       );
+      const mgr = el('div', 'select-actions');
+      for (const level of ['basic', 'pro'] as ManagerLevel[]) {
+        const m = MANAGERS[level];
+        const on = managerOf(b) === level;
+        const mb = button(`btn small ${on ? 'good' : ''}`, `${m.icon} ${m.name} · ${formatMoney(m.wage)}/Tag`, () =>
+          run({ type: 'setManager', id: b.id, level }, `${m.icon} ${m.name} übernimmt ${b.name}`),
+        );
+        mb.setAttribute('aria-pressed', String(on));
+        mgr.append(mb);
+      }
+      box.append(mgr, el('div', 'choice-desc', `${MANAGERS[managerOf(b)].icon} ${MANAGERS[managerOf(b)].desc}`));
       const money = el('div', 'select-actions');
       const give = button('btn small', '➡️ 1.000 € hin', () => run({ type: 'branchTransfer', id: b.id, amount: 1000 }, `1.000 € an ${b.name}`));
       give.disabled = s.cash < 1000;
@@ -404,7 +415,7 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
       el(
         'div',
         'choice-desc',
-        `Einmalig ${formatMoney(BRANCH.cost)} (davon ${formatMoney(BRANCH.startCash)} Startkasse der Filiale). Die Filialleitung kostet ${formatMoney(BRANCH.managerWage)} pro Tag und führt den Laden solide, aber ohne deine Ideen.`,
+        `Einmalig ${formatMoney(BRANCH.cost)} (davon ${formatMoney(BRANCH.startCash)} Startkasse der Filiale). Eine Filialleitung führt den Laden: solide für ${formatMoney(MANAGERS.basic.wage)} oder erfahren für ${formatMoney(MANAGERS.pro.wage)} pro Tag – jederzeit wechselbar.`,
       ),
     );
     for (const loc of freeLocations(s)) {
@@ -420,7 +431,7 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
   const render = (s: SimState) => {
     sim = s;
     const e = s.expansions;
-    const key = `${tab}|${JSON.stringify(s.nextHours)}|${s.tipPolicy}|${s.cardPayment}|${JSON.stringify(e)}|${s.day}|${Math.floor(s.cash / 100)}|${Math.floor(s.dayStats.tips)}|${s.career.level}|${s.setup.name}|${s.branches.map((b) => `${b.id}:${Math.floor(b.state.cash)}`).join()}`;
+    const key = `${tab}|${JSON.stringify(s.nextHours)}|${s.tipPolicy}|${s.cardPayment}|${JSON.stringify(e)}|${s.day}|${Math.floor(s.cash / 100)}|${Math.floor(s.dayStats.tips)}|${s.career.level}|${s.setup.name}|${s.branches.map((b) => `${b.id}:${Math.floor(b.state.cash)}:${managerOf(b)}`).join()}`;
     if (key === lastKey) return;
     lastKey = key;
     bar.set(tab);
