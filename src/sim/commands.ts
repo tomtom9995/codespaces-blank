@@ -18,7 +18,9 @@ import {
 } from './expansion';
 import { MAX_PRICE, MIN_PRICE, addToMenu, learnRecipe, removeFromMenu, type MenuError } from './menu';
 import { fireStaff, hireCandidate, hireStaff, raiseWage, sendOnBreak } from './staff';
-import type { AnnexKind, SimState, TipPolicy } from './state';
+import type { AnnexKind, LoanProductId, SimState, TipPolicy } from './state';
+import { repayLoan, takeLoan, type LoanError } from './bank';
+import { acceptDeal, cancelContract, type DealError } from './deals';
 import {
   moveObject,
   placeObject,
@@ -42,6 +44,10 @@ export type Command =
   | { type: 'fire'; id: number }
   | { type: 'raise'; id: number }
   | { type: 'sendBreak'; id: number }
+  | { type: 'takeLoan'; product: LoanProductId }
+  | { type: 'repayLoan'; id: number }
+  | { type: 'acceptDeal'; id: number }
+  | { type: 'cancelDeal'; id: number }
   | { type: 'setPrice'; dish: string; price: number }
   | { type: 'learnRecipe'; id: string }
   | { type: 'addToMenu'; id: string }
@@ -63,7 +69,7 @@ export type Command =
   | { type: 'decide'; option: number }
   | { type: 'startDay' };
 
-export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid' | 'breakUsed';
+export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid' | 'breakUsed' | LoanError | DealError;
 export type CommandResult = { ok: true; id?: number; ids?: number[] } | { ok: false; error: CommandError };
 
 const fail = (error: CommandError): CommandResult => ({ ok: false, error });
@@ -93,6 +99,22 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
       return fireStaff(state, cmd.id) ? { ok: true } : fail('notFound');
     case 'raise':
       return raiseWage(state, cmd.id) ? { ok: true } : fail('notFound');
+    case 'takeLoan': {
+      const r = takeLoan(state, cmd.product);
+      return typeof r === 'string' ? fail(r) : { ok: true, id: r.id };
+    }
+    case 'repayLoan': {
+      const r = repayLoan(state, cmd.id);
+      return r === true ? { ok: true } : fail(r);
+    }
+    case 'acceptDeal': {
+      const r = acceptDeal(state, cmd.id);
+      return typeof r === 'string' ? fail(r) : { ok: true, id: r.id };
+    }
+    case 'cancelDeal': {
+      const r = cancelContract(state, cmd.id);
+      return r === true ? { ok: true } : fail(r);
+    }
     case 'sendBreak': {
       const r = sendOnBreak(state, cmd.id);
       return r === 'ok' ? { ok: true } : fail(r === 'used' ? 'breakUsed' : 'notFound');
@@ -166,6 +188,9 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   inUse: 'Wird gerade benutzt',
   staffLimit: 'Mehr Personal dieser Art passt nicht',
   breakUsed: 'Heute schon Pause gemacht',
+  creditLimit: 'Die Bank gibt dir gerade nicht mehr Kredit',
+  maxLoans: 'Erst einen Kredit abbezahlen',
+  dealRunning: 'Du hast schon einen Bezugsvertrag bei diesem Partner',
   invalid: 'Gerade nicht möglich',
   menuFull: 'Die Karte ist voll (max. 8 Gerichte)',
   known: 'Rezept schon bekannt',

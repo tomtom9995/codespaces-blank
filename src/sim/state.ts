@@ -1,3 +1,4 @@
+import { createFinance, type FinanceState } from './deals';
 import type { ObjectType, Rotation } from './catalog';
 import { CONFIG, type StaffRole } from './config';
 import {
@@ -24,7 +25,7 @@ export const GRID_DEPTH = 19;
 export const MAIN_W = CONFIG.gridWidth;
 export const MAIN_D = CONFIG.gridDepth;
 export const DOOR_X = 6;
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 export interface PlacedObject {
   id: number;
@@ -256,6 +257,45 @@ export interface DayStats {
   clubGuests: number;
   /** Story costs/income today (loans, festival stand …). */
   story: number;
+  /** Portions sold per recipe id, and what they brought in. */
+  dishes: Record<string, number>;
+  dishRevenue: Record<string, number>;
+  /** Bank: paid out today, interest (a cost) and repayment (not a cost). */
+  loanIn: number;
+  loanInterest: number;
+  loanRepay: number;
+  /** Supplier contracts: fees, compensation, fines, damage (a cost). */
+  contracts: number;
+  /** What happened with money tonight (contracts, overdraft), German lines with icon. */
+  notes: string[];
+}
+
+export type LoanProductId = 'small' | 'invest' | 'big';
+
+export interface Loan {
+  id: number;
+  product: LoanProductId;
+  principal: number;
+  /** Still owed. */
+  balance: number;
+  /** Interest per day. */
+  rate: number;
+  /** Fixed daily payment. */
+  payment: number;
+  days: number;
+  daysLeft: number;
+  takenDay: number;
+}
+
+/** Running totals since opening (reports only keep the last 30 days). */
+export interface Totals {
+  days: number;
+  revenue: number;
+  profit: number;
+  served: number;
+  lost: number;
+  tips: number;
+  interest: number;
 }
 
 export type TipPolicy = 'staff' | 'pool' | 'house';
@@ -354,6 +394,11 @@ export interface SimState {
   rating: number;
   lossStreak: number;
   stats: SimStats;
+  loans: Loan[];
+  totals: Totals;
+  finance: FinanceState;
+  /** Why the game ended: three loss days, or the bank pulled the plug. */
+  gameOverReason: 'loss' | 'insolvency' | null;
   /** Events emitted since the last drain (consumed by UI/render). */
   events: SimEvent[];
 }
@@ -377,7 +422,18 @@ export function emptyDayStats(): DayStats {
     club: 0,
     clubGuests: 0,
     story: 0,
+    dishes: {},
+    dishRevenue: {},
+    loanIn: 0,
+    loanInterest: 0,
+    loanRepay: 0,
+    contracts: 0,
+    notes: [],
   };
+}
+
+export function emptyTotals(): Totals {
+  return { days: 0, revenue: 0, profit: 0, served: 0, lost: 0, tips: 0, interest: 0 };
 }
 
 export const DEFAULT_SETUP: RestaurantSetup = {
@@ -459,6 +515,10 @@ export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SE
     rating: CONFIG.startRating,
     lossStreak: 0,
     stats: { guestsServed: 0, guestsLost: 0, groupsArrived: 0, gourmetsDelighted: 0 },
+    loans: [],
+    totals: emptyTotals(),
+    finance: createFinance(),
+    gameOverReason: null,
     events: [],
   };
   rollWeather(state);
@@ -559,6 +619,26 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
       m.breakUsed = false;
     }
     save.version = 9;
+  }
+  if (save.version === 9) {
+    // v9 → v10: bank loans, dish statistics, totals since opening.
+    save.dayStats = { ...emptyDayStats(), ...(save.dayStats as DayStats) };
+    const reports = ((save.reports as DayReport[]) ?? []).map((r) => ({ ...emptyDayStats(), ...r }));
+    save.reports = reports;
+    save.loans = [];
+    save.finance = createFinance();
+    save.gameOverReason = save.phase === 'gameOver' ? 'loss' : null;
+    const t = emptyTotals();
+    for (const r of reports) {
+      t.days++;
+      t.revenue += r.revenue;
+      t.profit += r.profit;
+      t.served += r.served;
+      t.lost += r.lost;
+      t.tips += r.tips;
+    }
+    save.totals = t;
+    save.version = 10;
   }
   return save;
 }

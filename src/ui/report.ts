@@ -28,7 +28,7 @@ function trendChip(history: readonly DayReport[], m: Metric, lowerIsBetter = fal
 }
 
 /** History tab: insights, charts, optional table. */
-function historyView(all: readonly DayReport[], startWeekday: number, range: number, setRange: (n: number) => void): HTMLElement[] {
+export function historyView(all: readonly DayReport[], startWeekday: number, range: number, setRange: (n: number) => void): HTMLElement[] {
   const reports = all.slice(-range);
   if (all.length < 2) return [el('p', 'modal-text', 'Ab dem zweiten Tag siehst du hier Verläufe und Trends.')];
   const days = reports.map((r) => r.day);
@@ -186,23 +186,34 @@ export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame
         line('Miete', formatSigned(-r.rent)),
         ...(r.marketing > 0 ? [line('Werbung', formatSigned(-r.marketing))] : []),
         ...(r.cardFees > 0 ? [line('Kartenzahlung', formatSigned(-r.cardFees))] : []),
-        ...(r.story !== 0 ? [line('Sonstiges (Kredit, Aktionen)', formatSigned(r.story))] : []),
+        ...(r.story !== 0 ? [line('Sonstiges (Story, Aktionen)', formatSigned(r.story))] : []),
+        ...((r.loanInterest ?? 0) > 0 ? [line('Zinsen (Kredit, Dispo)', formatSigned(-r.loanInterest))] : []),
+        ...((r.contracts ?? 0) > 0 ? [line('Lieferverträge & Folgen', formatSigned(-r.contracts))] : []),
         line('Gewinn', formatSigned(r.profit), r.profit >= 0 ? 'good total' : 'bad total', trendChip(history, 'profit')),
         line('Gäste bedient', String(r.served), '', trendChip(history, 'served')),
         line('Gäste verloren', String(r.lost), r.lost > 0 ? 'bad' : '', trendChip(history, 'lost', true)),
         line('Heute', `${stars(r.dayRating)} ${ratingText(r.dayRating)}`, '', trendChip(history, 'dayRating')),
         line('Bewertung', `${stars(r.rating)} ${ratingText(r.rating)}`, 'total'),
-        line('Kasse', formatMoney(r.cash)),
+        ...((r.loanIn ?? 0) > 0 ? [line('Geld aufgenommen', formatSigned(r.loanIn))] : []),
+        ...((r.loanRepay ?? 0) > 0 ? [line('Tilgung', formatSigned(-r.loanRepay))] : []),
+        line('Kasse', formatMoney(r.cash), r.cash < 0 ? 'bad' : ''),
+        ...(r.notes ?? []).map((n) => el('div', 'report-sub bad', n)),
         ...complaintLines(r),
       ];
       tab = 'today';
       render();
       modal.open();
     },
-    showGameOver(r: DayReport | undefined, days: number) {
+    showGameOver(r: DayReport | undefined, days: number, reason: 'loss' | 'insolvency' | null = 'loss') {
       modal.card.replaceChildren(
         el('div', 'modal-title', 'Pleite! 😵'),
-        el('p', 'modal-text', 'Drei Tage in Folge mit Verlust – das Restaurant muss schließen.'),
+        el(
+          'p',
+          'modal-text',
+          reason === 'insolvency'
+            ? 'Das Konto lag zwei Nächte weit über dem Dispo-Limit – die Bank hat gekündigt. Insolvenz.'
+            : 'Drei Tage in Folge mit Verlust – das Restaurant muss schließen.',
+        ),
         line('Durchgehalten', `${days} Tage`),
         ...(r ? [line('Letzter Tag', formatSigned(r.profit), 'bad'), line('Kasse', formatMoney(r.cash))] : []),
         button('btn big good wide', 'Neues Spiel', () => {

@@ -29,6 +29,7 @@ import { mountMenuPanel } from './ui/menuPanel';
 import { runOnboarding } from './ui/onboarding';
 import { loadingScreen } from './ui/loading';
 import { mountStaffCard } from './ui/staffCard';
+import { mountFinancePanel } from './ui/financePanel';
 import { button, el } from './ui/dom';
 import { mountModal } from './ui/sheet';
 import { BenchRecorder, budgetLines, pageBytes } from './app/bench';
@@ -52,7 +53,9 @@ const loading = loadingScreen();
 async function initialState(root: HTMLElement): Promise<SimState> {
   if (isDemo) return createDemoState(params.seed ?? 12345);
   const saved = loadGame();
-  if (saved) return saved;
+  // A bankrupt restaurant is over: start fresh instead of showing it again.
+  if (saved && saved.phase !== 'gameOver') return saved;
+  if (saved) clearSave();
   // The boot screen makes way for the onboarding.
   loading.hide();
   const setup = await runOnboarding(root);
@@ -65,8 +68,9 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   document.title = `${sim.setup.name} – Restaurant-Simulator`;
 
   /** Saving is disabled for the demo so it never overwrites a real game. */
+  let leaving = false;
   const persist = () => {
-    if (!isDemo) saveGame(sim);
+    if (!isDemo && !leaving) saveGame(sim);
   };
 
   const clock = createClock(1);
@@ -105,6 +109,8 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   }
 
   function newGame(): void {
+    // Leaving the page fires visibilitychange → persist(); it must not bring the old game back.
+    leaving = true;
     clearSave();
     const q = params.debug ? '?debug=1' : '';
     location.href = location.pathname + q;
@@ -128,6 +134,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onMenu: () => menuPanel.open(sim),
     onCheck: () => checkPanel.open(sim),
     onOperations: () => operationsPanel.open(sim),
+    onCash: () => financePanel.open(sim),
     onClock: () => {
       const se = SEASON_INFO[season(sim)];
       const w = WEATHER_INFO[sim.calendar.weather];
@@ -175,6 +182,24 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onFollow: (id) => {
       view.rig.follow(() => view.people.positionOf(id));
       toast('🎥 Kamera folgt – zum Beenden wischen');
+    },
+  });
+  const financePanel = mountFinancePanel(uiRoot, {
+    onTakeLoan: (product) => {
+      run({ type: 'takeLoan', product }, '🏦 Kredit ausgezahlt');
+      financePanel.refresh(sim);
+    },
+    onRepayLoan: (id) => {
+      run({ type: 'repayLoan', id }, 'Kredit abgelöst');
+      financePanel.refresh(sim);
+    },
+    onAcceptDeal: (id) => {
+      run({ type: 'acceptDeal', id }, '🤝 Deal steht');
+      financePanel.refresh(sim);
+    },
+    onCancelDeal: (id) => {
+      run({ type: 'cancelDeal', id }, 'Vertrag beendet');
+      financePanel.refresh(sim);
     },
   });
   const menuPanel = mountMenuPanel(uiRoot, {
@@ -251,7 +276,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
 
   // A loaded save may be sitting on a finished day.
   if (sim.phase === 'report' && sim.reports.length > 0) report.showDay(sim.reports.at(-1)!, sim.reports, sim.calendar.startWeekday);
-  if (sim.phase === 'gameOver') report.showGameOver(sim.reports.at(-1), sim.day);
+  if (sim.phase === 'gameOver') report.showGameOver(sim.reports.at(-1), sim.day, sim.gameOverReason);
   story.sync(sim);
   if (sim.day === 1 && sim.dayTick === 0 && !isDemo) toast(`Willkommen im ${sim.setup.name}! 🎉`);
 
@@ -325,7 +350,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           break;
         case 'gameOver':
           persist();
-          report.showGameOver(sim.reports.at(-1), sim.day);
+          report.showGameOver(sim.reports.at(-1), sim.day, sim.gameOverReason);
           break;
         default:
           break;
@@ -471,7 +496,10 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     if (frameNo === 3) loading.hide();
     benchFrame(dt);
     // Live staff card (task and mood change while it is open).
-    if (frameNo % 15 === 0) staffCard.refresh(sim);
+    if (frameNo % 15 === 0) {
+      staffCard.refresh(sim);
+      financePanel.refresh(sim);
+    }
 
     if (debug) {
       fpsFrames++;
