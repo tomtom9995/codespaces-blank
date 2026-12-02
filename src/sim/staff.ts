@@ -213,7 +213,7 @@ function goToHostSpot(state: SimState, s: Staff): void {
 
 /**
  * Idle staff wait at their station instead of standing in the doorway:
- * cooks by a stove, waiters by the counter (the pass).
+ * cooks by a stove, waiters by the kitchen pass.
  */
 function goToStation(state: SimState, s: Staff): void {
   if ((state.tick + s.id) % 10 !== 0) return; // no need to check every tick
@@ -571,7 +571,7 @@ export function taskText(state: SimState, s: Staff): string {
   const t = state.tasks.find((x) => x.id === s.taskId);
   if (!t) {
     if (s.role === 'host') return '💁 wartet an der Tür auf Gäste';
-    return s.role === 'cook' ? '🍳 wartet am Herd auf Bestellungen' : '🧍 wartet an der Theke';
+    return s.role === 'cook' ? '🍳 wartet am Herd auf Bestellungen' : '🧍 wartet am Küchenpass';
   }
   const group = state.groups.find((g) => g.id === t.ref);
   const order = state.orders.find((o) => o.id === t.ref);
@@ -586,13 +586,13 @@ export function taskText(state: SimState, s: Staff): string {
     case 'collect':
       return `💶 kassiert an ${table(group?.tableId)}`;
     case 'clean':
-      return out ? '🍽️ bringt das Geschirr zur Theke' : `🧽 räumt ${table(t.ref)} ab`;
+      return out ? '🍽️ bringt das Geschirr zum Pass' : `🧽 räumt ${table(t.ref)} ab`;
     case 'seat':
       return out ? `🚶 führt Gäste zu ${table(group?.tableId)}` : '👋 holt Gäste an der Tür ab';
     case 'serve':
-      return out ? `🍲 serviert an ${table(order?.tableId)}` : '🍲 holt das Essen an der Theke';
+      return out ? `🍲 serviert an ${table(order?.tableId)}` : '🍲 holt das Essen am Pass';
     case 'cook': {
-      if (out) return '🍽️ bringt die Teller zur Theke';
+      if (out) return '🍽️ bringt die Teller zum Pass';
       const names = (order?.dishes ?? []).map((id) => recipeOf(state, id)?.name ?? id);
       return names.length ? `🍳 kocht ${[...new Set(names)].join(', ')}` : '🍳 kocht';
     }

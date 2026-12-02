@@ -14,6 +14,7 @@ import { QUIT, ROLE_NAMES, fairWage, fireStaff, wantsToQuit } from './staff';
 import { payLoans } from './bank';
 import { runPlannedMove } from './relocation';
 import { autoArrange } from './arrange';
+import { ensurePass } from './world';
 import { settleDelivery } from './delivery';
 import { advanceTrainings, startTrainings } from './training';
 import { SHIFT_INFO, morningSickCalls } from './shifts';
@@ -280,6 +281,7 @@ export function startNextDay(state: SimState): boolean {
     state.plannedTidy = false;
     autoArrange(state, state.tidyStyle ?? 'compact');
   }
+  ensurePass(state);
   state.phase = 'running';
   state.day += 1;
   state.dayTick = 0;

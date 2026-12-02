@@ -7,7 +7,7 @@ import { levelInfo, tableCount } from './career';
 import { cellBuildable, cellOpen, edgeOpen, isOutdoorZone, outsidePremises, premisesKey, reservedCells, zoneAt } from './zones';
 
 export type PlaceError = 'outOfBounds' | 'occupied' | 'reserved' | 'noCash' | 'locked' | 'storage' | 'outdoorAuto' | 'blocksPath' | 'tableLimit';
-export type SellError = 'notFound' | 'inUse' | 'fixtureLocked' | 'outdoorAuto';
+export type SellError = 'notFound' | 'inUse' | 'fixtureLocked' | 'outdoorAuto' | 'passFixed';
 export type Result<E> = { ok: true; id: number } | { ok: false; error: E };
 
 /** Flat cell indices covered by an object at the given placement. */
@@ -183,6 +183,7 @@ export function sellObject(state: SimState, id: number): Result<SellError> {
   if (!obj) return { ok: false, error: 'notFound' };
   if (obj.locked) return { ok: false, error: 'fixtureLocked' };
   if (obj.auto) return { ok: false, error: 'outdoorAuto' };
+  if (obj.type === 'counter') return { ok: false, error: 'passFixed' };
   if (objectBusy(state, id)) {
     return { ok: false, error: 'inUse' };
   }
@@ -533,4 +534,30 @@ export function moveGroup(state: SimState, id: number, x: number, z: number, rot
     for (const c of footprintCells(state, p.type, p.x, p.z, p.rot) ?? []) state.occupancy[c] = p.id;
   }
   return { ok: true, id };
+}
+
+/**
+ * The kitchen pass (where plates go out) belongs to the kitchen: there is
+ * always one next to a stove. Placed for free when missing (new game, old
+ * saves without one, first stove after selling everything).
+ */
+export function ensurePass(state: SimState): void {
+  if (state.objects.some((o) => o.type === 'counter')) return;
+  const cash = state.cash;
+  state.cash = Number.MAX_SAFE_INTEGER;
+  try {
+    for (const st of state.objects.filter((o) => o.type === 'stove')) {
+      const { w, d } = footprint(st.type, st.rot);
+      const spots: [number, number, Rotation][] = [
+        [st.x + w, st.z, st.rot],
+        [st.x - 2, st.z, st.rot],
+        [st.x, st.z + d, 0],
+        [st.x, st.z - 1, 0],
+        [st.x + w, st.z + 1, 0],
+      ];
+      for (const [x, z, rot] of spots) if (placeObject(state, 'counter', x, z, rot).ok) return;
+    }
+  } finally {
+    state.cash = cash;
+  }
 }
