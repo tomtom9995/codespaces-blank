@@ -13,6 +13,8 @@ export interface HudHandlers {
   onClock(): void;
   /** Tap on the cash chip: finances, bank and statistics. */
   onCash(): void;
+  /** Tap on the rating chip: career level and goals. */
+  onCareer(): void;
   onCheck(): void;
   onMarketing(): void;
   onQueue(): void;
@@ -25,7 +27,8 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
   const cash = button('chip cash', '', h.onCash);
   cash.setAttribute('aria-label', 'Finanzen und Statistik');
   const clock = button('chip clock', '', h.onClock);
-  const rating = el('div', 'chip rating');
+  const rating = button('chip rating', '', h.onCareer);
+  rating.setAttribute('aria-label', 'Stufe und Ziele');
   const queue = button('chip queue hidden', '', h.onQueue);
   queue.setAttribute('aria-label', 'Warteschlange anzeigen');
   top.append(cash, clock, rating, queue);
@@ -82,8 +85,8 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
       const text = `${weather} ${weekday} ${time}${closing ? ' 🔒' : ''}`;
       if (clock.textContent !== text) clock.textContent = text;
     },
-    setRating(value: number) {
-      const text = `★ ${ratingText(value)}`;
+    setRating(value: number, levelIcon = '') {
+      const text = `${levelIcon ? `${levelIcon} ` : ''}★ ${ratingText(value)}`;
       if (rating.textContent !== text) rating.textContent = text;
     },
     setSpeed(speed: Speed) {

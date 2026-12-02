@@ -1,3 +1,4 @@
+import { LEVELS, isUnlocked, unlockLevel, type Feature } from '../sim/career';
 import {
   ANNEXES,
   ANNEX_KINDS,
@@ -162,6 +163,7 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
         run({ type: 'buildTerrace' }, t.level === 0 ? 'Terrasse eingerichtet – jetzt Genehmigung buchen' : 'Terrasse vergrößert'),
       );
       b.disabled = s.cash < tCost;
+      gate(s, b, 'terrace');
       tBtns.append(b);
     }
     if (t.level > 0) {
@@ -191,6 +193,7 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
         run({ type: 'buildGarden' }, g.level === 0 ? 'Biergarten eröffnet 🍺' : 'Biergarten erweitert'),
       );
       b.disabled = s.cash < gCost;
+      gate(s, b, 'garden');
       gBtns.append(b);
     }
     content.append(
@@ -209,8 +212,11 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
       for (const kind of ANNEX_KINDS) {
         const d = ANNEXES[kind];
         const b = button('choice', '', () => run({ type: 'openAnnex', kind }, `${d.name} eröffnet`));
-        b.disabled = s.cash < d.cost;
-        b.append(el('div', 'choice-title', `${d.icon} ${d.name} · ${formatMoney(d.cost)}`), el('div', 'choice-desc', d.description));
+        b.disabled = s.cash < d.cost || !isUnlocked(s, 'annex');
+        b.append(
+          el('div', 'choice-title', `${d.icon} ${d.name} · ${formatMoney(d.cost)}`),
+          el('div', 'choice-desc', isUnlocked(s, 'annex') ? d.description : `🔒 Ab Stufe ${unlockLevel('annex')} (${LEVELS[unlockLevel('annex') - 1]!.name})`),
+        );
         aBox.append(b);
       }
     } else {
@@ -231,10 +237,12 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
     if (!c.dug) {
       const b = button('btn good', `Keller ausbauen ${formatMoney(CELLAR_DIG_COST)}`, () => run({ type: 'digCellar' }, 'Keller ausgebaut'));
       b.disabled = s.cash < CELLAR_DIG_COST;
+      gate(s, b, 'cellar');
       cBox.append(b);
     } else if (!c.club) {
       const b = button('btn good', `Club einbauen ${formatMoney(CLUB_BUILD_COST)}`, () => run({ type: 'buildClub' }, 'Der Keller-Club ist eröffnet 🪩'));
       b.disabled = s.cash < CLUB_BUILD_COST;
+      gate(s, b, 'club');
       cBox.append(b);
     } else {
       const last = s.reports.at(-1);
@@ -299,4 +307,12 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
       if (sheet.isOpen) render(s);
     },
   };
+}
+
+/** Locked by career level: disable and say from which level on. */
+function gate(s: SimState, b: HTMLButtonElement, feature: Feature): void {
+  if (isUnlocked(s, feature)) return;
+  const lvl = unlockLevel(feature);
+  b.disabled = true;
+  b.textContent = `🔒 Ab Stufe ${lvl} (${LEVELS[lvl - 1]!.name})`;
 }

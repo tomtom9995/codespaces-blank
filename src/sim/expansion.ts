@@ -1,8 +1,9 @@
 import { ANNEXES, CELLAR_DIG_COST, CLUB_BUILD_COST, MAX_ANNEX_LEVEL, MAX_CLUB_LEVEL, annexUpgradeCost, clubUpgradeCost } from './business';
 import { MAX_CLOSE, MIN_OPEN, season } from './calendar';
 import type { AnnexKind, SimState, TipPolicy } from './state';
+import { isUnlocked } from './career';
 
-export type ExpansionError = 'noCash' | 'maxLevel' | 'winter' | 'needsTerrace' | 'needsCellar' | 'invalid' | 'hours';
+export type ExpansionError = 'noCash' | 'maxLevel' | 'winter' | 'needsTerrace' | 'needsCellar' | 'invalid' | 'hours' | 'levelLocked';
 
 export const TERRACE_COSTS = [900, 700];
 export const GARDEN_COSTS = [2800, 2200];
@@ -20,6 +21,7 @@ export function terraceCost(state: SimState): number | null {
 }
 
 export function buildTerrace(state: SimState): ExpansionError | null {
+  if (!isUnlocked(state, 'terrace')) return 'levelLocked';
   const cost = terraceCost(state);
   if (cost === null) return 'maxLevel';
   const err = pay(state, cost);
@@ -49,6 +51,7 @@ export function gardenCost(state: SimState): number | null {
 }
 
 export function buildGarden(state: SimState): ExpansionError | null {
+  if (!isUnlocked(state, 'garden')) return 'levelLocked';
   const cost = gardenCost(state);
   if (cost === null) return 'maxLevel';
   const err = pay(state, cost);
@@ -59,6 +62,7 @@ export function buildGarden(state: SimState): ExpansionError | null {
 
 export function openAnnex(state: SimState, kind: AnnexKind): ExpansionError | null {
   const a = state.expansions.annex;
+  if (!isUnlocked(state, 'annex')) return 'levelLocked';
   if (a.kind) return 'invalid';
   const err = pay(state, ANNEXES[kind].cost);
   if (err) return err;
@@ -79,6 +83,7 @@ export function upgradeAnnex(state: SimState): ExpansionError | null {
 
 export function digCellar(state: SimState): ExpansionError | null {
   const c = state.expansions.cellar;
+  if (!isUnlocked(state, 'cellar')) return 'levelLocked';
   if (c.dug) return 'maxLevel';
   const err = pay(state, CELLAR_DIG_COST);
   if (err) return err;
@@ -89,6 +94,7 @@ export function digCellar(state: SimState): ExpansionError | null {
 export function buildClub(state: SimState): ExpansionError | null {
   const c = state.expansions.cellar;
   if (!c.dug) return 'needsCellar';
+  if (!c.club && !isUnlocked(state, 'club')) return 'levelLocked';
   if (c.club) {
     if (c.level >= MAX_CLUB_LEVEL) return 'maxLevel';
     const err = pay(state, clubUpgradeCost(state));

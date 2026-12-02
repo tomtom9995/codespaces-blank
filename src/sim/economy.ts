@@ -11,6 +11,7 @@ import { generateReservations } from './reservations';
 import { storyDailyCost, storyEvening, storyMorning, storyRent } from './story';
 import { fairWage } from './staff';
 import { payLoans } from './bank';
+import { checkCareer } from './career';
 import { overdraftInterest, overdraftLimit, refreshOffers, settleDeals } from './deals';
 
 /** A line for tonight's report and the news log. */
@@ -202,6 +203,7 @@ export function endDay(state: SimState): DayReport {
   }
   state.events.push({ type: 'dayEnded', day: state.day });
   checkGoals(state);
+  checkCareer(state);
   const insolvent = state.finance.overdraftNights >= 2;
   if (state.lossStreak >= CONFIG.lossDaysForGameOver || insolvent) {
     state.gameOverReason = insolvent ? 'insolvency' : 'loss';

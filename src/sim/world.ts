@@ -3,9 +3,10 @@ import { CONFIG } from './config';
 import { DIRS, cellIndex, inBounds } from './grid';
 import { findPath } from './pathfinding';
 import type { PlacedObject, SimState } from './state';
+import { levelInfo, tableCount } from './career';
 import { cellBuildable, cellOpen, edgeOpen, reservedCells } from './zones';
 
-export type PlaceError = 'outOfBounds' | 'occupied' | 'reserved' | 'noCash' | 'locked' | 'blocksPath';
+export type PlaceError = 'outOfBounds' | 'occupied' | 'reserved' | 'noCash' | 'locked' | 'blocksPath' | 'tableLimit';
 export type SellError = 'notFound' | 'inUse';
 export type Result<E> = { ok: true; id: number } | { ok: false; error: E };
 
@@ -43,6 +44,7 @@ export function canPlace(
   if (cells.some((c) => reserved.includes(c))) return 'reserved';
   if (cells.some((c) => !cellBuildable(state, c % state.grid.width, Math.floor(c / state.grid.width)))) return 'locked';
   if (cells.some((c) => state.occupancy[c] !== 0)) return 'occupied';
+  if (isTable(type) && tableCount(state) >= levelInfo(state).maxTables) return 'tableLimit';
   if (checkAccess && blocksAccess(state, [{ type, cells }])) return 'blocksPath';
   if (state.cash < CATALOG[type].cost) return 'noCash';
   return null;

@@ -1,3 +1,4 @@
+import { levelFor } from './career';
 import type { ObjectType, Rotation } from './catalog';
 import { LOCATIONS } from './content';
 import { checkGoals } from './goals';
@@ -61,6 +62,7 @@ export function createDemoState(seed: number, setup: RestaurantSetup = DEFAULT_S
   const s = createSimState(seed, setup);
   s.layout = setup.location;
   s.cash = 1e6;
+  s.career.level = 4; // furnish freely, the fitting level is set at the end
   const put = placer(s);
 
   put('stove', 0, 0);
@@ -105,5 +107,8 @@ export function createDemoState(seed: number, setup: RestaurantSetup = DEFAULT_S
   // Goals met by the setup itself are not news.
   checkGoals(s);
   s.events = [];
+  // The demo shows a grown restaurant: its level fits what is built.
+  const lvl = levelFor(s);
+  s.career = { level: lvl, history: [{ level: lvl, day: 1 }] };
   return s;
 }

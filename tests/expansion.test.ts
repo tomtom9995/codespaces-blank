@@ -24,6 +24,7 @@ import { cellOpen, zoneAt } from '../src/sim/zones';
 function rich(): SimState {
   const s = createSimState(4);
   s.cash = 1e6;
+  s.career.level = 4; // expansions unlocked
   return s;
 }
 
