@@ -44,7 +44,10 @@ export function canPlace(
   if (cells.some((c) => reserved.includes(c))) return 'reserved';
   if (cells.some((c) => !cellBuildable(state, c % state.grid.width, Math.floor(c / state.grid.width)))) return 'locked';
   if (cells.some((c) => state.occupancy[c] !== 0)) return 'occupied';
-  if (isTable(type) && tableCount(state) >= levelInfo(state).maxTables) return 'tableLimit';
+  if (isTable(type)) {
+    const max = levelInfo(state).maxTables;
+    if (Number.isFinite(max) && tableCount(state) >= max) return 'tableLimit';
+  }
   if (checkAccess && blocksAccess(state, [{ type, cells }])) return 'blocksPath';
   if (state.cash < CATALOG[type].cost) return 'noCash';
   return null;
@@ -66,10 +69,8 @@ export function reachableCells(state: SimState, assumeOpen = false): Uint8Array 
   const n = state.grid.width * state.grid.depth;
   const seen = new Uint8Array(n);
   const start = state.waitCell;
-  const w0 = state.grid.width;
-  const walk = assumeOpen
-    ? (i: number) => state.occupancy[i] === 0 && (cellOpen(state, i % w0, Math.floor(i / w0)) || cellBuildable(state, i % w0, Math.floor(i / w0)))
-    : (i: number) => isWalkable(state, i);
+  const floor = assumeOpen ? buildMask(state) : openMask(state);
+  const walk = (i: number) => state.occupancy[i] === 0 && floor[i] === 1;
   if (!walk(start)) return seen;
   const queue = [start];
   seen[start] = 1;
@@ -118,13 +119,31 @@ export function blockedObjects(state: SimState, reach = reachableCells(state), a
   });
 }
 
+/** Cache of the "already blocked" set per layout (same for many candidate checks in a row). */
+let beforeCache: { state: SimState; key: number; ids: Set<number> } | null = null;
+
+function layoutKey(state: SimState): number {
+  let h = state.objects.length;
+  const occ = state.occupancy;
+  for (let i = 0; i < occ.length; i++) h = (Math.imul(h, 31) + (occ[i] ?? 0) * (i + 1)) | 0;
+  return h;
+}
+
+function blockedBefore(state: SimState): Set<number> {
+  const key = layoutKey(state);
+  if (beforeCache && beforeCache.state === state && beforeCache.key === key) return beforeCache.ids;
+  const ids = new Set(blockedObjects(state, reachableCells(state, true), true).map((o) => o.id));
+  beforeCache = { state, key, ids };
+  return ids;
+}
+
 /**
  * Would occupying these cells cut someone off? True if a piece that is
  * reachable now becomes unreachable, or a new table/stove/counter could not be reached.
  */
 export function blocksAccess(state: SimState, parts: readonly { type: ObjectType; cells: readonly number[] }[]): boolean {
   if (!parts.some((p) => p.cells.length > 0)) return false;
-  const before = new Set(blockedObjects(state, reachableCells(state, true), true).map((o) => o.id));
+  const before = blockedBefore(state);
   const saved = parts.flatMap((p) => p.cells.map((c) => [c, state.occupancy[c] ?? 0] as const));
   for (const [c] of saved) state.occupancy[c] = -1;
   try {
@@ -181,16 +200,35 @@ export function objectAt(state: SimState, x: number, z: number): PlacedObject | 
 /** Per-state cache of which cells are open today (zones, season, weather, permits). */
 const openCache = new WeakMap<SimState, { key: string; mask: Uint8Array }>();
 
-export function openMask(state: SimState): Uint8Array {
+function openMaskKey(state: SimState): string {
   const e = state.expansions;
   const heaters = state.objects.filter((o) => o.type === 'heater').length;
-  const key = `${state.day}|${e.terrace.level}|${e.terrace.permitUntil}|${e.garden.level}|${state.calendar.weather}|${state.calendar.temperature}|${heaters}`;
+  return `${state.day}|${e.terrace.level}|${e.terrace.permitUntil}|${e.garden.level}|${state.calendar.weather}|${state.calendar.temperature}|${heaters}|${state.layout}|${state.premises}`;
+}
+
+export function openMask(state: SimState): Uint8Array {
+  const key = openMaskKey(state);
   const hit = openCache.get(state);
   if (hit && hit.key === key) return hit.mask;
   const { width, depth } = state.grid;
   const mask = new Uint8Array(width * depth);
   for (let z = 0; z < depth; z++) for (let x = 0; x < width; x++) mask[z * width + x] = cellOpen(state, x, z) ? 1 : 0;
   openCache.set(state, { key, mask });
+  return mask;
+}
+
+/** Cells that are open today or at least built (terrace without permit …) – cached like openMask. */
+const buildCache = new WeakMap<SimState, { key: string; mask: Uint8Array }>();
+function buildMask(state: SimState): Uint8Array {
+  const e = state.expansions;
+  const key = `${e.terrace.level}|${e.garden.level}|${state.layout}|${state.premises}|${openMaskKey(state)}`;
+  const hit = buildCache.get(state);
+  if (hit && hit.key === key) return hit.mask;
+  const { width, depth } = state.grid;
+  const mask = new Uint8Array(width * depth);
+  for (let z = 0; z < depth; z++)
+    for (let x = 0; x < width; x++) mask[z * width + x] = cellOpen(state, x, z) || cellBuildable(state, x, z) ? 1 : 0;
+  buildCache.set(state, { key, mask });
   return mask;
 }
 

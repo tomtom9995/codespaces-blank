@@ -169,7 +169,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onRotate: () => game.rotate(),
     onUndo: () => game.undo(),
     onTidy: () => {
-      const r = game.command({ type: 'autoArrange' });
+      const r = game.command({ type: 'autoArrange', style: getPref('tidy') === 'spread' ? 'spread' : 'compact' });
       if (r.ok) {
         view.objects.sync(sim.objects);
         const gain = r.id ?? 0;
@@ -279,6 +279,8 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onToggleMusic: () => music.toggle(),
     musicLabel: () => music.label,
     onToggleVoice: () => voice.toggle(),
+    onToggleTidy: () => setPref('tidy', getPref('tidy') === 'spread' ? 'compact' : 'spread'),
+    tidyLabel: () => (getPref('tidy') === 'spread' ? '🧹 Aufräumen: gleichmäßig verteilt' : '🧹 Aufräumen: kompakt (mehr Platz)'),
     voiceLabel: () => voice.label,
   });
   const report = mountReport(uiRoot, {

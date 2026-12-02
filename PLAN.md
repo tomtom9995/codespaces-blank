@@ -450,7 +450,7 @@ Reihenfolge = Priorität. Jeder Schritt: umsetzen, `npm run check` + `npm run bu
 |---|---|---|
 | [x] B1 | Balancing-Durchlauf | 30 Spieltage headless mit allen neuen Systemen (Stufen, Kredite, Deals, Lieferdienst, Club, Schulungen) für mehrere Seeds: Stufenaufstieg in sinnvoller Zeit, kein Dauerverlust; Werte nachjustieren, Test ergänzen |
 | [x] B2 | Tipps für neue Systeme | Kontext-Tipps beim ersten Mal: Stufen/„Dein Weg“, Bank & Deals, Einbauten, Lieferdienst, Schulungen, Aufräumen, Umzug |
-| [ ] B3 | Aufräumen schneller & Stil | Aufräumen zeitlich verteilen bzw. beschleunigen (< 0,3 s am Handy), Option „kompakt“ vs. „gleichmäßig verteilt“ |
+| [x] B3 | Aufräumen schneller & Stil | Aufräumen zeitlich verteilen bzw. beschleunigen (< 0,3 s am Handy), Option „kompakt“ vs. „gleichmäßig verteilt“ |
 | [ ] B4 | Gäste weichen aus | Gäste, Personal und Passanten blockieren sich nicht mehr gegenseitig (Zellen-Reservierung beim Laufen) |
 | [ ] B5 | Lieferanten-Ereignisse | Sonderangebote (Großmarkt-Rabatt), Engpässe (Gericht nicht lieferbar), Qualitätsschwankungen |
 | [ ] B6 | Spielstand sichern | Export/Import des Spielstands als Text (Backup, Gerätewechsel) in den Optionen |
@@ -717,3 +717,8 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Test `tests/balancing-career.test.ts` (3 Viertel, 30 Tage).
 
 - **2026-12-02 · B2 erledigt:** Tipps in zwei Gruppen: Grundlagen in fester Reihenfolge, dazu neun Kontext-Tipps, sobald ihr Moment kommt (Dein Weg, Einbauten, Aufräumen, Geld/Bank, Vertreter-Deals, Stufe 2, Weiterbildung, Stammgast-Wunsch, Umzug). Den Tipp zur Pleite-Regel an die neue Regel angepasst.
+
+- **2026-12-02 · B3 erledigt:**
+  - Aufräumen etwa 2,5× schneller (186 → ~80 ms headless): Cache für die „vorher blockiert“-Menge, feste Begehbarkeits-Karte statt Zonenprüfung pro Zelle, Tischzählung nur bei echtem Limit.
+  - Der Cache-Schlüssel der Begehbarkeit berücksichtigt jetzt Grundriss und Lokalgröße (möglicher veralteter Stand nach dem Umzug behoben).
+  - Stil wählbar in den Optionen: „kompakt (mehr Platz)“ oder „gleichmäßig verteilt“ (jeder Tisch dort, wo er am weitesten von Küche und anderen Tischen entfernt ist). Auch das nächtliche Aufräumen nutzt den gewählten Stil.
