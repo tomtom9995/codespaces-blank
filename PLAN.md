@@ -593,3 +593,4 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Rote pulsierende Markierung unter unerreichbaren Möbeln.
   - Unerreichbare Möbel lassen sich trotz „in Benutzung“ verschieben oder verkaufen.
   - Tests: `tests/access.test.ts`.
+- **2026-12-02 · Bugfix Reservierung:** Eine Reservierung blieb auf „angekommen“, wenn die Gruppe vor dem Hinsetzen wieder ging, etwa weil die Geduld in der Schlange riss. Der Tisch blieb dann den ganzen Abend blockiert (Schild „📅 18:30“ um 22 Uhr). Jetzt wird der Tisch freigegeben (Status „wieder gegangen“). Spätestens eine Stunde nach der Reservierungszeit gibt es eine Sicherheitsfreigabe.

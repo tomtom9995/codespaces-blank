@@ -57,3 +57,17 @@ describe('walkways', () => {
     expect(s.dirtyTables).not.toContain(table.id);
   });
 });
+
+describe('reservations', () => {
+  it('a party that leaves before sitting down frees its table', async () => {
+    const { stepReservations, heldTables } = await import('../src/sim/reservations');
+    const s = createDemoState(7);
+    runTicks(s, 10);
+    const table = s.objects.find((o) => o.type === 'table4' || o.type === 'table2')!;
+    s.reservations.push({ id: 999, hour: 11, size: 2, segment: 'regular', tableId: table.id, status: 'arrived', noShow: false } as never);
+    expect([...heldTables(s).values()]).toContain(table.id);
+    stepReservations(s);
+    expect([...heldTables(s).values()]).not.toContain(table.id);
+    expect(s.reservations.find((r) => r.id === 999)!.status).toBe('left');
+  });
+});

@@ -128,12 +128,13 @@ export function mountCheckPanel(root: HTMLElement) {
       arrived: '🚶 ist da',
       seated: '✅ sitzt',
       noShow: '❌ nicht erschienen',
+      left: '😤 wieder gegangen',
     };
     for (const r of s.reservations) {
       const row = el('div', 'row dish-row');
       const main = el('div', 'row-main');
       main.append(el('div', 'row-title', `${formatHour(r.hour)} · ${r.name}`), el('div', 'row-sub', `${r.size} Personen · ${SEGMENTS[r.segment].icon} ${SEGMENTS[r.segment].name}`));
-      row.append(main, el('div', `badge ${r.status === 'noShow' ? 'bad' : 'ok'}`, label[r.status] ?? r.status));
+      row.append(main, el('div', `badge ${r.status === 'noShow' || r.status === 'left' ? 'bad' : 'ok'}`, label[r.status] ?? r.status));
       content.append(row);
     }
   };

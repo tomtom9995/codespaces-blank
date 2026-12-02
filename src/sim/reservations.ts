@@ -5,7 +5,7 @@ import { nextFloat, nextInt } from './rng';
 import type { SimState } from './state';
 import { computeSeating } from './world';
 
-export type ReservationStatus = 'booked' | 'held' | 'arrived' | 'seated' | 'noShow';
+export type ReservationStatus = 'booked' | 'held' | 'arrived' | 'seated' | 'noShow' | 'left';
 
 export interface Reservation {
   id: number;
@@ -77,6 +77,19 @@ export function stepReservations(state: SimState): void {
   if (state.reservations.length === 0) return;
   const h = hourOfDay(state);
   for (const r of state.reservations) {
+    // The party came but left again before sitting down (patience, no way to the table): free the table.
+    if (r.status === 'arrived' && !state.groups.some((g) => g.reservationId === r.id)) {
+      r.status = 'left';
+      r.tableId = 0;
+      continue;
+    }
+    // Never arrived (e.g. the queue outside was full): give the table back after an hour.
+    if ((r.status === 'booked' || r.status === 'held') && h >= r.hour + 1) {
+      r.status = 'noShow';
+      r.tableId = 0;
+      state.dayStats.noShows += 1;
+      continue;
+    }
     if (r.status === 'booked' && h >= r.hour - 0.5) holdTable(state, r);
     if ((r.status === 'booked' || r.status === 'held') && h >= r.hour) {
       if (r.noShow) {
