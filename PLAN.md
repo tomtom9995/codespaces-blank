@@ -622,3 +622,4 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Panel „Dein Weg“ (Bewertungs-Chip antippen) mit Ziel-Fortschritt, Fixkosten pro Tag und Break-even-Gästen.
   - Gesperrte Ausbauten zeigen „🔒 Ab Stufe X“; der Großkredit ist erst ab Stufe 3 verfügbar.
   - Alte Spielstände und die Demo bekommen die Stufe, die zu ihrem Ausbau passt (SAVE_VERSION 12).
+- **2026-12-02 · Licht & Terrasse:** Feste Raumbeleuchtung (4 warme Deckenlichter, abends und an grauen Tagen an) plus Wandleuchten; das Lokal ist nachts auch ohne Stehlampen hell. Terrasse: Pflanzkästen außerhalb der Tischfelder, Holzgeländer zur Straße mit Lücke an der Tür.

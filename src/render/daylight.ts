@@ -55,6 +55,8 @@ function lerpKey(h: number): Key {
 export class DayLight {
   readonly sun: THREE.DirectionalLight;
   readonly hemi: THREE.HemisphereLight;
+  /** Built-in room lighting (ceiling lights), on in the evening. */
+  readonly interior: THREE.PointLight[] = [];
   /** Current in-game hour as last set. */
   hour = 13;
   /** 0..1 – how strongly lamps and windows glow. */
@@ -81,6 +83,19 @@ export class DayLight {
     Object.assign(this.sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 70 });
     this.sun.target.position.copy(center);
     scene.add(this.hemi, this.sun, this.sun.target);
+    // Warm ceiling lights over the main room (12×16): the restaurant is lit at night
+    // even without floor lamps.
+    for (const [x, z] of [
+      [3.5, 4],
+      [8.5, 4],
+      [3.5, 11.5],
+      [8.5, 11.5],
+    ] as const) {
+      const l = new THREE.PointLight(0xffd6a0, 0, 11, 1.2);
+      l.position.set(x, 3.4, z);
+      this.interior.push(l);
+      scene.add(l);
+    }
     this.skyCanvas.width = 4;
     this.skyCanvas.height = 128;
     this.skyTex = new THREE.CanvasTexture(this.skyCanvas);
@@ -123,6 +138,9 @@ export class DayLight {
     this.hemi.color.set(k.hemi);
     this.hemi.intensity = k.hemiI;
     this.lamps = k.lamps;
+    // Room lights: a little on grey days, fully on in the evening.
+    const roomLight = Math.min(1, k.lamps + grey * 0.4);
+    for (const l of this.interior) l.intensity = roomLight * 7;
     this.bloom = k.bloom;
     const c = this.skyCanvas.getContext('2d');
     if (c) {

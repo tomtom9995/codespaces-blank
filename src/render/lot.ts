@@ -227,6 +227,21 @@ export class LotLayer {
       [GARDEN_DOOR_Z + 1, MAIN_D],
     ], [3, 12.5]);
 
+    // Wall sconces (glow in the evening) between the windows.
+    const sconce = glowMat(0xffd08a, 1.6);
+    const back = this.walls.find((w) => w.side === 'back')?.group;
+    const left = this.walls.find((w) => w.side === 'left')?.group;
+    for (const x of [4.25, 7.75]) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.1), sconce);
+      m.position.set(x, 1.45, 0.06);
+      back?.add(m);
+    }
+    for (const z of [5.5]) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.22), sconce);
+      m.position.set(0.06, 1.45, z);
+      left?.add(m);
+    }
+
     // Door frame + awning over the entrance.
     const frame = mat(PALETTE.wallTrim);
     for (const dx of [0, 1]) {
@@ -367,16 +382,37 @@ export class LotLayer {
       }
     }
     if (tRows > 0) {
-      // Low planters framing the terrace.
-      for (const x of [0.5, MAIN_W - 0.5]) {
-        const box = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.35, tRows - 0.2), mat(0x8a6a4c));
+      // Planters just outside the terrace (not on table cells) and a wooden
+      // railing along the street side, open at the aisle to the door.
+      const edge = MAIN_D + tRows;
+      for (const x of [-0.3, MAIN_W + 0.3]) {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.35, tRows + 0.1), mat(0x8a6a4c));
         box.position.set(x, 0.17, MAIN_D + tRows / 2);
         box.castShadow = true;
         g.add(box);
-        const hedge = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.25, tRows - 0.3), mat(0x6fa463));
-        hedge.position.set(x, 0.45, MAIN_D + tRows / 2);
+        const hedge = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.3, tRows), mat(0x6fa463));
+        hedge.position.set(x, 0.47, MAIN_D + tRows / 2);
         g.add(hedge);
       }
+      const wood = mat(0x8a6a4c);
+      const rail = (from: number, to: number) => {
+        const len = to - from;
+        const top = new THREE.Mesh(new THREE.BoxGeometry(len, 0.06, 0.08), wood);
+        top.position.set(from + len / 2, 0.75, edge + 0.05);
+        top.castShadow = true;
+        g.add(top);
+        const mid = new THREE.Mesh(new THREE.BoxGeometry(len, 0.05, 0.05), wood);
+        mid.position.set(from + len / 2, 0.4, edge + 0.05);
+        g.add(mid);
+        for (let x = from; x <= to + 0.01; x += 1) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.8, 0.08), wood);
+          post.position.set(Math.min(x, to), 0.4, edge + 0.05);
+          post.castShadow = true;
+          g.add(post);
+        }
+      };
+      rail(-0.1, DOOR_X - 0.05);
+      rail(DOOR_X + 1.05, MAIN_W + 0.1);
     }
   }
 
