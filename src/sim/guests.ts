@@ -1,3 +1,4 @@
+import { specialPrice, specialTraffic, specialWeight } from './special';
 import { barOpen } from './staff';
 import { TICKS_PER_SECOND } from './clock';
 import { CONFIG } from './config';
@@ -90,6 +91,7 @@ export function arrivalsPerMinute(state: SimState): number {
     marketingTraffic(state) *
     calendarTraffic(state) *
     storyTraffic(state) *
+    specialTraffic(state) *
     (0.4 + 0.2 * state.rating) *
     openingRamp(state)
   );
@@ -325,7 +327,7 @@ function pickItem(state: SimState, course: Course, sensitivity: number): string 
   const out = storyUnavailable(state);
   const items = itemsForCourse(state, course).filter((m) => !out.has(m.recipeId));
   if (items.length === 0) return null;
-  const weights = items.map((m) => dishWeight(state, m, sensitivity));
+  const weights = items.map((m) => dishWeight(state, m, sensitivity) * specialWeight(state, m.recipeId));
   const total = weights.reduce((a, b) => a + b, 0);
   let r = nextFloat(state.rng) * total;
   for (let k = 0; k < items.length; k++) {
@@ -363,7 +365,7 @@ export function orderTaken(state: SimState, group: Group): void {
   group.paid = dishes.map((id) => {
     const price = state.menu.find((m) => m.recipeId === id)?.price ?? 0;
     const course = recipeOf(state, id)?.course ?? 'main';
-    return Math.round(price * discountFor(state, course) * 100) / 100;
+    return Math.round(price * discountFor(state, course) * specialPrice(state, id) * 100) / 100;
   });
   group.bill = Math.round(group.paid.reduce((a, b) => a + b, 0) * 100) / 100;
   recordMetrics(state, group, { orderWait: 1 - usedFraction(group) });

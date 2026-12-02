@@ -1743,3 +1743,13 @@ body {
   resize: vertical;
   word-break: break-all;
 }
+
+.special-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.special-chips .btn.small {
+  min-height: 44px;
+}

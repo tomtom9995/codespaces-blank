@@ -265,6 +265,10 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onAdd: (id) => run({ type: 'addToMenu', id }),
     onLearn: (id) => run({ type: 'learnRecipe', id }, 'Neues Rezept gelernt 📖'),
     onIngredients: (level) => run({ type: 'setIngredients', level }),
+    onSpecial: (id) => {
+      run({ type: 'setSpecial', recipeId: id }, id ? '⭐ Neues Tagesgericht' : 'Kein Tagesgericht mehr');
+      menuPanel.refresh(sim);
+    },
   });
   const checkPanel = mountCheckPanel(uiRoot);
   const operationsPanel = mountOperationsPanel(uiRoot, (cmd, ok) => {
