@@ -2,34 +2,48 @@ import { CATALOG, footprint, isTable, type ObjectType, type Rotation } from '../
 import { ERROR_TEXT, applyCommand, type Command, type CommandResult } from '../sim/commands';
 import { DIRS, cellOf } from '../sim/grid';
 import type { SimState } from '../sim/state';
-import { canPlace, objectAt, objectById } from '../sim/world';
+import { canPlace, canPlaceSet, objectAt, objectById, setParts, type SetPart } from '../sim/world';
 import type { View } from '../render/renderer';
-import type { BuildBar } from '../ui/buildBar';
-import { formatMoney } from '../ui/format';
+import { itemCost, itemName, type BuildBar, type BuildItem } from '../ui/buildBar';
+import { formatMoney, formatSigned } from '../ui/format';
 
 export type Mode = 'play' | 'build';
 
-interface BuildState {
-  type: ObjectType | null;
-  rot: Rotation;
-  /** Footprint anchor (top-left cell), or null before the first tap. */
-  x: number | null;
-  z: number | null;
-}
-
 export interface GameUi {
   buildBar: BuildBar;
-  selection: { show(t: string, i: string, sell: string | null): void; hide(): void };
+  selection: {
+    show(t: string, i: string, sell: string | null): void;
+    setMoving(moving: boolean): void;
+    hide(): void;
+  };
   toast(text: string): void;
   setMode(mode: Mode): void;
   play?(sound: 'place' | 'sell' | 'error'): void;
 }
 
-/** Glue between input, UI and the sim: modes, selection, build preview. */
+interface Cell {
+  x: number;
+  z: number;
+}
+
+/**
+ * Glue between input, UI and the sim.
+ *
+ * Build mode: pick an item, then **tap** a spot to place it immediately, or
+ * **press and hold** to aim with a live preview and release to place.
+ * Play mode: tap furniture to select it (rotate / move / sell), or press and
+ * hold furniture to pick it up and drag it somewhere else.
+ */
 export class GameController {
   mode: Mode = 'play';
   selectedId = 0;
-  build: BuildState = { type: null, rot: 0, x: null, z: null };
+  item: BuildItem | null = null;
+  rot: Rotation = 0;
+  /** Ids placed in this build session, newest last (for undo). */
+  private history: number[][] = [];
+  /** Object being moved (via the card or a hold-drag). */
+  private movingId = 0;
+  private moveRot: Rotation = 0;
 
   constructor(
     readonly sim: SimState,
@@ -49,35 +63,105 @@ export class GameController {
   setMode(mode: Mode): void {
     this.mode = mode;
     this.deselect();
-    this.build = { type: null, rot: 0, x: null, z: null };
+    this.item = null;
+    this.rot = 0;
+    this.history = [];
     this.view.ghost.hide();
     this.view.marker.visible = false;
     this.ui.buildBar.setSelected(null);
     this.ui.buildBar.show(mode === 'build');
-    this.refreshPreview();
+    this.ui.buildBar.setUndo(false);
+    this.ui.buildBar.setHint('Wähle etwas aus – dann auf den Boden tippen.');
     this.ui.setMode(mode);
   }
 
-  tap(sx: number, sy: number): void {
+  private cellAt(sx: number, sy: number): Cell | null {
     const hit = this.view.rig.pickGround(sx, sy);
-    const cx = hit ? Math.floor(hit.x) : -1;
-    const cz = hit ? Math.floor(hit.z) : -1;
-    if (this.mode === 'build') {
-      if (!this.build.type) {
-        this.ui.toast('Wähle zuerst ein Objekt');
-        return;
-      }
-      const { w, d } = footprint(this.build.type, this.build.rot);
-      // Centre multi-cell footprints on the tapped cell.
-      this.build.x = cx - Math.floor((w - 1) / 2);
-      this.build.z = cz - Math.floor((d - 1) / 2);
-      if (this.build.type === 'chair') this.build.rot = this.chairFacing(cx, cz) ?? this.build.rot;
-      this.refreshPreview();
+    return hit ? { x: Math.floor(hit.x), z: Math.floor(hit.z) } : null;
+  }
+
+  // ---------------------------------------------------------------- build mode
+
+  selectItem(item: BuildItem): void {
+    this.item = item;
+    this.rot = 0;
+    this.ui.buildBar.setSelected(item);
+    this.ui.buildBar.setHint(
+      `${itemName(item)} (${formatMoney(itemCost(item))}): antippen = platzieren · halten = zielen`,
+    );
+    this.view.ghost.hide();
+  }
+
+  /** Parts and validity of the current item anchored at a tapped cell. */
+  private plan(cell: Cell): { parts: SetPart[]; err: ReturnType<typeof canPlace> } | null {
+    const item = this.item;
+    if (!item) return null;
+    if (item.kind === 'set') {
+      const parts = setParts(item.id, cell.x, cell.z, this.rot);
+      return { parts, err: canPlaceSet(this.sim, item.id, cell.x, cell.z, this.rot) };
+    }
+    const type = item.type;
+    const { w, d } = footprint(type, this.rot);
+    const x = cell.x - Math.floor((w - 1) / 2);
+    const z = cell.z - Math.floor((d - 1) / 2);
+    const rot = type === 'chair' ? (this.chairFacing(x, z) ?? this.rot) : this.rot;
+    return { parts: [{ type, x, z, rot }], err: canPlace(this.sim, type, x, z, rot) };
+  }
+
+  private preview(cell: Cell): void {
+    const p = this.plan(cell);
+    if (!p) return;
+    this.view.ghost.showParts(p.parts, p.err === null);
+    this.ui.buildBar.setHint(p.err ? ERROR_TEXT[p.err] : 'Loslassen zum Platzieren', p.err ? 'bad' : 'ok');
+  }
+
+  private placeAt(cell: Cell): void {
+    const p = this.plan(cell);
+    const item = this.item;
+    if (!p || !item) return;
+    if (p.err) {
+      this.view.ghost.showParts(p.parts, false);
+      this.ui.buildBar.setHint(ERROR_TEXT[p.err], 'bad');
+      this.ui.play?.('error');
       return;
     }
-    const id = this.view.pickObject(sx, sy) || (objectAt(this.sim, cx, cz)?.id ?? 0);
-    if (id) this.select(id);
-    else this.deselect();
+    const first = p.parts[0];
+    const r =
+      item.kind === 'set'
+        ? this.command({ type: 'placeSet', set: item.id, x: cell.x, z: cell.z, rot: this.rot })
+        : first
+          ? this.command({ type: 'place', object: first.type, x: first.x, z: first.z, rot: first.rot })
+          : null;
+    if (!r || !r.ok) return;
+    const ids = r.ids ?? (r.id ? [r.id] : []);
+    this.history.push(ids);
+    this.ui.buildBar.setUndo(true);
+    this.ui.play?.('place');
+    this.view.ghost.hide();
+    this.view.objects.sync(this.sim.objects);
+    if (first) this.view.floating.spawn(formatSigned(-itemCost(item)), first.x, first.z, '#a5322a');
+    this.ui.buildBar.setHint(`${itemName(item)} platziert – weiter tippen für noch eins.`, 'ok');
+  }
+
+  rotate(): void {
+    if (this.movingId) {
+      this.moveRot = ((this.moveRot + 1) % 4) as Rotation;
+      return;
+    }
+    this.rot = ((this.rot + 1) % 4) as Rotation;
+    this.ui.buildBar.setHint(`Gedreht (${this.rot * 90}°) – tippen zum Platzieren.`);
+  }
+
+  undo(): void {
+    const ids = this.history.pop();
+    if (!ids) return;
+    const r = this.command({ type: 'undoPlace', ids });
+    if (r.ok) {
+      this.ui.play?.('sell');
+      this.view.objects.sync(this.sim.objects);
+      this.ui.buildBar.setHint('Rückgängig gemacht – Geld zurück.');
+    } else this.history.push(ids);
+    this.ui.buildBar.setUndo(this.history.length > 0);
   }
 
   /** Rotation so a chair at (x, z) faces an adjacent table, if any. */
@@ -90,59 +174,152 @@ export class GameController {
     return null;
   }
 
-  selectBuildType(type: ObjectType): void {
-    this.build.type = type;
-    this.build.rot = 0;
-    this.ui.buildBar.setSelected(type);
-    this.refreshPreview();
+  // ---------------------------------------------------------------- input
+
+  tap(sx: number, sy: number): void {
+    const cell = this.cellAt(sx, sy);
+    if (this.mode === 'build') {
+      if (!this.item) {
+        this.ui.toast('Wähle zuerst etwas aus der Leiste');
+        return;
+      }
+      if (cell) this.placeAt(cell);
+      return;
+    }
+    if (this.movingId && cell) {
+      this.dropMoving(cell);
+      return;
+    }
+    // Tap on a person: the camera follows them.
+    const person = this.view.pickPerson(sx, sy);
+    if (person) {
+      this.deselect();
+      this.view.rig.follow(() => this.view.people.positionOf(person));
+      this.ui.toast('🎥 Kamera folgt – zum Beenden wischen');
+      return;
+    }
+    const id = this.view.pickObject(sx, sy) || (cell ? (objectAt(this.sim, cell.x, cell.z)?.id ?? 0) : 0);
+    if (id) this.select(id);
+    else this.deselect();
   }
 
-  rotate(): void {
-    this.build.rot = ((this.build.rot + 1) % 4) as Rotation;
-    this.refreshPreview();
+  /** Press-and-hold: aim in build mode, pick up furniture in play mode. */
+  holdStart(sx: number, sy: number): boolean {
+    const cell = this.cellAt(sx, sy);
+    if (this.mode === 'build') {
+      if (!this.item || !cell) return false;
+      this.preview(cell);
+      return true;
+    }
+    const id = this.view.pickObject(sx, sy) || (cell ? (objectAt(this.sim, cell.x, cell.z)?.id ?? 0) : 0);
+    const o = id ? objectById(this.sim, id) : undefined;
+    if (!o) return false;
+    this.select(id);
+    this.startMove(id);
+    if (cell) this.previewMove(cell);
+    return true;
   }
 
-  cancelPreview(): void {
-    this.build.x = null;
-    this.build.z = null;
-    this.refreshPreview();
+  holdMove(sx: number, sy: number): void {
+    const cell = this.cellAt(sx, sy);
+    if (!cell) return;
+    if (this.mode === 'build') this.preview(cell);
+    else if (this.movingId) this.previewMove(cell);
   }
 
-  confirmPlace(): void {
-    const b = this.build;
-    if (!b.type || b.x === null || b.z === null) return;
-    const r = this.command({ type: 'place', object: b.type, x: b.x, z: b.z, rot: b.rot });
+  holdEnd(sx: number, sy: number): void {
+    const cell = this.cellAt(sx, sy);
+    if (this.mode === 'build') {
+      if (cell) this.placeAt(cell);
+      else this.view.ghost.hide();
+      return;
+    }
+    if (this.movingId && cell) this.dropMoving(cell);
+  }
+
+  holdCancel(): void {
+    this.view.ghost.hide();
+    if (this.movingId) this.stopMove();
+  }
+
+  // ---------------------------------------------------------------- moving
+
+  startMove(id: number): void {
+    const o = objectById(this.sim, id);
+    if (!o) return;
+    this.movingId = id;
+    this.moveRot = o.rot;
+    this.view.objects.setHidden(id);
+    this.ui.selection.setMoving(true);
+  }
+
+  private moveTarget(cell: Cell): { type: ObjectType; x: number; z: number; rot: Rotation } | null {
+    const o = objectById(this.sim, this.movingId);
+    if (!o) return null;
+    const { w, d } = footprint(o.type, this.moveRot);
+    return { type: o.type, x: cell.x - Math.floor((w - 1) / 2), z: cell.z - Math.floor((d - 1) / 2), rot: this.moveRot };
+  }
+
+  private previewMove(cell: Cell): void {
+    const t = this.moveTarget(cell);
+    if (!t) return;
+    // Validate as if the object were not there.
+    const o = objectById(this.sim, this.movingId);
+    const cells: number[] = [];
+    if (o) {
+      this.sim.occupancy.forEach((v, i) => {
+        if (v === o.id) cells.push(i);
+      });
+      for (const c of cells) this.sim.occupancy[c] = 0;
+    }
+    const cash = this.sim.cash;
+    this.sim.cash = Number.MAX_SAFE_INTEGER;
+    const err = canPlace(this.sim, t.type, t.x, t.z, t.rot);
+    this.sim.cash = cash;
+    if (o) for (const c of cells) this.sim.occupancy[c] = o.id;
+    this.view.ghost.show(t, err === null);
+  }
+
+  private dropMoving(cell: Cell): void {
+    const t = this.moveTarget(cell);
+    const id = this.movingId;
+    if (!t) return this.stopMove();
+    const r = this.command({ type: 'move', id, x: t.x, z: t.z, rot: t.rot });
     if (r.ok) {
       this.ui.play?.('place');
       this.view.objects.sync(this.sim.objects);
-      // Keep the type selected for quick repeated placement, clear the spot.
-      b.x = null;
-      b.z = null;
     }
-    this.refreshPreview();
+    this.stopMove();
+    if (r.ok) this.select(id);
   }
 
-  refreshPreview(): void {
-    const b = this.build;
-    const bar = this.ui.buildBar;
-    bar.setAffordable(this.sim.cash);
-    if (this.mode !== 'build' || !b.type) {
-      this.view.ghost.hide();
-      bar.setPreview('none', 'Wähle ein Objekt und tippe auf den Boden');
-      return;
-    }
-    if (b.x === null || b.z === null) {
-      this.view.ghost.hide();
-      bar.setPreview('none', `${CATALOG[b.type].name}: tippe auf den Boden`);
-      return;
-    }
-    const err = canPlace(this.sim, b.type, b.x, b.z, b.rot);
-    this.view.ghost.show({ type: b.type, x: b.x, z: b.z, rot: b.rot }, err === null);
-    bar.setPreview(
-      err ? 'bad' : 'ok',
-      err ? ERROR_TEXT[err] : `${CATALOG[b.type].name} für ${formatMoney(CATALOG[b.type].cost)} platzieren?`,
-    );
+  private stopMove(): void {
+    this.movingId = 0;
+    this.view.ghost.hide();
+    this.view.objects.setHidden(0);
+    this.ui.selection.setMoving(false);
   }
+
+  /** Card buttons. */
+  moveSelected(): void {
+    if (!this.selectedId) return;
+    if (this.movingId) return this.stopMove();
+    this.startMove(this.selectedId);
+    this.ui.toast('Tippe auf den neuen Platz');
+  }
+
+  rotateSelected(): void {
+    const o = objectById(this.sim, this.selectedId);
+    if (!o) return;
+    const rot = ((o.rot + 1) % 4) as Rotation;
+    const r = this.command({ type: 'move', id: o.id, x: o.x, z: o.z, rot });
+    if (r.ok) {
+      this.view.objects.sync(this.sim.objects);
+      this.select(o.id);
+    }
+  }
+
+  // ---------------------------------------------------------------- selection
 
   select(id: number): void {
     const o = objectById(this.sim, id);
@@ -152,11 +329,12 @@ export class GameController {
     const { w, d } = footprint(o.type, o.rot);
     this.view.outline.show(o.x, o.z, w, d);
     const refund = Math.floor(def.cost / 2);
-    const info = def.seats ? `${def.seats} Plätze` : `Wert ${formatMoney(def.cost)}`;
+    const info = def.seats ? `${def.seats} Plätze` : def.ambience ? `Ambiente +${def.ambience}` : `Wert ${formatMoney(def.cost)}`;
     this.ui.selection.show(`${def.icon} ${def.name}`, info, `Verkaufen +${formatMoney(refund)}`);
   }
 
   deselect(): void {
+    if (this.movingId) this.stopMove();
     this.selectedId = 0;
     this.view.outline.hide();
     this.ui.selection.hide();

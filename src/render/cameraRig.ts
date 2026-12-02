@@ -1,38 +1,31 @@
 import * as THREE from 'three';
 
 /**
- * Isometric orthographic camera that orbits a target on the ground plane (y = 0).
- * Pan and zoom are expressed in screen pixels and are anchored to the ground
- * point under the finger, so the world sticks to the finger.
+ * Perspective camera orbiting a target on the ground (y = 0).
+ * - pan: the ground point under the finger stays under the finger
+ * - zoom: changes the distance, anchored at the pinch centre
+ * - rotate: two-finger twist turns the view around the target (yaw)
  */
 export class CameraRig {
-  readonly camera: THREE.OrthographicCamera;
+  readonly camera: THREE.PerspectiveCamera;
   readonly target = new THREE.Vector3();
-  /** World units visible across the screen width at zoom 1. */
-  private readonly baseWidth: number;
-  private readonly offset: THREE.Vector3;
+  yaw = Math.PI / 4;
+  pitch = THREE.MathUtils.degToRad(52);
+  distance = 34;
+  minDistance = 8;
+  maxDistance = 60;
+  private fitted = false;
   private readonly bounds: THREE.Box2;
   private width = 1;
   private height = 1;
-  minZoom = 0.6;
-  maxZoom = 3.5;
 
   private readonly ray = new THREE.Raycaster();
   private readonly plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private readonly ndc = new THREE.Vector2();
 
-  constructor(center: THREE.Vector3, baseWidth: number, bounds: THREE.Box2) {
-    this.baseWidth = baseWidth;
+  constructor(center: THREE.Vector3, bounds: THREE.Box2) {
     this.bounds = bounds;
-    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 500);
-    // Classic isometric: 45° yaw, ~35.26° pitch.
-    const dist = 60;
-    const pitch = Math.atan(1 / Math.SQRT2);
-    this.offset = new THREE.Vector3(
-      dist * Math.cos(pitch) * Math.sin(Math.PI / 4),
-      dist * Math.sin(pitch),
-      dist * Math.cos(pitch) * Math.cos(Math.PI / 4),
-    );
+    this.camera = new THREE.PerspectiveCamera(38, 1, 0.5, 300);
     this.target.copy(center);
     this.update();
   }
@@ -40,19 +33,67 @@ export class CameraRig {
   resize(width: number, height: number): void {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
-    const halfW = this.baseWidth / 2;
-    const halfH = halfW * (this.height / this.width);
-    this.camera.left = -halfW;
-    this.camera.right = halfW;
-    this.camera.top = halfH;
-    this.camera.bottom = -halfH;
+    this.camera.aspect = this.width / this.height;
+    this.camera.fov = this.camera.aspect < 0.8 ? 46 : 36;
     this.camera.updateProjectionMatrix();
+    if (!this.fitted) {
+      this.fitRoom(0.8);
+      this.fitted = true;
+    }
+  }
+
+  /** Distance at which the room fills the requested share of the screen width. */
+  private overviewDistance = 34;
+
+  /**
+   * Picks the distance so the main room (12 × 16) spans `share` of the screen
+   * width, by projecting its corners (binary search).
+   */
+  fitRoom(share: number): void {
+    const corners = [
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(12, 0, 0),
+      new THREE.Vector3(0, 0, 16),
+      new THREE.Vector3(12, 0, 16),
+      new THREE.Vector3(0, 1.9, 0),
+    ];
+    let lo = this.minDistance;
+    let hi = this.maxDistance;
+    for (let i = 0; i < 24; i++) {
+      this.distance = (lo + hi) / 2;
+      this.overviewDistance = this.distance;
+      this.update();
+      let minX = Infinity;
+      let maxX = -Infinity;
+      for (const c of corners) {
+        const p = c.clone().project(this.camera);
+        minX = Math.min(minX, p.x);
+        maxX = Math.max(maxX, p.x);
+      }
+      if ((maxX - minX) / 2 > share) lo = this.distance;
+      else hi = this.distance;
+    }
+    this.overviewDistance = this.distance;
+    this.update();
+  }
+
+  /** Close-ups look flatter (36°), the overview steeper (56°). */
+  private pitchFor(distance: number): number {
+    const t = THREE.MathUtils.clamp((distance - this.minDistance) / (this.overviewDistance - this.minDistance), 0, 1);
+    return THREE.MathUtils.degToRad(36 + 20 * t);
   }
 
   update(): void {
     this.target.x = THREE.MathUtils.clamp(this.target.x, this.bounds.min.x, this.bounds.max.x);
     this.target.z = THREE.MathUtils.clamp(this.target.z, this.bounds.min.y, this.bounds.max.y);
-    this.camera.position.copy(this.target).add(this.offset);
+    this.distance = THREE.MathUtils.clamp(this.distance, this.minDistance, this.maxDistance);
+    this.pitch = this.pitchFor(this.distance);
+    const h = Math.cos(this.pitch) * this.distance;
+    this.camera.position.set(
+      this.target.x + Math.sin(this.yaw) * h,
+      Math.sin(this.pitch) * this.distance,
+      this.target.z + Math.cos(this.yaw) * h,
+    );
     this.camera.lookAt(this.target);
     this.camera.updateMatrixWorld();
   }
@@ -64,20 +105,62 @@ export class CameraRig {
     return this.ray.ray.intersectPlane(this.plane, out);
   }
 
+  /** Glide velocity (world units per second) after the finger lifts. */
+  private readonly panVel = new THREE.Vector3();
+  private lastPan = 0;
+  /** While set, the camera follows this moving point (e.g. a guest). */
+  private followFn: (() => THREE.Vector3 | null) | null = null;
+
   pan(fromX: number, fromY: number, toX: number, toY: number): void {
     const a = this.pickGround(fromX, fromY);
     const b = this.pickGround(toX, toY);
     if (!a || !b) return;
-    this.target.add(a.sub(b));
+    const delta = a.sub(b);
+    this.target.add(delta);
+    // Smoothed velocity for the glide after release.
+    const now = performance.now();
+    const dt = Math.max(0.008, (now - this.lastPan) / 1000);
+    if (dt < 0.1) this.panVel.lerp(delta.clone().divideScalar(dt), 0.5);
+    else this.panVel.set(0, 0, 0);
+    this.lastPan = now;
+    this.followFn = null;
+    this.update();
+  }
+
+  /** Follow a moving point until the player pans again. */
+  follow(fn: (() => THREE.Vector3 | null) | null): void {
+    this.followFn = fn;
+    this.panVel.set(0, 0, 0);
+  }
+
+  get following(): boolean {
+    return this.followFn !== null;
+  }
+
+  /** Per-frame: glide after a pan, or track the followed point smoothly. */
+  tick(dt: number): void {
+    if (this.followFn) {
+      const p = this.followFn();
+      if (!p) {
+        this.followFn = null;
+        return;
+      }
+      const k = 1 - Math.exp(-dt * 4);
+      this.target.x += (p.x - this.target.x) * k;
+      this.target.z += (p.z - this.target.z) * k;
+      this.update();
+      return;
+    }
+    if (performance.now() - this.lastPan < 60) return; // finger still down
+    if (this.panVel.lengthSq() < 0.01) return;
+    this.target.addScaledVector(this.panVel, dt);
+    this.panVel.multiplyScalar(Math.exp(-dt * 5));
     this.update();
   }
 
   zoomAt(x: number, y: number, factor: number): void {
     const before = this.pickGround(x, y);
-    const z = THREE.MathUtils.clamp(this.camera.zoom * factor, this.minZoom, this.maxZoom);
-    if (z === this.camera.zoom) return;
-    this.camera.zoom = z;
-    this.camera.updateProjectionMatrix();
+    this.distance /= factor;
     this.update();
     const after = this.pickGround(x, y);
     if (before && after) {
@@ -86,7 +169,24 @@ export class CameraRig {
     }
   }
 
+  rotate(delta: number): void {
+    this.yaw -= delta;
+    this.update();
+  }
+
+  /** Centres the view on a ground point. */
+  focus(x: number, z: number): void {
+    this.target.set(x, 0, z);
+    this.update();
+  }
+
+  /** Kept for the debug overlay: 1 = default distance. */
   get zoom(): number {
-    return this.camera.zoom;
+    return 34 / this.distance;
+  }
+
+  /** Unit vector from the target toward the camera on the ground plane. */
+  viewDir(out = new THREE.Vector2()): THREE.Vector2 {
+    return out.set(Math.sin(this.yaw), Math.cos(this.yaw));
   }
 }

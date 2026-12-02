@@ -1,0 +1,178 @@
+import { computeNeeds } from '../sim/advisor';
+import { LOCATIONS, SEGMENTS } from '../sim/content';
+import { GOALS } from '../sim/goals';
+import { formatHour } from '../sim/calendar';
+import { activeModifiers } from '../sim/story';
+import type { SimState } from '../sim/state';
+import { el } from './dom';
+import { mountSheet } from './sheet';
+import { meter, tabs } from './tabs';
+
+type Tab = 'check' | 'city' | 'voices' | 'bookings' | 'goals';
+
+/** 📊 Restaurant-Check: needs bars with advice, guest voices, marketing, goals. */
+export function mountCheckPanel(root: HTMLElement) {
+  const sheet = mountSheet(root, '📊 Restaurant-Check');
+  let tab: Tab = 'check';
+  let sim: SimState | null = null;
+  let lastKey = '';
+  const bar = tabs<Tab>(
+    [
+      ['check', 'Was fehlt?'],
+      ['city', 'Stadt'],
+      ['voices', 'Gäste'],
+      ['bookings', 'Buch'],
+      ['goals', 'Ziele'],
+    ],
+    (t) => {
+      tab = t;
+      lastKey = '';
+      if (sim) render(sim);
+    },
+  );
+  const content = el('div', 'tab-content');
+  sheet.body.append(bar.el, content);
+
+  const renderCheck = (s: SimState) => {
+    const needs = computeNeeds(s).sort((a, b) => a.value - b.value);
+    content.append(el('div', 'panel-foot', 'Wie bei einer Lebenssimulation: Je voller die Leiste, desto besser. Rote Leisten zuerst angehen.'));
+    const queued = s.groups.filter((g) => g.phase === 'arriving' || g.phase === 'waiting');
+    if (queued.length > 0) {
+      const n = queued.reduce((a, g) => a + g.size, 0);
+      content.append(el('div', 'need-advice warn', `🚶 Vor der Tür warten ${queued.length} ${queued.length === 1 ? 'Gruppe' : 'Gruppen'} (${n} Gäste).`));
+    }
+    for (const n of needs) {
+      const row = el('div', 'need-row');
+      const head = el('div', 'need-head');
+      head.append(el('span', 'need-label', `${n.icon} ${n.label}`), meter(n.value));
+      row.append(head);
+      if (n.value < 0.7) row.append(el('div', `need-advice ${n.value < 0.4 ? 'bad' : 'warn'}`, n.advice));
+      content.append(row);
+    }
+  };
+
+  const renderVoices = (s: SimState) => {
+    const loc = LOCATIONS[s.setup.location];
+    const mix = el('div', 'panel-section');
+    mix.append(el('div', 'row-title', `Publikum in ${loc.name}`));
+    for (const [id, share] of Object.entries(loc.mix) as [keyof typeof SEGMENTS, number][]) {
+      const seg = SEGMENTS[id];
+      const line = el('div', 'mix-line');
+      line.append(el('span', '', `${seg.icon} ${seg.name}`), el('span', 'mix-val', `${Math.round(share * 100)} %`));
+      mix.append(line);
+    }
+    mix.append(
+      el(
+        'div',
+        'row-sub',
+        'Sparfüchse achten auf Preise, Feinschmecker auf Qualität und Ambiente.',
+      ),
+    );
+    content.append(mix);
+    content.append(el('div', 'section-title', 'Was Gäste sagen'));
+    if (s.feedback.length === 0) content.append(el('div', 'empty-hint', 'Noch keine Stimmen – warte auf die ersten Gäste.'));
+    for (const f of s.feedback) {
+      const q = el('div', `voice ${f.good ? 'good' : 'bad'}`);
+      q.append(el('span', 'voice-icon', SEGMENTS[f.segment].icon), el('span', '', `„${f.text}“`));
+      content.append(q);
+    }
+  };
+
+  const renderCity = (s: SimState) => {
+    const st = s.story;
+    const box = el('div', 'panel-section');
+    const repLine = el('div', 'need-head');
+    repLine.append(el('span', 'need-label', `🏙️ Ruf ${Math.round(st.reputation)}`), meter(st.reputation / 100));
+    box.append(repLine, el('div', 'row-sub', 'Der Ruf in der Stadt bestimmt, wie viele Leute überhaupt von dir hören. Er folgt langsam deiner Bewertung – und deinen Entscheidungen.'));
+    const img = el('div', 'image-scale');
+    const knob = el('span', 'image-knob');
+    knob.style.left = `${Math.round(((st.image + 1) / 2) * 100)}%`;
+    img.append(el('span', '', '🍟 Imbiss'), el('span', '', '🍷 Feinschmecker'), knob);
+    box.append(el('div', 'row-title', 'Image'), img, el('div', 'row-sub', 'Imbiss-Image zieht Sparfüchse, Feinschmecker-Image zieht Genießer an.'));
+    content.append(box);
+    const mods = activeModifiers(s);
+    content.append(el('div', 'section-title', 'Laufende Effekte'));
+    if (mods.length === 0) content.append(el('div', 'empty-hint', 'Keine.'));
+    for (const m of mods) {
+      const parts: string[] = [];
+      if (m.traffic) parts.push(`Andrang ${m.traffic > 1 ? '+' : '−'}${Math.round(Math.abs(m.traffic - 1) * 100)} %`);
+      if (m.foodCost) parts.push(`Einsatz ${m.foodCost > 1 ? '+' : '−'}${Math.round(Math.abs(m.foodCost - 1) * 100)} %`);
+      if (m.quality) parts.push(`Qualität ${m.quality > 0 ? '+' : '−'}`);
+      if (m.rent) parts.push(`Miete +${Math.round((m.rent - 1) * 100)} %`);
+      if (m.dailyCost) parts.push(m.dailyCost > 0 ? `${m.dailyCost} €/Tag` : `+${-m.dailyCost} €/Tag`);
+      if (m.satisfaction) parts.push(`Zufriedenheit ${m.satisfaction > 0 ? '+' : '−'}`);
+      const left = m.until > 9000 ? 'dauerhaft' : `noch ${m.until - s.day + 1} Tage`;
+      const row = el('div', 'row dish-row');
+      const main = el('div', 'row-main');
+      main.append(el('div', 'row-title', `${m.icon} ${m.label}`), el('div', 'row-sub', `${parts.join(' · ')} · ${left}`));
+      row.append(main);
+      content.append(row);
+    }
+    content.append(el('div', 'section-title', 'Chronik'));
+    if (st.log.length === 0) content.append(el('div', 'empty-hint', 'Noch ist nichts passiert.'));
+    for (const n of st.log) {
+      const q = el('div', 'voice');
+      q.append(el('span', 'voice-icon', n.icon), el('span', '', `Tag ${n.day}: ${n.text}`));
+      content.append(q);
+    }
+  };
+
+  const renderBookings = (s: SimState) => {
+    content.append(
+      el('div', 'panel-foot', 'Reservierungen kommen telefonisch – mehr bei guter Bewertung, am Wochenende und mit Gourmet-Werbung. Der Tisch wird 30 Minuten vorher freigehalten.'),
+    );
+    if (s.reservations.length === 0) content.append(el('div', 'empty-hint', 'Heute keine Reservierungen.'));
+    const label: Record<string, string> = {
+      booked: '📞 gebucht',
+      held: '📅 Tisch freigehalten',
+      arrived: '🚶 ist da',
+      seated: '✅ sitzt',
+      noShow: '❌ nicht erschienen',
+    };
+    for (const r of s.reservations) {
+      const row = el('div', 'row dish-row');
+      const main = el('div', 'row-main');
+      main.append(el('div', 'row-title', `${formatHour(r.hour)} · ${r.name}`), el('div', 'row-sub', `${r.size} Personen · ${SEGMENTS[r.segment].icon} ${SEGMENTS[r.segment].name}`));
+      row.append(main, el('div', `badge ${r.status === 'noShow' ? 'bad' : 'ok'}`, label[r.status] ?? r.status));
+      content.append(row);
+    }
+  };
+
+  const renderGoals = (s: SimState) => {
+    content.append(el('div', 'panel-foot', `${s.goals.length} von ${GOALS.length} Zielen erreicht`));
+    for (const g of GOALS) {
+      const done = s.goals.includes(g.id);
+      const row = el('div', `goal ${done ? 'done' : ''}`);
+      row.append(el('span', 'goal-icon', done ? '✅' : g.icon), el('span', '', g.title));
+      content.append(row);
+    }
+  };
+
+  const render = (s: SimState) => {
+    sim = s;
+    const needs = tab === 'check' ? computeNeeds(s).map((n) => Math.round(n.value * 20)).join() : '';
+    const key = `${tab}|${needs}|${s.feedback.length}:${s.feedback[0]?.text ?? ''}|${s.goals.length}|${s.reservations.map((r) => r.status).join()}|${Math.round(s.story.reputation)}|${s.story.log.length}|${s.story.modifiers.length}`;
+    if (key === lastKey) return;
+    lastKey = key;
+    bar.set(tab);
+    content.replaceChildren();
+    if (tab === 'check') renderCheck(s);
+    else if (tab === 'city') renderCity(s);
+    else if (tab === 'voices') renderVoices(s);
+    else if (tab === 'bookings') renderBookings(s);
+    else renderGoals(s);
+  };
+
+  return {
+    open(s: SimState, initial: Tab = 'check') {
+      tab = initial;
+      lastKey = '';
+      render(s);
+      sheet.open();
+    },
+    refresh(s: SimState) {
+      if (sheet.isOpen) render(s);
+    },
+    close: () => sheet.close(),
+  };
+}

@@ -3,9 +3,9 @@ import { stepSim } from '../src/sim/sim';
 import { createSimState, deserialize, serialize } from '../src/sim/state';
 
 describe('sim state', () => {
-  it('has the portrait grid size', () => {
+  it('has a lot with the 12×16 main room, terrace rows and garden', () => {
     const s = createSimState(1);
-    expect(s.grid).toEqual({ width: 12, depth: 16 });
+    expect(s.grid).toEqual({ width: 20, depth: 19 });
   });
 
   it('round-trips through JSON', () => {

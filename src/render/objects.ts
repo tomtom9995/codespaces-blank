@@ -1,29 +1,130 @@
 import * as THREE from 'three';
 import { footprint } from '../sim/catalog';
 import type { PlacedObject } from '../sim/state';
+import { CATALOG } from '../sim/catalog';
+import { contactShadow } from './contact';
 import { createObjectMesh } from './meshes';
+import { buildBatch } from './merge';
+import { ModelLibrary } from './models';
 import { PALETTE } from './palette';
 
 /** Keeps one mesh per placed object in sync with the sim's object list. */
+/** Layer of the per-object pick meshes: raycast, but never drawn. */
+export const PICK_LAYER = 1;
+
+/** Moves an object's meshes to the pick layer; lights stay drawn. */
+function toPickLayer(root: THREE.Object3D): void {
+  root.traverse((o) => {
+    if (!(o as THREE.Light).isLight) o.layers.set(PICK_LAYER);
+  });
+}
+
 export class ObjectLayer {
   readonly group = new THREE.Group();
+  /** One group per placed object (pick layer only); raycast this. */
+  readonly pickRoot = new THREE.Group();
+  /** What is actually drawn: all objects merged into one mesh per material. */
+  private readonly batch = new THREE.Group();
+  private dirty = false;
   private readonly meshes = new Map<number, THREE.Group>();
+  private readonly placed = new Map<number, string>();
+  private hiddenId = 0;
+  readonly models = new ModelLibrary();
+
+  /** Replaces the procedural parts with a GLB model once it has loaded (if one exists). */
+  private swapInModel(mesh: THREE.Group, type: PlacedObject['type']): void {
+    void this.models.get(type).then((model) => {
+      if (!model || !mesh.parent) return;
+      for (const child of [...mesh.children]) {
+        if (child.userData.noPick || child.name === 'lampLight') continue; // keep contact shadow + light
+        mesh.remove(child);
+      }
+      mesh.add(model);
+      toPickLayer(model);
+      this.dirty = true;
+    });
+  }
+
+  /** Real point lights in floor lamps (quality "high" only). */
+  private lampLights = false;
+
+  setLampLights(on: boolean): void {
+    if (on === this.lampLights) return;
+    this.lampLights = on;
+    for (const mesh of this.meshes.values()) {
+      if (mesh.userData.type !== 'lamp') continue;
+      const light = mesh.getObjectByName('lampLight');
+      if (on && !light) addLampLight(mesh);
+      if (!on && light) mesh.remove(light);
+    }
+  }
+
+  /** Lamp brightness follows the time of day (0 = day, 1 = night). */
+  updateLamps(level: number): void {
+    if (!this.lampLights) return;
+    for (const mesh of this.meshes.values()) {
+      const light = mesh.getObjectByName('lampLight') as THREE.PointLight | undefined;
+      if (light) light.intensity = 0.4 + level * 5;
+    }
+  }
+
+  /** Hides one object (while it is being dragged). */
+  setHidden(id: number): void {
+    if (this.hiddenId) {
+      const m = this.meshes.get(this.hiddenId);
+      if (m) m.visible = true;
+    }
+    this.hiddenId = id;
+    const m = this.meshes.get(id);
+    if (m) m.visible = false;
+    this.dirty = true;
+  }
+
+  constructor() {
+    this.group.add(this.pickRoot, this.batch);
+  }
+
+  /** Rebuilds the merged draw batch after changes (call once per frame). */
+  flush(): void {
+    if (!this.dirty) return;
+    this.dirty = false;
+    buildBatch(this.pickRoot, this.batch);
+  }
 
   sync(objects: readonly PlacedObject[]): void {
     const seen = new Set<number>();
     for (const o of objects) {
       seen.add(o.id);
-      if (this.meshes.has(o.id)) continue;
+      const key = `${o.x},${o.z},${o.rot}`;
+      const existing = this.meshes.get(o.id);
+      if (existing) {
+        if (this.placed.get(o.id) !== key) {
+          placeMesh(existing, o);
+          this.placed.set(o.id, key);
+          this.dirty = true;
+        }
+        continue;
+      }
+      this.placed.set(o.id, key);
       const mesh = createObjectMesh(o.type);
       mesh.userData.objectId = o.id;
+      addContactShadow(mesh, o.type);
+      if (o.type === 'lamp' && this.lampLights) addLampLight(mesh);
+      this.swapInModel(mesh, o.type);
       placeMesh(mesh, o);
       this.meshes.set(o.id, mesh);
-      this.group.add(mesh);
+      toPickLayer(mesh);
+      this.pickRoot.add(mesh);
+      this.dirty = true;
     }
     for (const [id, mesh] of this.meshes) {
       if (seen.has(id)) continue;
-      this.group.remove(mesh);
+      const light = mesh.getObjectByName('lampLight');
+      if (light) mesh.remove(light);
+      this.pickRoot.remove(mesh);
       this.meshes.delete(id);
+      this.dirty = true;
+      this.placed.delete(id);
     }
   }
 }
@@ -34,52 +135,69 @@ export function placeMesh(mesh: THREE.Object3D, o: Pick<PlacedObject, 'type' | '
   mesh.rotation.y = (o.rot * Math.PI) / 2;
 }
 
-/** Translucent green/red preview of an object in build mode. */
+type Part = Pick<PlacedObject, 'type' | 'x' | 'z' | 'rot'>;
+
+/** Translucent green/red preview of one object or a whole table set. */
 export class Ghost {
   readonly group = new THREE.Group();
-  private mesh: THREE.Group | null = null;
+  private meshes: THREE.Group[] = [];
+  private pads: THREE.Mesh[] = [];
   private key = '';
   private readonly ok = new THREE.MeshBasicMaterial({
     color: PALETTE.ghostOk,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.5,
     depthWrite: false,
   });
   private readonly bad = new THREE.MeshBasicMaterial({
     color: PALETTE.ghostBad,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.5,
     depthWrite: false,
   });
-  private readonly pad: THREE.Mesh;
+  private readonly padGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 
   constructor() {
-    this.pad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.ok);
-    this.pad.position.y = 0.015;
-    this.group.add(this.pad);
     this.group.visible = false;
   }
 
-  show(o: Pick<PlacedObject, 'type' | 'x' | 'z' | 'rot'>, valid: boolean): void {
-    const key = o.type;
+  show(o: Part, valid: boolean): void {
+    this.showParts([o], valid);
+  }
+
+  showParts(parts: readonly Part[], valid: boolean): void {
+    const key = parts.map((p) => p.type).join();
     if (key !== this.key) {
-      if (this.mesh) this.group.remove(this.mesh);
-      this.mesh = createObjectMesh(o.type);
-      this.mesh.traverse((c) => {
-        if (c instanceof THREE.Mesh) c.castShadow = false;
+      this.group.clear();
+      this.meshes = parts.map((p) => {
+        const m = createObjectMesh(p.type);
+        m.traverse((c) => {
+          if (c instanceof THREE.Mesh) c.castShadow = false;
+        });
+        this.group.add(m);
+        return m;
       });
-      this.group.add(this.mesh);
+      this.pads = parts.map(() => {
+        const pad = new THREE.Mesh(this.padGeo, this.ok);
+        this.group.add(pad);
+        return pad;
+      });
       this.key = key;
     }
     const m = valid ? this.ok : this.bad;
-    this.mesh?.traverse((c) => {
-      if (c instanceof THREE.Mesh) c.material = m;
+    parts.forEach((p, i) => {
+      const mesh = this.meshes[i];
+      const pad = this.pads[i];
+      if (!mesh || !pad) return;
+      mesh.traverse((c) => {
+        if (c instanceof THREE.Mesh) c.material = m;
+      });
+      placeMesh(mesh, p);
+      const { w, d } = footprint(p.type, p.rot);
+      pad.material = m;
+      pad.scale.set(w, 1, d);
+      pad.position.set(p.x + w / 2, 0.02, p.z + d / 2);
     });
-    this.pad.material = m;
-    if (this.mesh) placeMesh(this.mesh, o);
-    const { w, d } = footprint(o.type, o.rot);
-    this.pad.scale.set(w, 1, d);
-    this.pad.position.set(o.x + w / 2, 0.015, o.z + d / 2);
     this.group.visible = true;
   }
 
@@ -121,4 +239,28 @@ export class SelectionOutline {
   hide(): void {
     this.group.visible = false;
   }
+}
+
+/** Footprint-sized soft shadow; tables and big pieces get a stronger one. */
+function addContactShadow(mesh: THREE.Group, type: PlacedObject['type']): void {
+  const def = CATALOG[type];
+  const strong = type === 'table2' || type === 'table4' || type === 'counter' || type === 'stove' || type === 'aquarium';
+  const pad = type === 'chair' ? 1.0 : type === 'plant' || type === 'lamp' || type === 'heater' || type === 'parasol' ? 0.8 : 1.2;
+  mesh.add(contactShadow(def.w * pad, def.d * pad, strong ? 0.6 : 0.45));
+}
+
+const MAX_LAMP_LIGHTS = 8;
+let lampLightCount = 0;
+
+/** Warm point light inside a floor lamp shade (capped for performance). */
+function addLampLight(mesh: THREE.Group): void {
+  if (lampLightCount >= MAX_LAMP_LIGHTS) return;
+  const light = new THREE.PointLight(0xffc27a, 2, 4.5, 2);
+  light.name = 'lampLight';
+  light.position.set(0, 1.35, 0);
+  mesh.add(light);
+  lampLightCount++;
+  light.addEventListener('removed', () => {
+    lampLightCount--;
+  });
 }

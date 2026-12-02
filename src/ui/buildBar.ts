@@ -1,57 +1,114 @@
-import { CATALOG, OBJECT_TYPES, type ObjectType } from '../sim/catalog';
+import { CATALOG, CATEGORY_NAMES, OBJECT_TYPES, type Category, type ObjectType } from '../sim/catalog';
+import { SETS, setCost, type SetId } from '../sim/world';
 import { button, el } from './dom';
 import { formatMoney } from './format';
 
+export type BuildItem = { kind: 'set'; id: SetId } | { kind: 'object'; type: ObjectType };
+
+export function itemKey(item: BuildItem): string {
+  return item.kind === 'set' ? `set:${item.id}` : item.type;
+}
+
+export function itemCost(item: BuildItem): number {
+  return item.kind === 'set' ? setCost(item.id) : CATALOG[item.type].cost;
+}
+
+export function itemName(item: BuildItem): string {
+  return item.kind === 'set' ? SETS[item.id].name : CATALOG[item.type].name;
+}
+
 export interface BuildBarHandlers {
-  onSelect(type: ObjectType): void;
+  onSelect(item: BuildItem): void;
   onRotate(): void;
-  onConfirm(): void;
-  onCancel(): void;
+  onUndo(): void;
   onClose(): void;
 }
 
-/** Bottom sheet for build mode: catalog strip + rotate / ✕ / ✓ / Fertig. */
+const CATEGORIES: Category[] = ['seating', 'kitchen', 'decor', 'outdoor'];
+
+/** Bottom sheet for build mode: category tabs, item strip, undo / rotate / done. */
 export function mountBuildBar(root: HTMLElement, h: BuildBarHandlers) {
   const sheet = el('div', 'sheet build-sheet hidden');
+  const cats = el('div', 'tabs build-cats');
   const strip = el('div', 'catalog');
-  const items = new Map<ObjectType, HTMLButtonElement>();
-  for (const type of OBJECT_TYPES) {
-    const def = CATALOG[type];
-    const b = button('catalog-item', '', () => h.onSelect(type));
-    b.append(el('span', 'ci-icon', def.icon), el('span', 'ci-name', def.name), el('span', 'ci-price', formatMoney(def.cost)));
-    items.set(type, b);
-    strip.appendChild(b);
+  const items = new Map<string, { btn: HTMLButtonElement; item: BuildItem }>();
+  let category: Category = 'seating';
+
+  const catButtons = new Map<Category, HTMLButtonElement>();
+  for (const c of CATEGORIES) {
+    const b = button('tab', CATEGORY_NAMES[c], () => {
+      category = c;
+      renderStrip();
+    });
+    catButtons.set(c, b);
+    cats.append(b);
   }
-  const hint = el('div', 'build-hint', 'Wähle ein Objekt und tippe auf den Boden');
+
+  const makeItem = (item: BuildItem): HTMLButtonElement => {
+    const icon = item.kind === 'set' ? SETS[item.id].icon : CATALOG[item.type].icon;
+    const hint = item.kind === 'set' ? SETS[item.id].hint : (CATALOG[item.type].hint ?? '');
+    const b = button('catalog-item', '', () => h.onSelect(item));
+    if (item.kind === 'set') b.classList.add('is-set');
+    b.append(
+      el('span', 'ci-icon', item.kind === 'set' ? `${icon}🪑` : icon),
+      el('span', 'ci-name', itemName(item)),
+      el('span', 'ci-price', formatMoney(itemCost(item))),
+      el('span', 'ci-hint', hint),
+    );
+    return b;
+  };
+
+  const renderStrip = () => {
+    for (const [c, b] of catButtons) b.classList.toggle('active', c === category);
+    strip.replaceChildren();
+    items.clear();
+    const list: BuildItem[] = [];
+    if (category === 'seating') list.push({ kind: 'set', id: 'set4' }, { kind: 'set', id: 'set2' });
+    for (const t of OBJECT_TYPES) if (CATALOG[t].category === category) list.push({ kind: 'object', type: t });
+    for (const it of list) {
+      const btn = makeItem(it);
+      items.set(itemKey(it), { btn, item: it });
+      strip.append(btn);
+    }
+    api.setSelected(selected);
+    api.setAffordable(cash);
+  };
+
+  const hint = el('div', 'build-hint', '');
   const actions = el('div', 'build-actions');
+  const undo = button('btn', '↶ Zurück', h.onUndo);
+  undo.setAttribute('aria-label', 'Rückgängig');
   const rotate = button('btn round', '↻', h.onRotate);
   rotate.setAttribute('aria-label', 'Drehen');
-  const cancel = button('btn round bad', '✕', h.onCancel);
-  cancel.setAttribute('aria-label', 'Abbrechen');
-  const confirm = button('btn round good', '✓', h.onConfirm);
-  confirm.setAttribute('aria-label', 'Platzieren');
-  const close = button('btn', 'Fertig', h.onClose);
-  actions.append(close, el('div', 'spacer'), rotate, cancel, confirm);
-  sheet.append(strip, hint, actions);
+  const close = button('btn good', 'Fertig', h.onClose);
+  actions.append(undo, el('div', 'spacer'), rotate, close);
+  sheet.append(cats, strip, hint, actions);
   root.appendChild(sheet);
 
-  return {
+  let selected: BuildItem | null = null;
+  let cash = 0;
+  const api = {
     show(visible: boolean) {
       sheet.classList.toggle('hidden', !visible);
+      if (visible) renderStrip();
     },
-    setSelected(type: ObjectType | null) {
-      for (const [t, b] of items) b.classList.toggle('selected', t === type);
+    setSelected(item: BuildItem | null) {
+      selected = item;
+      const key = item ? itemKey(item) : '';
+      for (const [k, v] of items) v.btn.classList.toggle('selected', k === key);
     },
-    setPreview(state: 'none' | 'ok' | 'bad', text: string) {
+    setHint(text: string, state: 'none' | 'ok' | 'bad' = 'none') {
       hint.textContent = text;
       hint.dataset.state = state;
-      confirm.disabled = state !== 'ok';
-      cancel.disabled = state === 'none';
-      rotate.disabled = state === 'none';
     },
-    setAffordable(cash: number) {
-      for (const [t, b] of items) b.classList.toggle('poor', CATALOG[t].cost > cash);
+    setUndo(enabled: boolean) {
+      undo.disabled = !enabled;
+    },
+    setAffordable(value: number) {
+      cash = value;
+      for (const v of items.values()) v.btn.classList.toggle('poor', itemCost(v.item) > value);
     },
   };
+  return api;
 }
 export type BuildBar = ReturnType<typeof mountBuildBar>;

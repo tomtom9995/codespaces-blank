@@ -1,17 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { applyCommand } from '../src/sim/commands';
+import { dayLengthTicks, lastAdmissionTick } from '../src/sim/calendar';
 import { CONFIG } from '../src/sim/config';
+import { LOCATIONS } from '../src/sim/content';
 import { clockText, endDay } from '../src/sim/economy';
 import { createDemoState, createNewGame } from '../src/sim/scenarios';
+import { autoDecide } from '../src/sim/story';
 import { runTicks } from '../src/sim/sim';
 import { fireStaff } from '../src/sim/staff';
 import { createSimState, type SimPhase, type SimState } from '../src/sim/state';
 
 const FULL_DAY = CONFIG.dayTicks + CONFIG.overtimeTicks + 10;
 
+/** Runs a full day, deciding story events with the cheapest option. */
+function runDay(s: SimState): void {
+  for (let i = 0; i < FULL_DAY * 2 && s.phase === 'running'; i++) {
+    if (s.story.pending) autoDecide(s);
+    runTicks(s, 1);
+  }
+}
+
 function playDays(s: SimState, days: number): void {
   for (let d = 0; d < days && s.phase !== 'gameOver'; d++) {
-    runTicks(s, FULL_DAY);
+    runDay(s);
     const phase: SimPhase = s.phase as SimPhase;
     expect(['report', 'gameOver']).toContain(phase);
     if (phase === 'report') expect(applyCommand(s, { type: 'startDay' }).ok).toBe(true);
@@ -25,9 +36,12 @@ describe('day cycle', () => {
     expect(s.phase).toBe('report');
     const r = s.reports[0];
     expect(r?.day).toBe(1);
-    expect(r?.wages).toBe(2 * CONFIG.wages.waiter + 2 * CONFIG.wages.cook);
-    expect(r?.rent).toBe(CONFIG.rentPerDay);
-    expect(r?.profit).toBeCloseTo((r?.revenue ?? 0) - (r?.foodCost ?? 0) - (r?.wages ?? 0) - (r?.rent ?? 0), 5);
+    expect(r?.wages).toBe(s.staff.reduce((sum, m) => sum + m.wage, 0));
+    expect(r?.rent).toBe(LOCATIONS[s.setup.location].rentPerDay);
+    expect(r?.profit).toBeCloseTo(
+      (r?.revenue ?? 0) - (r?.foodCost ?? 0) - (r?.wages ?? 0) - (r?.rent ?? 0) - (r?.marketing ?? 0),
+      5,
+    );
     expect(s.groups).toHaveLength(0);
     // Paused until the player starts the next day.
     const tick = s.tick;
@@ -40,9 +54,9 @@ describe('day cycle', () => {
 
   it('closes the doors for new guests late in the day', () => {
     const s = createDemoState(2);
-    runTicks(s, Math.ceil(CONFIG.dayTicks * CONFIG.closingFraction) + 1);
+    runTicks(s, lastAdmissionTick(s) + 1);
     const arrived = s.stats.groupsArrived;
-    runTicks(s, CONFIG.dayTicks * (1 - CONFIG.closingFraction) - 20);
+    runTicks(s, dayLengthTicks(s) - lastAdmissionTick(s) - 20);
     expect(s.stats.groupsArrived).toBe(arrived);
   });
 
@@ -84,10 +98,10 @@ describe('commands', () => {
 
   it('sets menu prices within bounds', () => {
     const s = createSimState(1);
-    applyCommand(s, { type: 'setPrice', dish: 'pasta', price: 999 });
-    expect(s.menu.find((d) => d.id === 'pasta')?.price).toBe(60);
-    applyCommand(s, { type: 'setPrice', dish: 'pasta', price: 0 });
-    expect(s.menu.find((d) => d.id === 'pasta')?.price).toBe(1);
+    applyCommand(s, { type: 'setPrice', dish: 'pomodoro', price: 999 });
+    expect(s.menu.find((d) => d.recipeId === 'pomodoro')?.price).toBe(80);
+    applyCommand(s, { type: 'setPrice', dish: 'pomodoro', price: 0 });
+    expect(s.menu.find((d) => d.recipeId === 'pomodoro')?.price).toBe(1);
   });
 });
 
@@ -104,10 +118,12 @@ describe('balancing (7 days headless, fixed seeds)', () => {
     });
   }
 
-  it('a new game survives a week without player input', () => {
+  it('a new game with a second waiter makes a profit over a week', () => {
     const s = createNewGame(44);
+    applyCommand(s, { type: 'hire', role: 'waiter' });
     playDays(s, 7);
     expect(s.phase).not.toBe('gameOver');
+    expect(s.reports.reduce((sum, r) => sum + r.profit, 0)).toBeGreaterThan(0);
   });
 
   it('without waiters guests are lost and the restaurant loses money', () => {

@@ -15,10 +15,17 @@ export function bindTouchInput(
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
 
+  let holdTimer = 0;
   const onDown = (e: PointerEvent) => {
     el.setPointerCapture(e.pointerId);
     const p = local(e);
     tracker.down(e.pointerId, p.x, p.y, e.timeStamp);
+    // Poll for press-and-hold while the finger rests.
+    window.clearInterval(holdTimer);
+    holdTimer = window.setInterval(() => {
+      tracker.poll(performance.now());
+      if (tracker.activePointers === 0 || tracker.isHolding) window.clearInterval(holdTimer);
+    }, 50);
   };
   const onMove = (e: PointerEvent) => {
     const p = local(e);

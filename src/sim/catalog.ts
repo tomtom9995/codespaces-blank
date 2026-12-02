@@ -1,4 +1,24 @@
-export type ObjectType = 'table2' | 'table4' | 'chair' | 'stove' | 'counter' | 'plant';
+export type ObjectType =
+  | 'table2'
+  | 'table4'
+  | 'chair'
+  | 'stove'
+  | 'counter'
+  | 'plant'
+  | 'lamp'
+  | 'shelf'
+  | 'aquarium'
+  | 'fountain'
+  | 'parasol'
+  | 'heater';
+
+export type Category = 'seating' | 'kitchen' | 'decor' | 'outdoor';
+export const CATEGORY_NAMES: Record<Category, string> = {
+  seating: 'Tische',
+  kitchen: 'Küche',
+  decor: 'Deko',
+  outdoor: 'Draußen',
+};
 
 export interface ObjectDef {
   type: ObjectType;
@@ -12,15 +32,26 @@ export interface ObjectDef {
   d: number;
   /** Number of guests a table seats (tables only). */
   seats?: number;
+  /** Contribution to the room's ambience. */
+  ambience?: number;
+  /** Short description for the build catalog. */
+  hint?: string;
+  category: Category;
 }
 
 export const CATALOG: Readonly<Record<ObjectType, ObjectDef>> = {
-  table2: { type: 'table2', icon: '🍽️', name: 'Tisch (2er)', cost: 120, w: 1, d: 1, seats: 2 },
-  table4: { type: 'table4', icon: '🍽️', name: 'Tisch (4er)', cost: 200, w: 2, d: 1, seats: 4 },
-  chair: { type: 'chair', icon: '🪑', name: 'Stuhl', cost: 40, w: 1, d: 1 },
-  stove: { type: 'stove', icon: '🔥', name: 'Herd', cost: 600, w: 2, d: 1 },
-  counter: { type: 'counter', icon: '🧾', name: 'Theke', cost: 250, w: 2, d: 1 },
-  plant: { type: 'plant', icon: '🪴', name: 'Pflanze', cost: 30, w: 1, d: 1 },
+  table2: { type: 'table2', category: 'seating', icon: '🍽️', name: 'Tisch (2er)', cost: 120, w: 1, d: 1, seats: 2, hint: '2 Plätze' },
+  table4: { type: 'table4', category: 'seating', icon: '🍽️', name: 'Tisch (4er)', cost: 200, w: 2, d: 1, seats: 4, hint: '4 Plätze' },
+  chair: { type: 'chair', category: 'seating', icon: '🪑', name: 'Stuhl', cost: 40, w: 1, d: 1, hint: 'Direkt neben einen Tisch' },
+  stove: { type: 'stove', category: 'kitchen', icon: '🔥', name: 'Herd', cost: 600, w: 2, d: 1, hint: 'Ein Koch pro Herd' },
+  counter: { type: 'counter', category: 'kitchen', icon: '🧾', name: 'Theke', cost: 250, w: 2, d: 1, hint: 'Essensausgabe' },
+  plant: { type: 'plant', category: 'decor', icon: '🪴', name: 'Pflanze', cost: 30, w: 1, d: 1, ambience: 2, hint: 'Ambiente +2' },
+  lamp: { type: 'lamp', category: 'decor', icon: '💡', name: 'Stehlampe', cost: 80, w: 1, d: 1, ambience: 3, hint: 'Ambiente +3' },
+  shelf: { type: 'shelf', category: 'decor', icon: '📚', name: 'Bücherregal', cost: 160, w: 1, d: 1, ambience: 5, hint: 'Ambiente +5' },
+  aquarium: { type: 'aquarium', category: 'decor', icon: '🐠', name: 'Aquarium', cost: 650, w: 2, d: 1, ambience: 10, hint: 'Ambiente +10' },
+  parasol: { type: 'parasol', category: 'outdoor', icon: '⛱️', name: 'Sonnenschirm', cost: 90, w: 1, d: 1, ambience: 2, hint: 'Ambiente +2' },
+  heater: { type: 'heater', category: 'outdoor', icon: '♨️', name: 'Heizpilz', cost: 350, w: 1, d: 1, hint: 'Draußen auch ab 3 °C' },
+  fountain: { type: 'fountain', category: 'decor', icon: '⛲', name: 'Brunnen', cost: 1400, w: 2, d: 2, ambience: 18, hint: 'Ambiente +18' },
 };
 
 export const OBJECT_TYPES = Object.keys(CATALOG) as ObjectType[];

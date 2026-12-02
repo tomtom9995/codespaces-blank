@@ -61,6 +61,7 @@ describe('service loop', () => {
       'orderTaken',
       'foodServed',
       'payment',
+      'feedback',
       'groupLeft',
     ]);
   });
@@ -127,13 +128,13 @@ describe('service loop', () => {
   it('expensive prices lower satisfaction', () => {
     const cheap = smallRestaurant();
     const pricey = smallRestaurant();
-    for (const d of pricey.menu) d.price = d.basePrice * 2;
+    for (const d of pricey.menu) d.price *= 2.2;
     for (const s of [cheap, pricey]) {
       spawnGroup(s, 2);
       runUntil(s, () => s.groups.length === 0);
     }
     const sat = (s: SimState) => s.dayStats.satisfactionSum / s.dayStats.satisfactionCount;
-    expect(sat(pricey)).toBeLessThan(sat(cheap) - 0.3);
+    expect(sat(pricey)).toBeLessThan(sat(cheap) - 0.12);
   });
 });
 

@@ -1,18 +1,71 @@
 import { CONFIG, type StaffRole } from './config';
-import { foodServed, groupPaid, orderTaken } from './guests';
-import { approachCells, moveWalker, pathNextTo, teleport } from './movement';
+import { FIRST_NAMES, LAST_NAMES } from './content';
+import { foodServed, groupPaid, orderTaken, seatGroup } from './guests';
+import { dishQuality, portionCost, recipeOf } from './menu';
+import { nextFloat, nextInt } from './rng';
+import type { Candidate } from './state';
+import { approachCells, moveWalker, pathNextTo, pathTo, teleport } from './movement';
 import type { Order, SimState, Staff, Task } from './state';
 import { createTask, nextOpenTask, removeTask } from './tasks';
 import { computeSeating, objectById } from './world';
 
-const WAITER_TASKS = ['serve', 'collect', 'takeOrder', 'clean'] as const;
+const WAITER_TASKS = ['serve', 'seat', 'collect', 'takeOrder', 'clean'] as const;
 const COOK_TASKS = ['cook'] as const;
+const HOST_TASKS = ['seat'] as const;
+/** Waiters leave fresh guests to the host for a few seconds. */
+const HOST_HEAD_START = 40;
 
-export function hireStaff(state: SimState, role: StaffRole): Staff | null {
+export const ROLE_NAMES: Record<StaffRole, string> = { waiter: 'Kellner', cook: 'Koch', host: 'Empfang' };
+
+export function fairWage(role: StaffRole, skill: number): number {
+  const w = CONFIG.wages[role];
+  return w.base + w.perSkill * skill;
+}
+
+function randomName(state: SimState): string {
+  const f = FIRST_NAMES[nextInt(state.rng, 0, FIRST_NAMES.length - 1)] ?? 'Alex';
+  const l = LAST_NAMES[nextInt(state.rng, 0, LAST_NAMES.length - 1)] ?? 'Meyer';
+  return `${f} ${l}`;
+}
+
+function rollSkill(state: SimState): number {
+  const r = nextFloat(state.rng);
+  return r < 0.3 ? 1 : r < 0.65 ? 2 : r < 0.85 ? 3 : r < 0.96 ? 4 : 5;
+}
+
+/** Fresh applicants: two per role, regenerated every morning. */
+export function generateCandidates(state: SimState): void {
+  state.candidates = [];
+  for (const role of ['waiter', 'cook', 'host'] as const) {
+    for (let i = 0; i < 2; i++) {
+      const skill = rollSkill(state);
+      state.candidates.push({
+        id: state.nextId++,
+        role,
+        name: randomName(state),
+        skill,
+        wage: Math.round(fairWage(role, skill) * (0.9 + nextFloat(state.rng) * 0.3)),
+      });
+    }
+  }
+}
+
+export function hireStaff(
+  state: SimState,
+  role: StaffRole,
+  opts: { name?: string; skill?: number; wage?: number } = {},
+): Staff | null {
   if (state.staff.filter((s) => s.role === role).length >= CONFIG.maxStaffPerRole) return null;
+  const skill = opts.skill ?? 2;
   const s: Staff = {
     id: state.nextId++,
     role,
+    name: opts.name ?? randomName(state),
+    skill,
+    xp: 0,
+    morale: 0.75,
+    wage: opts.wage ?? fairWage(role, skill),
+    busyTicks: 0,
     x: 0,
     z: 0,
     px: 0,
@@ -28,12 +81,80 @@ export function hireStaff(state: SimState, role: StaffRole): Staff | null {
   return s;
 }
 
+export function hireCandidate(state: SimState, candidateId: number): Staff | 'notFound' | 'staffLimit' {
+  const c: Candidate | undefined = state.candidates.find((x) => x.id === candidateId);
+  if (!c) return 'notFound';
+  const s = hireStaff(state, c.role, { name: c.name, skill: c.skill, wage: c.wage });
+  if (!s) return 'staffLimit';
+  state.candidates = state.candidates.filter((x) => x.id !== candidateId);
+  return s;
+}
+
+/** +12 % wage, noticeably better mood. */
+export function raiseWage(state: SimState, id: number): boolean {
+  const s = state.staff.find((m) => m.id === id);
+  if (!s) return false;
+  s.wage = Math.round(s.wage * 1.12);
+  s.morale = Math.min(1, s.morale + 0.15);
+  return true;
+}
+
 export function fireStaff(state: SimState, id: number): boolean {
   const s = state.staff.find((m) => m.id === id);
   if (!s) return false;
   releaseTask(state, s);
   state.staff = state.staff.filter((m) => m.id !== id);
   return true;
+}
+
+/** The host waits beside the queue spot, just inside the door. */
+function goToHostSpot(state: SimState, s: Staff): void {
+  if (s.path.length > 0) return;
+  const wait = state.waitCell;
+  for (const spot of [wait + 1, wait - 1]) {
+    if (state.occupancy[spot] !== 0) continue;
+    if (Math.round(s.x) + Math.round(s.z) * state.grid.width === spot) return;
+    const p = pathTo(state, s, spot);
+    if (p) s.path = p;
+    return;
+  }
+}
+
+/**
+ * Idle staff wait at their station instead of standing in the doorway:
+ * cooks by a stove, waiters by the counter (the pass).
+ */
+function goToStation(state: SimState, s: Staff): void {
+  if ((state.tick + s.id) % 10 !== 0) return; // no need to check every tick
+  const type = s.role === 'cook' ? 'stove' : 'counter';
+  const station = state.objects.find((o) => o.type === type) ?? state.objects.find((o) => o.type === 'stove');
+  if (!station) return;
+  const cells = approachCells(state, station.id);
+  const x = Math.round(s.x);
+  const z = Math.round(s.z);
+  const w = state.grid.width;
+  const adjacent = cells.some((c) => Math.abs((c % w) - x) + Math.abs(Math.floor(c / w) - z) === 1);
+  if (adjacent) return;
+  const path = pathNextTo(state, s, cells);
+  if (path) s.path = path;
+}
+
+/** Duration multiplier: skilled, happy staff work faster. */
+export function workFactor(s: Staff): number {
+  return (1.3 - 0.08 * s.skill) * (1.2 - 0.4 * s.morale);
+}
+
+function walkSpeed(s: Staff): number {
+  return CONFIG.staffSpeed * (0.82 + 0.06 * s.skill) * (0.85 + 0.3 * s.morale);
+}
+
+function gainXp(state: SimState, s: Staff): void {
+  s.xp += 1;
+  if (s.skill < 5 && s.xp >= 25 * s.skill) {
+    s.xp = 0;
+    s.skill += 1;
+    state.events.push({ type: 'skillUp', name: s.name, skill: s.skill });
+  }
 }
 
 /** Puts the staff member's task back in the queue. */
@@ -56,19 +177,32 @@ function orderById(state: SimState, id: number): Order | undefined {
 
 export function stepStaff(state: SimState): void {
   for (const s of state.staff) {
-    if (!s.taskId) assign(state, s);
-    moveWalker(state, s, CONFIG.staffSpeed);
-    if (s.taskId && s.path.length === 0) work(state, s);
+    if (s.role === 'host' && !s.taskId) {
+      assign(state, s);
+      if (!s.taskId) goToHostSpot(state, s);
+    } else if (!s.taskId) assign(state, s);
+    if (!s.taskId && s.path.length === 0 && s.role !== 'host') goToStation(state, s);
+    moveWalker(state, s, walkSpeed(s));
+    if (s.taskId) {
+      s.busyTicks += 1;
+      if (s.path.length === 0) work(state, s);
+    }
   }
 }
 
 function assign(state: SimState, s: Staff): void {
   // Try open tasks in priority order until one is reachable.
-  const kinds = s.role === 'cook' ? COOK_TASKS : WAITER_TASKS;
+  const kinds = s.role === 'cook' ? COOK_TASKS : s.role === 'host' ? HOST_TASKS : WAITER_TASKS;
   const skipped = new Set<number>();
+  const hostAround = s.role === 'waiter' && state.staff.some((m) => m.role === 'host' && m.morale > 0.15);
   for (;;) {
     const t = nextOpenTask(state, kinds);
     if (!t || skipped.has(t.id)) return;
+    if (hostAround && t.kind === 'seat' && state.tick - t.since < HOST_HEAD_START) {
+      skipped.add(t.id);
+      t.assignee = -1;
+      continue;
+    }
     if (begin(state, s, t)) return;
     // Unreachable right now: hide it from this staff member for this tick.
     skipped.add(t.id);
@@ -85,6 +219,17 @@ function begin(state: SimState, s: Staff, t: Task): boolean {
     target = orderById(state, t.ref)?.pickupId ?? 0;
   } else if (t.kind === 'clean') {
     target = t.ref;
+  } else if (t.kind === 'seat') {
+    // Fetch the guests at the door.
+    const p = pathTo(state, s, state.waitCell);
+    if (!p) return false;
+    s.path = p;
+    t.assignee = s.id;
+    s.taskId = t.id;
+    s.stage = 'go';
+    s.targetId = 0;
+    s.timer = 0;
+    return true;
   } else {
     target = state.groups.find((g) => g.id === t.ref)?.tableId ?? 0;
   }
@@ -139,7 +284,7 @@ function work(state: SimState, s: Staff): void {
   // Arrived somewhere: start the timer for the current stage once.
   if (s.stage === 'go' || s.stage === 'goDeliver') {
     s.stage = s.stage === 'go' ? 'work' : 'deliver';
-    s.timer = stageDuration(state, t, s.stage);
+    s.timer = stageDuration(state, t, s.stage, s);
     if (t.kind === 'cook' && s.stage === 'work') startCooking(state, t);
   }
   if (s.timer > 0) {
@@ -149,22 +294,30 @@ function work(state: SimState, s: Staff): void {
   finishStage(state, s, t);
 }
 
-function stageDuration(state: SimState, t: Task, stage: Staff['stage']): number {
+function stageDuration(state: SimState, t: Task, stage: Staff['stage'], s: Staff): number {
+  return Math.max(1, Math.round(baseDuration(state, t, stage) * workFactor(s)));
+}
+
+function baseDuration(state: SimState, t: Task, stage: Staff['stage']): number {
   switch (t.kind) {
     case 'takeOrder':
       return CONFIG.takeOrderTicks;
     case 'collect':
       return CONFIG.collectTicks;
     case 'clean':
-      return CONFIG.cleanTicks;
+      return stage === 'work' ? CONFIG.cleanTicks : CONFIG.pickupTicks;
+    case 'seat':
+      return stage === 'work' ? CONFIG.serveTicks : CONFIG.pickupTicks;
     case 'serve':
       return stage === 'work' ? CONFIG.pickupTicks : CONFIG.serveTicks;
     case 'cook': {
       if (stage !== 'work') return CONFIG.pickupTicks;
       const o = orderById(state, t.ref);
-      const times = (o?.dishes ?? []).map((id) => state.menu.find((d) => d.id === id)?.cookTicks ?? 0);
-      // Longest dish plus a little per extra plate.
-      return Math.max(0, ...times) + Math.max(0, times.length - 1) * 10;
+      const times = (o?.dishes ?? []).map((id) => recipeOf(state, id)?.cookTicks ?? 0).filter((x) => x > 0);
+      // Longest dish plus a third of the others (prepared in parallel).
+      const total = times.reduce((a, b) => a + b, 0);
+      const max = Math.max(0, ...times);
+      return Math.max(10, max + (total - max) * 0.35);
     }
   }
 }
@@ -174,7 +327,7 @@ function startCooking(state: SimState, t: Task): void {
   if (!o) return;
   o.state = 'cooking';
   if (!o.costCharged) {
-    const cost = o.dishes.reduce((sum, id) => sum + (state.menu.find((d) => d.id === id)?.cost ?? 0), 0);
+    const cost = o.dishes.reduce((sum, id) => sum + portionCost(state, id), 0);
     state.cash -= cost;
     state.dayStats.foodCost += cost;
     o.costCharged = true;
@@ -182,6 +335,7 @@ function startCooking(state: SimState, t: Task): void {
 }
 
 function finishStage(state: SimState, s: Staff, t: Task): void {
+  if (s.stage === 'work' || s.stage === 'deliver') gainXp(state, s);
   const group = state.groups.find((g) => g.id === t.ref);
   switch (t.kind) {
     case 'takeOrder': {
@@ -195,6 +349,7 @@ function finishStage(state: SimState, s: Staff, t: Task): void {
           state: 'queued',
           pickupId: 0,
           costCharged: false,
+          quality: 0,
         };
         state.orders.push(order);
         createTask(state, 'cook', order.id);
@@ -206,6 +361,8 @@ function finishStage(state: SimState, s: Staff, t: Task): void {
       const o = orderById(state, t.ref);
       if (!o) return removeTask(state, t.id);
       if (s.stage === 'work') {
+        const qs = o.dishes.map((id) => dishQuality(state, id, s.skill, s.morale));
+        o.quality = qs.length > 0 ? qs.reduce((a, b) => a + b, 0) / qs.length : 0.6;
         o.pickupId = pickupFor(state, s.targetId);
         if (o.pickupId !== s.targetId && goTo(state, s, o.pickupId)) {
           s.stage = 'goDeliver';
@@ -234,7 +391,7 @@ function finishStage(state: SimState, s: Staff, t: Task): void {
         return;
       }
       const g = state.groups.find((x) => x.id === o.groupId);
-      if (g && g.phase === 'waitingFood') foodServed(state, g);
+      if (g && g.phase === 'waitingFood') foodServed(state, g, o.quality);
       state.orders = state.orders.filter((x) => x.id !== o.id);
       removeTask(state, t.id);
       return;
@@ -245,7 +402,31 @@ function finishStage(state: SimState, s: Staff, t: Task): void {
       return;
     }
     case 'clean': {
-      state.dirtyTables = state.dirtyTables.filter((id) => id !== t.ref);
+      if (s.stage === 'work') {
+        state.dirtyTables = state.dirtyTables.filter((id) => id !== t.ref);
+        // Carry the dishes back to the counter.
+        const counter = state.objects.find((o) => o.type === 'counter');
+        if (counter && goTo(state, s, counter.id)) {
+          s.stage = 'goDeliver';
+          s.targetId = counter.id;
+          return;
+        }
+      }
+      removeTask(state, t.id);
+      return;
+    }
+    case 'seat': {
+      if (s.stage === 'work') {
+        const g = state.groups.find((x) => x.id === t.ref);
+        if (g && g.phase === 'waiting' && g.tableId && seatGroup(state, g)) {
+          // Lead the guests to their table.
+          if (goTo(state, s, g.tableId)) {
+            s.stage = 'goDeliver';
+            s.targetId = g.tableId;
+            return;
+          }
+        }
+      }
       removeTask(state, t.id);
       return;
     }

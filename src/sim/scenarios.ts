@@ -1,7 +1,10 @@
 import type { ObjectType, Rotation } from './catalog';
-import { CONFIG } from './config';
-import { hireStaff } from './staff';
-import { createSimState, type SimState } from './state';
+import { LOCATIONS } from './content';
+import { checkGoals } from './goals';
+import { generateReservations } from './reservations';
+import { addToMenu, learnRecipe } from './menu';
+import { generateCandidates, hireStaff } from './staff';
+import { DEFAULT_SETUP, createSimState, type RestaurantSetup, type SimState } from './state';
 import { placeObject } from './world';
 
 function placer(s: SimState) {
@@ -27,11 +30,12 @@ function addTable4(put: ReturnType<typeof placer>, x: number, z: number): void {
 
 /**
  * New game: a small starter kitchen, two 2-person and two 4-person tables,
- * one waiter and one cook. The rest of the room is the player's to fill.
+ * a plant, one waiter and one cook. The rest of the room is the player's to fill.
  */
-export function createNewGame(seed: number): SimState {
-  const s = createSimState(seed);
-  s.cash = 100000;
+export function createNewGame(seed: number, setup: RestaurantSetup = DEFAULT_SETUP): SimState {
+  const s = createSimState(seed, setup);
+  s.layout = setup.location;
+  s.cash = 1e6;
   const put = placer(s);
   put('stove', 0, 0);
   put('counter', 2, 0);
@@ -39,22 +43,26 @@ export function createNewGame(seed: number): SimState {
   addTable4(put, 5, 7);
   addTable2(put, 2, 7);
   addTable2(put, 9, 7);
-  hireStaff(s, 'waiter');
-  hireStaff(s, 'cook');
-  s.cash = CONFIG.startCash;
+  put('plant', 11, 0);
+  hireStaff(s, 'waiter', { skill: 2 });
+  hireStaff(s, 'cook', { skill: 2 });
+  s.cash = LOCATIONS[setup.location].startCash;
+  generateCandidates(s);
+  generateReservations(s);
   return s;
 }
 
 /**
- * Demo: a fully furnished restaurant with kitchen, counter, three 2-person and
- * three 4-person tables, plants, two waiters and two cooks.
+ * Demo: a fully furnished restaurant – kitchen with two stoves and counters,
+ * three 2-person and three 4-person tables, decor, a fuller menu and a team
+ * of two waiters, two cooks and a host.
  */
-export function createDemoState(seed: number): SimState {
-  const s = createSimState(seed);
-  s.cash = 100000;
+export function createDemoState(seed: number, setup: RestaurantSetup = DEFAULT_SETUP): SimState {
+  const s = createSimState(seed, setup);
+  s.layout = setup.location;
+  s.cash = 1e6;
   const put = placer(s);
 
-  // Kitchen
   put('stove', 0, 0);
   put('stove', 2, 0);
   put('counter', 0, 2);
@@ -62,6 +70,10 @@ export function createDemoState(seed: number): SimState {
   put('plant', 11, 0);
   put('plant', 0, 15);
   put('plant', 11, 15);
+  put('lamp', 4, 0);
+  put('shelf', 0, 5, 1);
+  put('aquarium', 9, 14);
+  put('lamp', 0, 11);
 
   for (const [x, z] of [
     [6, 2],
@@ -77,10 +89,21 @@ export function createDemoState(seed: number): SimState {
   ] as const) {
     addTable2(put, x, z);
   }
-  hireStaff(s, 'waiter');
-  hireStaff(s, 'waiter');
-  hireStaff(s, 'cook');
-  hireStaff(s, 'cook');
+  hireStaff(s, 'waiter', { skill: 3 });
+  hireStaff(s, 'waiter', { skill: 2 });
+  hireStaff(s, 'cook', { skill: 3 });
+  hireStaff(s, 'cook', { skill: 2 });
+  hireStaff(s, 'host', { skill: 2 });
+  // A couple of extra recipes so the menu covers every course.
+  for (const r of ['caprese', 'lasagne', 'pannacotta']) {
+    learnRecipe(s, r);
+    addToMenu(s, r);
+  }
   s.cash = 5000;
+  generateCandidates(s);
+  generateReservations(s);
+  // Goals met by the setup itself are not news.
+  checkGoals(s);
+  s.events = [];
   return s;
 }

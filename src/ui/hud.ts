@@ -9,6 +9,11 @@ export interface HudHandlers {
   onStaff(): void;
   onMenu(): void;
   onOptions(): void;
+  onOperations(): void;
+  onClock(): void;
+  onCheck(): void;
+  onMarketing(): void;
+  onQueue(): void;
   onSpeed(speed: Speed): void;
 }
 
@@ -16,9 +21,11 @@ export interface HudHandlers {
 export function mountHud(root: HTMLElement, h: HudHandlers) {
   const top = el('div', 'top-bar');
   const cash = el('div', 'chip cash');
-  const clock = el('div', 'chip clock');
+  const clock = button('chip clock', '', h.onClock);
   const rating = el('div', 'chip rating');
-  top.append(cash, clock, rating);
+  const queue = button('chip queue hidden', '', h.onQueue);
+  queue.setAttribute('aria-label', 'Warteschlange anzeigen');
+  top.append(cash, clock, rating, queue);
   root.appendChild(top);
 
   const speedBar = el('div', 'speed-bar');
@@ -35,19 +42,31 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
     speedButtons.set(s, b);
     speedBar.append(b);
   }
+  const gear = button('seg', '⚙︎', h.onOptions);
+  gear.setAttribute('aria-label', 'Optionen');
+  speedBar.append(gear);
   root.appendChild(speedBar);
+
+  // "What's missing?" hint, like a need alert in a life sim.
+  const need = button('need-chip hidden', '', h.onCheck);
+  root.appendChild(need);
 
   const bottom = el('div', 'bottom-bar');
   bottom.append(
-    button('btn big', '🔨 Bauen', h.onBuild),
+    button('btn big', '🔨', h.onBuild),
     button('btn big', '👥', h.onStaff),
     button('btn big', '📋', h.onMenu),
-    button('btn big', '☰', h.onOptions),
+    button('btn big', '📣', h.onMarketing),
+    button('btn big', '🏢', h.onOperations),
+    button('btn big', '📊', h.onCheck),
   );
-  const [, staffBtn, menuBtn, optBtn] = [...bottom.children] as HTMLButtonElement[];
+  const [buildBtn, staffBtn, menuBtn, mkBtn, opBtn, checkBtn] = [...bottom.children] as HTMLButtonElement[];
+  opBtn?.setAttribute('aria-label', 'Betrieb');
+  mkBtn?.setAttribute('aria-label', 'Marketing');
+  buildBtn?.setAttribute('aria-label', 'Bauen');
   staffBtn?.setAttribute('aria-label', 'Personal');
   menuBtn?.setAttribute('aria-label', 'Speisekarte');
-  optBtn?.setAttribute('aria-label', 'Optionen');
+  checkBtn?.setAttribute('aria-label', 'Restaurant-Check');
   root.appendChild(bottom);
 
   return {
@@ -56,8 +75,8 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
       if (cash.textContent !== text) cash.textContent = text;
       cash.classList.toggle('negative', value < 0);
     },
-    setClock(day: number, time: string, closing: boolean) {
-      const text = `Tag ${day} · ${time}${closing ? ' 🔒' : ''}`;
+    setClock(weekday: string, time: string, weather: string, closing: boolean) {
+      const text = `${weather} ${weekday} ${time}${closing ? ' 🔒' : ''}`;
       if (clock.textContent !== text) clock.textContent = text;
     },
     setRating(value: number) {
@@ -66,6 +85,19 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
     },
     setSpeed(speed: Speed) {
       for (const [s, b] of speedButtons) b.classList.toggle('active', s === speed);
+    },
+    /** Waiting line in front of the door; `urgency` 0..1 colours the chip. */
+    setQueue(groups: number, urgency: number) {
+      queue.classList.toggle('hidden', groups === 0);
+      queue.dataset.level = urgency > 0.7 ? 'bad' : urgency > 0.4 ? 'warn' : 'ok';
+      const text = `🚶 ${groups}`;
+      if (queue.textContent !== text) queue.textContent = text;
+    },
+    /** Shows the most urgent need (or hides the chip). */
+    setNeed(text: string | null, severe: boolean) {
+      need.classList.toggle('hidden', !text);
+      need.classList.toggle('severe', severe);
+      if (text && need.textContent !== text) need.textContent = text;
     },
     setMode(mode: Mode) {
       bottom.classList.toggle('hidden', mode === 'build');

@@ -89,3 +89,477 @@ Mobiler Restaurant-Simulator (Aufbau-Sim im Stil von „Restaurant Empire“, 20
 - [x] Sounds per WebAudio-Synth (Tür, Kasse, verärgert, Bauen, Verkaufen, Klick, Tagesende), Ton an/aus im Menü
 - [x] Tutorial-Hinweise (nacheinander, abhängig vom Spielstand, „Tipps wieder anzeigen“ im Menü)
 - [x] Performance: geteilte Geometrien/Materialien, InstancedMesh für Boden und Teller, DPR ≤ 2, Pause bei verstecktem Tab
+
+## Ausbau „Tiefe“ (M6–M10)
+
+Vorbild sind die Systeme klassischer Restaurant-Aufbausims wie *Restaurant Empire* (2003):
+- Rezepte mit Zutatenqualität, Kochzeit und Schwierigkeit
+- Personal mit Können, Gehalt und Stimmung
+- Pflichtrolle Empfang
+- Deko und Ambiente
+- Werbebudget
+- Auswahl auf der Speisekarte
+- Abwägung zwischen Qualität und Kosten
+
+Übernommen werden nur Mechaniken. Namen, Figuren, Story, Rezeptliste und Optik sind eigene Inhalte.
+
+### M6 Onboarding
+- [x] Neues Spiel startet mit einem Assistenten: Restaurantname, **Standort** (Miete, Laufkundschaft, Gästemix), **Küche** (bestimmt den Rezeptpool), **Look** (Farbwelt für Boden, Wände, Möbel)
+- [x] Look wirkt im Rendering, Standort und Küche wirken in der Sim
+
+### M7 Rezepte & Speisekarte
+- [x] Rezeptpool je Küche mit Gängen (Vorspeise, Hauptgang, Dessert, Getränk), Schwierigkeit, Kochzeit, Einsatz
+- [x] Karte mit bis zu 8 Gerichten, Rezepte dazulernen (kostet), **Zutatenqualität** Einfach/Standard/Premium
+- [x] Gäste bestellen mehrere Gänge; die Essensqualität ergibt sich aus Zutaten, Koch-Können und Schwierigkeit
+
+### M8 Personal-Tiefe
+- [x] Bewerbermarkt (täglich neu) mit Namen, Können 1–5 und Gehaltsforderung
+- [x] Stimmung (Auslastung, Gehalt), Gehaltserhöhung, Kündigung bei schlechter Stimmung
+- [x] Erfahrung → Können steigt; Können und Stimmung wirken auf Tempo und Qualität
+- [x] Neue Rolle **Empfang**: begrüßt, macht geduldiger
+
+### M9 Ambiente, Werbung, Gästetypen
+- [x] Deko-Objekte (Lampe, Bücherregal, Aquarium, Brunnen) mit Ambiente-Wert
+- [x] Werbebudget (Keine/Flyer/Zeitung/Radio) mit Tageskosten und mehr Andrang
+- [x] Gästetypen Sparfuchs/Normal/Feinschmecker mit eigenen Ansprüchen an Preis, Qualität und Ambiente; der Standort bestimmt den Mix
+
+### M10 Restaurant-Check („Was fehlt?“)
+- [x] Bedürfnis-Leisten wie in Simulationen: Plätze, Service, Küche, Essen, Preise, Auswahl, Ambiente, Personal, Sauberkeit
+- [x] Die dringendste Baustelle steht als Hinweis im HUD, dazu eine konkrete Empfehlung
+- [x] Gästestimmen (Lob/Beschwerden) und Top-Beschwerden im Tagesbericht
+- [x] Ziele/Erfolge als Orientierung (11 Ziele, Toast beim Erreichen)
+
+### M11 Marketing & Warteschlange
+- [x] Eigenes 📣 Marketing-Panel: 5 kombinierbare Werbekanäle (Flyer, Social Media, Zeitung, Radio, Gourmet-Magazin) mit Andrang, Kosten und Zielgruppe; abnehmender Grenznutzen
+- [x] Aktionen: Mittagsmenü (11–14 Uhr), Happy Hour (17–19 Uhr), Stammkundenkarte – Rabatt gegen Andrang/Zufriedenheit
+- [x] „Wirkung“: aktueller Gästemix vs. Standort, Andrangsfaktor, Werbekosten
+- [x] Sichtbare Warteschlange auf dem Gehweg vor der Tür (Gruppen rücken auf, Ungeduldige gehen die Straße runter), Schild über der Schlange, 🚶-Chip im HUD (Farbe = Geduld, antippen springt zur Tür), „🚫 Voll“ bei voller Schlange
+- [x] Spielstand v4 → v5 wird migriert (kein Neustart nötig)
+
+### M12 Bauen 2.0
+- [x] Tippen platziert sofort (kein ✓ mehr), Halten & Ziehen zielt mit Vorschau, Loslassen platziert
+- [x] Tisch-Sets (2er/4er inkl. Stühle, automatisch ausgerichtet), Kategorien Tische/Küche/Deko/Draußen
+- [x] Rückgängig (volle Erstattung), Möbel halten & ziehen = verschieben, Karte mit Drehen/Verschieben/Verkaufen
+
+### M13 Betrieb & Kalender
+- [x] Kalender: Wochentage (Fr/Sa voll), Jahreszeiten à 14 Tage, Start im Herbst oder Winter (gewürfelt), tägliches Wetter mit Temperatur
+- [x] Öffnungszeiten 7–2 Uhr (ab morgen gültig), Andrangskurve über den Tag (Mittag/Abend), Löhne skalieren mit der Länge
+- [x] Trinkgeld-Regelung (Kellner / Topf / Haus) mit Wirkung auf Stimmung bzw. Kasse; Kartenzahlung (Gebühr vs. zufriedenere Gäste)
+
+### M14 Ausbau
+- [x] Größeres Grundstück: Terrasse vor der Tür (2 Stufen, Wochen-Genehmigung, nur bei Wetter, Winterpause), Biergarten rechts (2 Stufen, Seitentür), Heizpilz, Sonnenschirm
+- [x] Wände mit Türen (Wegfindung), Gäste mit Vorliebe für draußen
+- [x] Nebengeschäft (Kiosk / Café to go / Imbiss, 3 Stufen) und Keller-Club (Keller ausbauen → Club, Nächte, Eintritt, 3 Stufen) mit Abendabrechnung
+- [x] Grundriss je Standort (L-Form, Säulenhalle, Gewölbe mit Kamin, Salon), Fenster
+- [x] 🏢 Betrieb-Panel (Zeiten, Kasse, Ausbau), Wetter + Wochentag im HUD, Optionen über ⚙︎
+- [x] Leerlauf: Köche warten am Herd, Kellner an der Theke statt im Eingang
+- [x] Spielstand v5 → v6 migriert (bestehende Räume bleiben offen)
+
+### M16 Realistischer Service
+- [x] Gäste setzen sich nicht mehr selbst: Oberkellner (Empfang) holt sie an der Tür ab und führt sie zum Tisch; ohne Empfang übernimmt ein Kellner (Aufgabe „Platzieren“)
+- [x] Reservierungen: tägliches Reservierungsbuch, Tisch 30 Min. vorher freigehalten (Schild „📅 19:30“), Vorrang an der Tür, ~10 % No-Shows geben den Tisch wieder frei
+- [x] Kellner tragen nach dem Abräumen das Geschirr zur Theke; Leerlauf an der Station
+- [x] Spielstand v6 → v7
+
+### M17 Story & Entscheidungen
+- [x] Stadt-Ruf (0–100, steuert den Andrang, folgt langsam der Bewertung) und Image (Imbiss ↔ Feinschmecker, verschiebt den Gästemix)
+- [x] Entscheidungs-Ereignisse im Nachrichten-Stil, pausieren den Tag bis zur Wahl; Optionen mit Kosten/Folgen
+- [x] Handlungsstränge: UNESCO-Bewerbung (Unterstützen → Gutachter-Besuch → Entscheidung, Sieg = dauerhaft Touristen), Burger-Kette → anonyme Anzeige → Gesundheitsamt-Kontrolle (Hygiene-Wert), Billig-Lieferant → Gammelfleisch-Skandal
+- [x] Einzelereignisse: Mieterhöhung, Kritiker (Urteil am Abend nach Zufriedenheit), Influencerin, Baustelle, Bank-Krise (Entlassen / Kredit / Billigzutaten), Stadtfest, Hitzewelle
+- [x] Zeitlich begrenzte Effekte (Andrang, Gästemix, Einsatz, Qualität, Miete, Zufriedenheit, Tageskosten)
+- [x] Check → „Stadt“: Ruf, Image, laufende Effekte, Chronik; „Buch“: Reservierungen
+- [x] Spielstand v7 → v8
+
+### M15 Grafik
+- [x] Perspektivische Kamera statt Iso-Ortho, mit zwei Fingern drehbar; Wände zur Kamera klappen automatisch weg (Puppenhaus-Ansicht)
+- [x] Prozedurale Texturen: Dielen/Fliesen je Look, Holzdeck, Rasen, Kies, Pflaster, Asphalt
+- [x] Tag-Nacht-Licht nach Spielzeit (Sonnenlauf, Himmelsverlauf, Nebel), leuchtende Fenster/Lampen/Kamin/Lichterketten mit Bloom
+- [x] Neutral-Tonemapping + Umgebungslicht, feinere Schatten; Grafik-Option „Schön/Schnell“
+- [x] Umgebung: Straße, Bäume, Laternen, Nachbarhäuser, Markise über der Tür, Pflanzkübel an der Terrasse
+- [x] Figuren mit Beinen/Armen und Laufbewegung
+
+## Stand & Übergabe
+
+**Erledigt:** M0–M17 (Branch `claude/restaurant-sim-setup-66gvl4`, offener PR #5). 124 Tests grün, Spielstand v8 mit Migrationen ab v4.
+
+**Arbeitsweise für die nächsten Sessions:**
+- Pro Session **ein Schritt** aus „Session-Schritte“ (V1a, V1b, …): Ablauf siehe dort.
+- `src/sim` bleibt bei allen V- und G-Paketen unangetastet: reine Grafik, Render-Schicht und UI.
+- Vor jedem Commit `npm run check` und `npm run build` laufen lassen.
+- Für den Vorher-/Nachher-Vergleich `npm run shot` mit `?scenario=demo` und gleicher Kamera nutzen. Die Screenshots kommen nebeneinander in die PR-Beschreibung.
+- Kamera für reproduzierbare Screenshots per `__game.game.view.rig` setzen (`distance`, `focus(x, z)`, `rotate(a)`).
+
+**Reihenfolge:** siehe Tabelle „Session-Schritte“. Danach optional „Offene Spielwünsche“ und „Ideen für später“.
+
+**Relevante Dateien (Render-Schicht):**
+
+| Datei | Inhalt |
+|---|---|
+| `src/render/renderer.ts` | Renderer, Composer, Bloom, Qualität |
+| `src/render/daylight.ts` | Sonne, Himmel, Lampen-Glow |
+| `src/render/lot.ts` | Boden, Wände (Cut-away), Außenbereich, Kulisse |
+| `src/render/meshes.ts` | prozedurale Möbel, `glowMat` / `updateGlow` |
+| `src/render/people.ts` | Figuren |
+| `src/render/textures.ts` | Canvas-Texturen |
+| `src/render/cameraRig.ts` | Perspektiv-Kamera |
+| `src/render/floating.ts` | „+X €“-Texte |
+
+## Session-Schritte (je Schritt ≈ eine Session)
+
+Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit passen sollen. Jeder Schritt endet lauffähig und getestet. Die Detail-Anforderungen stehen in den Paket-Abschnitten weiter unten bzw. im Anhang.
+
+**Ablauf pro Session (gilt auch für geplante Aufgaben):**
+1. Auf dem Arbeits-Branch `claude/next-steps` arbeiten. Gibt es ihn noch nicht, wird er von `claude/restaurant-sim-setup-66gvl4` abgezweigt, bzw. von `main`, sobald PR #5 gemergt ist.
+2. In der Liste unten den ersten Schritt mit `[~]` (angefangen) fortsetzen, sonst den ersten mit `[ ]` beginnen und sofort auf `[~]` setzen.
+3. **Oft committen und pushen**, mindestens nach jedem Teilpunkt. Bricht die Session ab, ist der Stand gesichert.
+4. Unter „Fortschritts-Notizen“ kurz festhalten, was erledigt ist und was offen bleibt.
+5. Wenn `npm run check` und `npm run build` grün sind und Screenshots geprüft wurden: Schritt auf `[x]` setzen, pushen. Dann einen PR von `claude/next-steps` gegen den Basis-Branch öffnen bzw. den offenen PR aktualisieren und in seiner Beschreibung den Abschnitt „So testest du am Handy“ ergänzen. Danach stoppen.
+6. Pro Session höchstens einen Schritt fertigstellen.
+
+| Schritt | Inhalt | Paket |
+|---|---|---|
+| [x] V1a | Sonne mit klaren PCFSoft-Schatten, enges Shadow-Frustum, weniger Hemisphere-/Umgebungslicht, warmes Sonnenlicht, kühlere Schatten | V1 |
+| [x] V1b | Fake-AO (Kontaktschatten-Decals, Wandecken), Stehlampen mit PointLight (Hoch), Start-Zoom ~80 % Breite, flacherer Winkel beim Reinzoomen, „+X €“ größer mit Kontur und Pop | V1 |
+| [x] V2a | Kulisse: Gehweg, Straße mit prozedural fahrenden Autos, Bäume/Hecken, 2–3 Fassaden, Laternen, Rand-Fade, Himmelsfarbe | V2 |
+| [x] V2b | Passanten (einige biegen als Gäste ab, rein visuell), Rasen bzw. Terrasse mit Sonnenschirmen oder Beeten | V2 |
+| [x] V3a | Tischgedeck (Teller, Gläser, Besteck), Essen beim Servieren, Töpfe/Pfannen, Dampf-Partikel | V3 |
+| [x] V3b | schlankere Säulen, Fliesen-Variation, Sockelleiste/Holzpaneel, größere Fenster mit Lichteinfall, Gesichter, Sitz- und Esspose | V3 |
+| [x] G1a | `WebGPURenderer` (`three/webgpu`) mit WebGL2-Fallback, Bloom auf TSL-PostProcessing umstellen, Debug-Overlay mit Backend/Draw Calls/Dreiecken/FPS | G1 |
+| [x] G1b | Qualitätsstufen Niedrig/Mittel/Hoch: Auto-Wahl per FPS-Messung, manuell, localStorage | G1 |
+| [x] G1c | GLB-Registry Objekttyp → Modell unter `public/models/`, Fallback auf Grundformen, CC0-Quellen in der PR-Beschreibung | G1 |
+| [x] G1d | `npm run assets` (gltf-transform: Meshopt, KTX2/WebP), Loader konfiguriert | G1 |
+| [x] G2a | HDRI-Umgebungslicht ≤ 1k, Sonnenstand nach Spielzeit, warme Innenlampen und Fensterlicht am Abend | G2 |
+| [x] G2b | weiche Schatten und Kontaktschatten unter Möbeln und Figuren (auf V1b aufbauend) | G2 |
+| [x] G3a | GTAO + Bloom + FXAA/SMAA, Debug-Schalter je Effekt | G3 |
+| [x] G3b | Tilt-Shift nach Zoom, warme Farbkorrektur, Vignette, Zuordnung zu Hoch/Mittel | G3 |
+| [x] G4a | animierte GLB-Figuren (Gehen/Stehen/Sitzen/Essen) mit `AnimationMixer`, nur sichtbare animieren | G4 |
+| [x] G4b | Partikel: Dampf, Münzen beim Bezahlen; Passanten auf die neuen Figuren umstellen | G4 |
+| [x] G5a | Zoom Übersicht → Nahaufnahme mit Winkelkurve, sanftes Nachgleiten, Tippen auf Gast = Kamera folgt | G5 |
+| [ ] G5b | Performance-Budget messen und einhalten (Mittel ≥ 45 fps, < 200 Draw Calls, < 15 MB), `?bench=1` | G5 |
+| [ ] S1a | Personal-Detailkarte (Infos, Stimmung mit Grund, aktuelle Aufgabe, Aktionen, Kamera folgt) | S1 |
+| [ ] S1b | optional: Schichtplan, Pausen, Krankmeldungen, Porträt | S1 |
+| [ ] S2a | Story: Fußball-EM, Hochzeits-Großbuchung, Streik | S2 |
+| [ ] S2b | Story: Erbschaft/Investor, Lebensmittelpreise, Food-Truck-Festival | S2 |
+| [ ] S2c | Stammgäste mit Namen und Mini-Quests, Image-Kopplung an Zutaten und Preise | S2 |
+| [ ] S3a | prozedurale Musik (Tageszeit, Andrang, Club, Stinger), Lautstärke Musik/Effekte | S3 |
+| [ ] S4a | Vorlesen per Web Speech API (Story, Gäste, Oberkellner), abschaltbar, Untertitel bleiben | S4 |
+| [ ] S4b | optional: natürliche KI-Stimmen (vorher Kosten, Key und Proxy mit dem Nutzer klären) | S4 |
+
+**Reihenfolge:** V1a → V1b → V2a → V2b → V3a → V3b → G1a … G5b. S-Schritte dürfen eingeschoben werden, wenn der Nutzer das wünscht. S1a und S2a passen gut zwischen V und G.
+
+### Fortschritts-Notizen
+_(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.)_
+
+- 2026-12-02 · **V1a erledigt:**
+  - Wärmere, stärkere Sonne und schwächeres, kühles Hemisphere- und IBL-Fülllicht (`environmentIntensity` 0,12).
+  - Shadow-Frustum eng um Raum, Terrasse und Garten (±12).
+  - Vergleich per `node scripts/compare-shot.mjs <name> [ticks]` (feste Kamera, Demo, Seed 7).
+  - Offen für V2: Licht und Himmel berücksichtigen das Wetter noch nicht (Regen = trotzdem Sonne).
+- 2026-12-02 · **V1b erledigt:**
+  - Kontaktschatten-Decals (`src/render/contact.ts`) unter allen Möbeln, Figuren und Säulen, AO-Streifen an den Wänden.
+  - Stehlampen mit PointLight, nur in Qualität „Schön“, max. 8, Helligkeit folgt der Tageszeit.
+  - Start-Kamera passt den Raum auf 80 % der Breite ein (`fitRoom`), nah 36° / Übersicht 56° Neigung.
+  - „+X €“ mit 84-px-Schrift, dunkler Kontur und Pop.
+  - Hinweis: Die Rasen- bzw. Kiesfläche rechts wirkt noch leer – das ist Thema in V2b.
+- 2026-12-02 · **V2a erledigt:**
+  - Fahrende Autos in beiden Richtungen (`src/render/traffic.ts`, Scheinwerfer leuchten abends).
+  - Drei Ladenfassaden mit Markisen, Fensterläden und Balkon; Hecken, Bänke, Fahrradständer und Bäume am Gehweg.
+  - Großer Boden; Nebel beginnt hinter dem Restaurant, abhängig vom Kamera-Abstand.
+  - Wetter wirkt aufs Licht: Wolken, Regen und Schnee dimmen die Sonne und färben den Himmel grau.
+  - Idee für später: Regen-/Schnee-Partikel.
+- 2026-12-02 · **V2b erledigt:**
+  - Passanten auf dem Gehweg (`src/render/passersby.ts`, nutzt `PeopleLayer`). Bei `groupArrived` verschwindet der nächste Passant und taucht später am Rand wieder auf.
+  - Unvermieteter Hof mit Büschen und Kisten; Blumenbeete außen am Biergartenzaun.
+- 2026-12-02 · **V3a erledigt:**
+  - Gedeckte Tische: Teller, Glas und Besteck an jedem Sitzplatz, gecacht nach Möbel-Stand (`plates.ts`). Beim Essen liegt Essen auf dem Teller, schmutzige Tische zeigen Geschirr.
+  - Herd mit Topf samt Deckel, Pfanne und Dunstabzug.
+  - Dampf-Partikel, solange ein Koch kocht (`src/render/steam.ts`).
+- 2026-12-02 · **V3b erledigt:**
+  - Schlankere Säulen.
+  - Dielen mit Ästen und mehr Farbvariation, Fliesen mit gelegentlich abweichenden Platten.
+  - Holzpaneel mit Abschlussleiste innen an allen Wänden, größere Fenster.
+  - Lichtflecken der Fenster auf dem Boden, abhängig von Tageszeit und Sonne.
+  - Figuren mit Augen und Mund, Sitzpose mit Armen am Tisch, Esspose (Gabel zum Mund).
+  - **V1–V3 komplett.** Nächster Schritt laut Tabelle: G1a (WebGPU).
+- 2026-12-02 · **G1a erledigt:**
+  - `WebGPURenderer` (`three/webgpu`) mit automatischem WebGL2-Fallback. Mit `?webgl=1` lässt sich WebGL2 erzwingen.
+  - Vite-Alias `three` → `three/webgpu`, damit nur eine three-Instanz geladen wird.
+  - Bloom über die TSL-`PostProcessing`-Pipeline (`BloomNode`), PMREM aus `three/webgpu`, `createView` ist jetzt async.
+  - Debug-Overlay zeigt Backend, FPS, Draw Calls und Dreiecke.
+  - Gemessen headless (WebGL2-Fallback, SwiftShader): Demo mit 359 Draw Calls und ca. 29k Dreiecken – über dem Budget von 200, Thema für G5 (Instancing und Zusammenfassen statischer Kulisse).
+  - JS-Bundle 949 kB (279 kB gzip).
+  - WebGPU selbst ist nur am Handy bzw. in Chrome mit WebGPU prüfbar.
+- 2026-12-02 · **G1b erledigt:** Qualitätsstufen in `QUALITY_SETTINGS` (`renderer.ts`):
+
+  | Stufe | Auflösung | Schatten | Glow | Lampen-Licht |
+  |---|---|---|---|---|
+  | Niedrig | DPR 1 | aus | aus | aus |
+  | Mittel | DPR 1,5 | 1024 | aus | aus |
+  | Hoch | DPR 2 | 2048 | an | an |
+
+  - Auto-Modus (`src/app/quality.ts`): misst nach dem Start 3 s die FPS und stuft bei < 30 fps herunter; das Ergebnis wird gemerkt.
+  - Wahl im Menü ⚙︎: Auto, Hoch, Mittel, Niedrig. `?quality=…` überschreibt sie nur für diesen Besuch.
+  - Draw Calls im Demo: Niedrig 87, Mittel 104, Hoch 344 (Bloom-Passes) → Bloom-Kosten in G5 prüfen.
+- 2026-12-02 · **G1c erledigt:**
+  - `src/render/models.ts`: `MODEL_REGISTRY` (Objekttyp → GLB), Loader mit Meshopt-Decoder.
+  - Geladen wird nur, was in `public/models/manifest.json` steht → keine 404-Fehler, sonst bleibt die Grundform.
+  - Modelle werden aufs Feld zentriert und skaliert (`fit: 'footprint'`, `rotationY` zum Ausrichten), Kontaktschatten und Lampenlicht bleiben erhalten.
+  - `node scripts/make-sample-models.mjs` erzeugt ein Beispielmodell (`decor/plant.glb`) aus Grundformen, um die Pipeline zu prüfen.
+
+  **Erwartete Modelle (Zielpfade unter `public/models/`):**
+
+  | Zielpfad | Passende CC0-Quelle (Vorschlag) |
+  |---|---|
+  | `furniture/table2.glb`, `furniture/table4.glb`, `furniture/chair.glb` | Kenney „Furniture Kit“ (kenney.nl, CC0): `table`, `tableCloth`, `chair` |
+  | `kitchen/stove.glb`, `kitchen/counter.glb` | Kenney „Furniture Kit“: `kitchenStove`, `kitchenCabinet` bzw. `kitchenBar` |
+  | `decor/plant.glb`, `decor/lamp.glb`, `decor/shelf.glb` | Kenney „Furniture Kit“: `pottedPlant`, `lampRoundFloor`, `bookcaseOpen` |
+  | `decor/aquarium.glb`, `decor/fountain.glb` | Quaternius „Ultimate Furniture“ / „Medieval Village“ (CC0) |
+  | `outdoor/parasol.glb`, `outdoor/heater.glb` | Kenney „Holiday Kit“ / „City Kit (Commercial)“ (CC0) |
+  | Figuren für G4: `people/*.glb` | Quaternius „Ultimate Animated Character Pack“ (CC0, mit Animationen) |
+  | HDRI für G2: `public/hdri/*.hdr` (≤ 1k) | Poly Haven (CC0), z. B. ein Innenraum- oder Abend-HDRI in 1k |
+
+  Ablauf: Datei hochladen → `npm run assets` (G1d) → komprimiert und trägt sie ins Manifest ein.
+- 2026-12-02 · **G1d erledigt:**
+  - **Rohmodelle gehören nach `assets/models/<zielpfad>`** (nicht direkt nach `public/models`).
+  - `npm run assets` (`scripts/assets.mjs`):
+    - dedup, prune, weld
+    - Texturen auf max. 1024 px als WebP (sharp)
+    - Meshopt-Kompression
+    - schreibt nach `public/models/` und erzeugt `manifest.json` neu
+    - Beispiel: Pflanze 95 kB → 36 kB
+  - Der Loader kann Meshopt, WebP und KTX2/Basis. Der Transcoder liegt in `public/basis/` (580 kB) und wird nur geladen, wenn ein Modell KTX2 nutzt.
+  - KTX2 *erzeugen* braucht das Tool `toktx` und ist optional.
+  - `npm run models:sample` erzeugt die Beispielpflanze neu.
+  - **G1 komplett.**
+- 2026-12-02 · **G2a erledigt:**
+  - Bildbasiertes Licht aus zwei CC0-HDRIs von Poly Haven in 1k: `public/hdri/day_1k.hdr`, `sunset_1k.hdr`, Nachweis in `CREDITS.md`.
+  - `src/render/environment.ts` wählt nach Uhrzeit Tag- oder Sonnenuntergangs-HDRI. Die Intensität folgt Sonne und Nacht.
+  - Hintergrund bleibt der stilisierte Verlauf. Stufe Niedrig lädt keine HDRI, Fallback bleibt die prozedurale RoomEnvironment.
+  - Sonnenstand, warme Innenlampen und Fensterlicht stammen schon aus V1/V3.
+  - Download: je ca. 1,4 MB, die Sonnenuntergangs-HDRI erst ab 17:30.
+- 2026-12-02 · **G2b erledigt:**
+  - Stufe Hoch nutzt VSM-Schatten (Radius 10, 16 Samples) → weiche Miniatur-Schatten.
+  - Mittel bleibt bei PCFSoft 1024, Niedrig ohne Schattenwurf.
+  - Kontaktschatten unter Möbeln und Figuren gibt es seit V1b auf allen Stufen, also auch bei Niedrig ohne Shadow-Map.
+  - **G2 komplett.**
+- 2026-12-02 · **G3a erledigt:**
+  - `src/render/post.ts` (`PostPipeline`, TSL): GTAO in halber Auflösung, Normalen als 8-bit-MRT, mit Denoise.
+  - Danach Bloom, Tonemapping (`renderOutput`) und FXAA.
+  - In `?debug=1` lassen sich GTAO, Bloom und FXAA einzeln schalten (`setPost`).
+  - Aktiv nur auf Stufe Hoch; Mittel rendert weiter direkt mit MSAA.
+  - Draw Calls im Demo bei Hoch: ca. 300.
+- 2026-12-02 · **G3b erledigt:**
+  - Tilt-Shift: Gauß-Blur in halber Auflösung außerhalb eines scharfen Bands, Stärke über den Kamera-Abstand (`setTiltShift`); in der Übersicht voll, nah aus.
+  - Warme Farbkorrektur (RGB × 1,04/1,0/0,93, Sättigung 1,08) und Vignette auf dem tonegemappten Bild.
+  - Stufe **Mittel** nutzt jetzt die Post-Pipeline mit Farbkorrektur, Vignette und FXAA (ohne GTAO, Bloom, Tilt-Shift).
+  - Stufe **Hoch** nutzt alles, **Niedrig** keine Post-Pipeline.
+  - Alle sechs Effekte sind in `?debug=1` einzeln schaltbar.
+  - **G3 komplett.**
+- 2026-12-02 · **G4a erledigt:**
+  - Figuren aus `people/person.glb` mit `AnimationMixer` je Person (SkeletonUtils-Clone).
+  - Clips Idle, Walk, Sit und Eat mit Überblendung 0,25 s; nur Figuren im Kamera-Frustum werden animiert.
+  - Hemd wird pro Person eingefärbt (Material „Shirt“), Zubehör wie Kochmütze, Schürze und Fliege bleibt prozedural. Passanten nutzen dasselbe Modell.
+  - Das Modell ist ein selbst erzeugtes Beispiel (`npm run models:sample`), nach `npm run assets` 44 kB. Ohne Modell bleiben die prozeduralen Figuren.
+  - **Echte CC0-Figuren:** Ein Quaternius-Charakter mit Clips namens Idle/Walk/Sit/Eat (oder umbenannt) nach `assets/models/people/person.glb`, dann `npm run assets`.
+- 2026-12-02 · **G4b erledigt:**
+  - Münzen-Partikel beim Bezahlen (`src/render/coins.ts`): 3–8 goldene Münzen je nach Betrag, gepoolt, max. 48.
+  - Dampf über den Herden (V3a) und Passanten mit dem animierten Modell (V2b + G4a) gab es schon.
+  - Hinweis: Im Headless-Screenshot nicht festzuhalten (zu langsame Software-Frames), daher per Code geprüft.
+  - **G4 komplett.**
+
+## Visuelles Upgrade V1–V3 (ohne externe Assets, vor G1)
+
+**Ausgangslage:** Der Screenshot zeigt flaches Licht und eine leere Umgebung, die Kamera ist zu weit weg.
+
+### V1 Licht & Kamera
+- [ ] Directional Light als Sonne mit weichen, klar sichtbaren Schatten von Möbeln, Figuren und Wänden. PCFSoft, Shadow-Frustum eng ums Restaurant.
+- [ ] Hemisphere- und Umgebungslicht reduzieren für mehr Kontrast: warmes Sonnenlicht, kühlere Schatten.
+- [ ] Fake-AO:
+  - dunkle Kontaktschatten-Decals unter Tischen, Stühlen, Figuren und Säulen
+  - Abdunklung in den Wandecken
+- [ ] Stehlampen mit emissiven Schirmen und PointLight (nur Qualität Hoch). Abends dominieren sie das Licht.
+- [ ] Start-Zoom näher, sodass das Restaurant etwa 80 % der Breite füllt. Beim Reinzoomen wird der Blickwinkel flacher.
+- [ ] „+X €“-Text: größer, mit dunkler Kontur und kurzem Pop-Effekt.
+
+### V2 Umgebung
+- [ ] Die Szene endet nicht im Leeren: Gehweg, Straße mit prozedural fahrenden Autos, Bäume und Hecken, 2–3 Nachbarfassaden als Kulisse, Laternen.
+- [ ] Passanten auf dem Gehweg (aus dem vorhandenen Figuren-Code). Einige biegen als Gäste ab; das ist rein visuell gekoppelt an `groupArrived`.
+- [ ] Rand-Fade: Nebel bzw. Farbverlauf zum Hintergrund, Himmelsfarbe nach Tageszeit.
+- [ ] Rasenfläche: Außenterrasse mit Sonnenschirmen oder Beeten statt leerer Fläche.
+
+### V3 Details & Leben
+- [ ] Tische mit Tellern, Gläsern und Besteck. Das Essen erscheint beim Servieren.
+- [ ] Küche: Töpfe und Pfannen, Dampf-Partikel beim Kochen.
+- [ ] Säulen schlanker.
+- [ ] Boden mit leichter Fliesen-Variation.
+- [ ] Wände mit Sockelleiste bzw. Holzpaneel.
+- [ ] Größere Fenster mit Lichteinfall.
+- [ ] Figuren: angedeutetes Gesicht, Arme schwingen, eigene Sitz- und Esspose.
+
+**Prüfung V1–V3:**
+- `npm run shot` vorher und nachher mit gleicher Kamera und `?scenario=demo`, nebeneinander in den PR.
+- Stufe Mittel bleibt bei ≥ 45 fps.
+
+## Grafik-Upgrade G1–G5 („Anno-Look“: Wimmel-Diorama, warmes Licht, Miniatur-Unschärfe)
+
+### G1 Renderer & Asset-Pipeline
+- [ ] Umstieg auf `WebGPURenderer` (`three/webgpu`) mit WebGL2-Fallback.
+  - Im `?debug=1`-Overlay: Backend, Draw Calls, Dreiecke, FPS.
+  - Achtung: Der aktuelle `EffectComposer` und `UnrealBloomPass` sind nur für WebGL. Unter WebGPU muss das auf die TSL-Postprocessing-Pipeline (`PostProcessing`) umgestellt werden.
+- [ ] Qualitätsstufen Niedrig / Mittel / Hoch:
+  - automatische Wahl per FPS-Messung beim Start
+  - manuell umschaltbar und in localStorage gemerkt
+  - ersetzt die heutige Option „Schön/Schnell“ (`getPref('quality')`)
+- [ ] GLB-Modelle unter `public/models/`, dazu eine Registry Objekttyp → Modell. Fehlt ein Modell, werden weiter die prozeduralen Grundformen aus `meshes.ts` genutzt.
+- [ ] `npm run assets`: Kompression mit gltf-transform (Meshopt, KTX2/WebP). Loader passend konfigurieren (MeshoptDecoder, KTX2Loader mit Transcoder unter `public/`).
+- [ ] Fehlen Modelle, kommen passende CC0-Quellen mit Zielpfaden in die PR-Beschreibung, zum Beispiel:
+  - Kenney „Furniture Kit“ → `public/models/furniture/*.glb`
+  - Kenney „Food Kit“ → `public/models/food/*.glb`
+  - Quaternius „Ultimate Animated Character Pack“ → `public/models/people/*.glb`
+  - Poly Haven HDRI (1k) → `public/hdri/*.hdr`
+
+### G2 Licht & Atmosphäre
+- [ ] HDRI-Umgebungslicht (≤ 1k), der Sonnenstand folgt der Spielzeit. Abends warme Innenlampen und Fensterlicht.
+- [ ] Weiche Schatten, Kontaktschatten unter Möbeln und Figuren.
+
+### G3 Post-Processing (Hoch, teils Mittel)
+- [ ] GTAO, Bloom für Lampen, Tilt-Shift-Unschärfe abhängig vom Zoom, warme Farbkorrektur, Vignette, FXAA/SMAA.
+- [ ] Jeder Effekt ist einzeln per Debug-Schalter abschaltbar.
+
+### G4 Leben
+- [ ] Animierte GLB-Figuren (Gehen, Stehen, Sitzen, Essen) über `AnimationMixer`. Nur sichtbare Figuren werden animiert.
+- [ ] Partikel: Dampf über den Herden, Münzen beim Bezahlen. Außenbereich mit Straße und Passanten (baut auf V2 auf).
+
+### G5 Kamera & Performance
+- [x] Zoom von der Übersicht bis zur Nahaufnahme, nah mit flacherem Winkel und sanftem Nachgleiten.
+- [x] Tippen auf einen Gast lässt die Kamera ihm folgen.
+- [ ] Budget:
+  - Stufe Mittel ≥ 45 fps auf iPhone-12-Klasse
+  - weniger als 200 Draw Calls
+  - Erstladen unter 15 MB
+
+**Prüfung G1–G5:**
+- `npm run shot` für jede Qualitätsstufe.
+- Headless-Chrome hat eventuell kein WebGPU. Dann prüfen die Screenshots den WebGL-Fallback, WebGPU testet der Nutzer am Handy.
+
+## Offene Spielwünsche (nach den Grafik-Paketen, `src/sim` erlaubt)
+- [ ] Passanten und Gäste weichen einander aus, statt durcheinander zu laufen (Kollision bzw. Reservierung von Zellen).
+- [ ] Weitere Story-Stränge, zum Beispiel Fußball-EM mit Public Viewing, Erbschaft oder Filialangebot, Gewerkschaft und Streik, Lebensmittelpreise, Hochzeitsfeier als Großbuchung.
+- [ ] Image-Ebene vertiefen: Speisekarte bzw. Zutaten verschieben das Image automatisch (Billigzutaten → Imbiss, Premium → Feinschmecker).
+- [ ] Personal antippen → Detailkarte (Name, Können, Stimmung, aktuelle Aufgabe), Schichten und Pausen.
+
+### Ideen für später
+- [ ] Mehrere Restaurants / Filialen, Standortwechsel
+- [ ] Größere bzw. erweiterbare Räume
+- [ ] Lieferanten-Ereignisse (Sonderangebote, Engpässe), Kritiker-Besuche
+- [ ] Personal antippen → Detailkarte, Schichten/Pausen
+
+## Inhalts-Pakete S1–S4 (nach V1–V3, vor oder parallel zu G1–G5)
+
+Hier darf `src/sim` geändert werden. Bei jeder Formatänderung `SAVE_VERSION` erhöhen und `migrate()` ergänzen.
+
+### S1 Personal-Detailkarte
+- [ ] Antippen einer Figur oder Tippen in der Personalliste öffnet eine Detailkarte:
+  - Name, Rolle, Können (Sterne) und Erfahrung bis zum nächsten Stern
+  - Stimmung mit Grund (Lohn, Auslastung, Trinkgeld)
+  - aktuelle Aufgabe („nimmt Bestellung an Tisch 4 auf“)
+  - heute erledigte Aufgaben, Lohn
+- [ ] Aktionen direkt auf der Karte: Lohn erhöhen, Pause schicken, Entlassen, Kamera folgt.
+- [ ] Optional: Schichtplan (Früh/Spät), Pausen und Krankmeldungen.
+- [ ] Zur Figur ein kleines Porträt, gezeichnet aus Hemdfarbe und Outfit.
+
+### S2 Weitere Story-Stränge
+Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Einträge ergänzt, mehrstufige Stränge über `schedule()`.
+- [ ] **Fußball-EM:**
+  - Fernseher kaufen? Public Viewing an Spieltagen bringt Andrang bei Getränken, das Essen leidet.
+  - Finale mit Ausgang per Würfel.
+- [ ] **Hochzeits-Großbuchung:** ein Abend exklusiv mit Festpreis-Menü. Absage riskiert Ruf, Annahme bedeutet Stress für Küche und Personal.
+- [ ] **Streik bzw. Gewerkschaft:** Team fordert mehr Lohn – nachgeben, verhandeln oder aussitzen (Kündigungen).
+- [ ] **Erbschaft bzw. Investor:** Geldspritze gegen Gewinnbeteiligung oder Auflagen.
+- [ ] **Lebensmittelpreise steigen:** Einsatz +X % für Wochen – Preise anheben oder Marge opfern.
+- [ ] **Food-Truck-Festival:** eigenen Truck mieten (Nebengeschäft auf Zeit).
+- [ ] **Stammgast-Geschichten:** wiederkehrende Gäste mit Namen, eigenen Wünschen und Mini-Quests.
+- [ ] **Image-Kopplung:** Billigzutaten bzw. Premium verschieben das Image automatisch ein wenig, ebenso Preise.
+
+### S3 Musik
+- [ ] Ruhige, prozedurale Hintergrundmusik über WebAudio, ohne Dateien. Alternativ CC0-Loops unter `public/audio/` (nur nach Rückfrage).
+- [ ] Die Stimmung folgt dem Spiel:
+  - Tempo und Instrumente nach Tageszeit: morgens leicht, abends jazzig
+  - voller Laden = dichter
+  - Story-Ereignis = kurzer Stinger
+  - Club-Nacht = Beat
+- [ ] Eigene Lautstärke für Musik und Effekte im Optionsmenü, gemerkt in localStorage. Musik startet erst nach der ersten Berührung (iOS).
+
+### S4 KI-Stimmen
+- [ ] **Erste Stufe, ohne Kosten und ohne Server:** Web Speech API (`speechSynthesis`) mit deutscher Stimme des Geräts.
+  - Story-Ereignisse vorlesen (Nachrichtensprecher-Stil)
+  - Gäste-Zitate und Begrüßungen des Oberkellners kurz einsprechen
+  - Abschaltbar, eigene Lautstärke, nicht mehr als eine Stimme gleichzeitig
+- [ ] **Zweite Stufe, optional:** natürliche KI-Stimmen (TTS-Dienst) für die Story-Texte.
+  - Erst klären: Kosten, API-Key und Datenschutz.
+  - Der Key darf nie im Client-Code oder Repo landen. Dafür ist ein kleiner Proxy bzw. eine Serverless-Funktion nötig, weil GitHub Pages nur statische Dateien ausliefert.
+  - Alternative: Story-Texte vorab einmalig vertonen und als komprimierte Audiodateien unter `public/audio/voice/` ablegen.
+- [ ] Untertitel bleiben immer sichtbar, Stimmen sind nur Zusatz.
+
+**Prüfung S1–S4:**
+- Tests für neue Sim-Logik (Story-Ereignisse, Personal-Aktionen).
+- Playwright-Screenshots der Detailkarte.
+- Audio prüft der Nutzer am Handy (headless nicht hörbar).
+
+## Anhang: Originalauftrag (wörtlich, maßgeblich bei Unklarheiten)
+
+> Grafik-Upgrade Richtung „Anno-Look“ (Wimmel-Diorama, warmes Licht, Miniatur-Unschärfe). Ergänze PLAN.md um G1–G5, setze NUR G1 um, öffne einen PR und stoppe. src/sim bleibt unangetastet.
+>
+> **G1 Renderer & Asset-Pipeline**
+> - Umstieg auf WebGPURenderer ('three/webgpu') mit WebGL2-Fallback. Im ?debug=1-Overlay: Backend, Draw Calls, Dreiecke, FPS.
+> - Qualitätsstufen Niedrig/Mittel/Hoch: automatisch per FPS-Messung beim Start, manuell umschaltbar, in localStorage gemerkt.
+> - GLB-Modelle unter public/models, Registry Objekttyp → Modell, Fallback auf die bisherigen Grundformen, wenn ein Modell fehlt.
+> - npm run assets: Kompression mit gltf-transform (Meshopt, KTX2/WebP), Loader passend konfiguriert.
+>
+> **G2 Licht & Atmosphäre**
+> - HDRI-Umgebungslicht (≤ 1k), Sonnenstand folgt der Spielzeit, abends warme Innenlampen und Fensterlicht.
+> - Weiche Schatten, Kontaktschatten unter Möbeln und Figuren.
+>
+> **G3 Post-Processing (Hoch, teils Mittel)**
+> - GTAO, Bloom für Lampen, Tilt-Shift-Unschärfe abhängig vom Zoom, warme Farbkorrektur, Vignette, FXAA/SMAA.
+> - Jeder Effekt einzeln per Debug-Schalter abschaltbar.
+>
+> **G4 Leben**
+> - Animierte GLB-Figuren (Gehen, Stehen, Sitzen, Essen) via AnimationMixer, nur sichtbare Figuren animieren.
+> - Partikel: Dampf über Herden, Münzen beim Bezahlen. Außenbereich mit Straße und Passanten.
+>
+> **G5 Kamera & Performance**
+> - Zoom von Übersicht bis Nahaufnahme, nah = flacherer Winkel, sanftes Nachgleiten, Tippen auf Gast = Kamera folgt.
+> - Budget: Stufe Mittel ≥ 45 fps auf iPhone-12-Klasse, < 200 Draw Calls, Erstladen < 15 MB.
+>
+> **Prüfung**
+> - npm run shot für jede Qualitätsstufe. Headless-Chrome hat evtl. kein WebGPU – dann prüfen die Screenshots den WebGL-Fallback; WebGPU teste ich am Handy.
+> - Fehlen Modelle: In der PR-Beschreibung passende CC0-Quellen (Kenney, Quaternius, Poly Haven) mit Zielpfaden auflisten, damit ich sie hochlade.
+>
+> Stand: Screenshot zeigt flaches Licht, leere Umgebung, Kamera zu weit weg. Ergänze PLAN.md um V1–V3 (vor G1), setze NUR V1 um, PR, stopp. src/sim unangetastet.
+>
+> **V1 Licht & Kamera (ohne externe Assets)**
+> - Directional Light als Sonne mit weichen, klar sichtbaren Schatten (Möbel, Figuren, Wände), PCFSoft, Shadow-Frustum eng ans Restaurant.
+> - Hemisphere-/Umgebungslicht reduzieren → mehr Kontrast; warmes Sonnenlicht, kühlere Schatten.
+> - Fake-AO: dunkle Kontaktschatten-Decals unter Tischen, Stühlen, Figuren, Säulen; Abdunklung in Wandecken.
+> - Stehlampen: emissive Schirme + PointLight (nur Qualität Hoch), abends dominieren sie.
+> - Start-Zoom näher (Restaurant füllt ~80 % der Breite), beim Reinzoomen flacherer Winkel.
+> - „+X €“-Text: größer, dunkle Kontur, kurzer Pop-Effekt.
+>
+> **V2 Umgebung**
+> - Szene endet nicht im Leeren: Gehweg, Straße mit fahrenden Autos (prozedural), Bäume/Hecken, 2–3 Nachbarfassaden als Kulisse, Laternen.
+> - Passanten auf dem Gehweg (aus vorhandenem Figuren-Code), einige biegen als Gäste ab.
+> - Rand-Fade: Nebel/Farbverlauf zum Hintergrund, Himmelsfarbe nach Tageszeit.
+> - Rasenfläche: Außenterrasse mit Sonnenschirmen oder Beeten statt leerer Fläche.
+>
+> **V3 Details & Leben**
+> - Tische: Teller, Gläser, Besteck; Essen erscheint beim Servieren.
+> - Küche: Töpfe/Pfannen, Dampf-Partikel beim Kochen.
+> - Säulen schlanker; Boden mit leichter Fliesen-Variation, Wände mit Sockelleiste/Holzpaneel, größere Fenster mit Lichteinfall.
+> - Figuren: Arme, angedeutetes Gesicht, Laufanimation (Arme schwingen), Sitz- und Esspose.
+>
+> **Prüfung**
+> - npm run shot vor/nach (gleiche Kamera, ?scenario=demo), Screenshots nebeneinander in die PR-Beschreibung.
+> - Stufe Mittel weiter ≥ 45 fps.
+
+- **2026-12-02 · G5a erledigt:** Kamera gleitet nach dem Wischen sanft aus (Geschwindigkeit aus den letzten Pan-Schritten, exponentiell gebremst). Tippen auf Gast oder Personal → Kamera folgt der Figur (Toast „Kamera folgt“), Wischen beendet das Folgen. Zoom-Winkelkurve (56° Übersicht → 36° Nahaufnahme) war schon da. Neu: `tests/camera.test.ts` (Raum-Fit, Winkelkurve, Nachgleiten, Folgen). Offen: G5b.
