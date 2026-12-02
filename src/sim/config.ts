@@ -54,6 +54,9 @@ export const CONFIG = {
   serveTicks: 1 * S,
   collectTicks: Math.round(1.5 * S),
   cleanTicks: 2 * S,
+  /** A break: about half an hour of game time, lifts the mood. */
+  breakTicks: 10 * S,
+  breakMorale: 0.08,
 } as const;
 
 export type StaffRole = keyof typeof CONFIG.wages;

@@ -40,16 +40,49 @@ export function checkDayEnd(state: SimState): void {
  */
 function updateMorale(state: SimState): void {
   for (const s of [...state.staff]) {
-    const util = s.role === 'host' ? 0.5 : s.busyTicks / dayLengthTicks(state);
-    const pay = s.wage / fairWage(s.role, s.skill) - 1;
-    const delta = 0.06 + pay * 0.6 - Math.max(0, util - 0.75) * 0.5 + tipMood(state, s);
+    const delta = moraleForecast(state, s).reduce((a, r) => a + r.delta, 0);
     s.morale = Math.max(0, Math.min(1, s.morale + delta));
     s.busyTicks = 0;
+    s.doneToday = 0;
+    s.breakUsed = false;
+    s.breakTicks = 0;
     if (s.morale < 0.08) {
       state.staff = state.staff.filter((m) => m.id !== s.id);
       state.events.push({ type: 'staffQuit', name: s.name });
     }
   }
+}
+
+export interface MoraleReason {
+  /** German explanation, e.g. "Lohn 10 % unter fair". */
+  label: string;
+  /** Change tonight (morale is 0..1). */
+  delta: number;
+}
+
+/**
+ * Tonight's mood change and why (same numbers the overnight update uses).
+ * `util` is the share of the day spent working so far.
+ */
+export function moraleForecast(state: SimState, s: SimState['staff'][number]): MoraleReason[] {
+  const util = s.role === 'host' ? 0.5 : s.busyTicks / dayLengthTicks(state);
+  const pay = s.wage / fairWage(s.role, s.skill) - 1;
+  const out: MoraleReason[] = [{ label: 'Gute Arbeit im Team', delta: 0.06 }];
+  const payPct = Math.round(Math.abs(pay) * 100);
+  out.push({
+    label: Math.abs(pay) < 0.01 ? 'Lohn ist fair' : `Lohn ${payPct} % ${pay > 0 ? 'über' : 'unter'} fair`,
+    delta: pay * 0.6,
+  });
+  const over = Math.max(0, util - 0.75);
+  out.push({
+    label: over > 0 ? `Viel zu tun (${Math.round(util * 100)} % ausgelastet)` : `Auslastung ok (${Math.round(util * 100)} %)`,
+    delta: -over * 0.5,
+  });
+  const tip = tipMood(state, s);
+  if (tip !== 0 || state.tipPolicy === 'house') {
+    out.push({ label: tip < 0 ? 'Trinkgeld behält das Haus' : 'Trinkgeld heute', delta: tip });
+  }
+  return out;
 }
 
 /**

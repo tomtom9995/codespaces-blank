@@ -56,6 +56,7 @@ export function toPersonViews(sim: SimState): PersonView[] {
     let icon = '';
     if (t && s.path.length === 0 && s.timer > 0) icon = TASK_ICON[t.kind] ?? '';
     if (t?.kind === 'serve' && s.stage !== 'go') icon = '🍲';
+    if (s.breakTicks > 0) icon = '☕';
     out.push({
       id: s.id,
       x: s.x,

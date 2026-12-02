@@ -17,7 +17,7 @@ import {
   type ExpansionError,
 } from './expansion';
 import { MAX_PRICE, MIN_PRICE, addToMenu, learnRecipe, removeFromMenu, type MenuError } from './menu';
-import { fireStaff, hireCandidate, hireStaff, raiseWage } from './staff';
+import { fireStaff, hireCandidate, hireStaff, raiseWage, sendOnBreak } from './staff';
 import type { AnnexKind, SimState, TipPolicy } from './state';
 import {
   moveObject,
@@ -41,6 +41,7 @@ export type Command =
   | { type: 'hireCandidate'; id: number }
   | { type: 'fire'; id: number }
   | { type: 'raise'; id: number }
+  | { type: 'sendBreak'; id: number }
   | { type: 'setPrice'; dish: string; price: number }
   | { type: 'learnRecipe'; id: string }
   | { type: 'addToMenu'; id: string }
@@ -62,7 +63,7 @@ export type Command =
   | { type: 'decide'; option: number }
   | { type: 'startDay' };
 
-export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid';
+export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid' | 'breakUsed';
 export type CommandResult = { ok: true; id?: number; ids?: number[] } | { ok: false; error: CommandError };
 
 const fail = (error: CommandError): CommandResult => ({ ok: false, error });
@@ -92,6 +93,10 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
       return fireStaff(state, cmd.id) ? { ok: true } : fail('notFound');
     case 'raise':
       return raiseWage(state, cmd.id) ? { ok: true } : fail('notFound');
+    case 'sendBreak': {
+      const r = sendOnBreak(state, cmd.id);
+      return r === 'ok' ? { ok: true } : fail(r === 'used' ? 'breakUsed' : 'notFound');
+    }
     case 'setPrice': {
       const d = state.menu.find((m) => m.recipeId === cmd.dish);
       if (!d) return fail('notFound');
@@ -160,6 +165,7 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   notFound: 'Nicht gefunden',
   inUse: 'Wird gerade benutzt',
   staffLimit: 'Mehr Personal dieser Art passt nicht',
+  breakUsed: 'Heute schon Pause gemacht',
   invalid: 'Gerade nicht möglich',
   menuFull: 'Die Karte ist voll (max. 8 Gerichte)',
   known: 'Rezept schon bekannt',

@@ -236,7 +236,7 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | [x] G4b | Partikel: Dampf, Münzen beim Bezahlen; Passanten auf die neuen Figuren umstellen | G4 |
 | [x] G5a | Zoom Übersicht → Nahaufnahme mit Winkelkurve, sanftes Nachgleiten, Tippen auf Gast = Kamera folgt | G5 |
 | [x] G5b | Performance-Budget messen und einhalten (Mittel ≥ 45 fps, < 200 Draw Calls, < 15 MB), `?bench=1` | G5 |
-| [ ] S1a | Personal-Detailkarte (Infos, Stimmung mit Grund, aktuelle Aufgabe, Aktionen, Kamera folgt) | S1 |
+| [x] S1a | Personal-Detailkarte (Infos, Stimmung mit Grund, aktuelle Aufgabe, Aktionen, Kamera folgt) | S1 |
 | [ ] S1b | optional: Schichtplan, Pausen, Krankmeldungen, Porträt | S1 |
 | [ ] S2a | Story: Fußball-EM, Hochzeits-Großbuchung, Streik | S2 |
 | [ ] S2b | Story: Erbschaft/Investor, Lebensmittelpreise, Food-Truck-Festival | S2 |
@@ -459,12 +459,12 @@ _(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.
 Hier darf `src/sim` geändert werden. Bei jeder Formatänderung `SAVE_VERSION` erhöhen und `migrate()` ergänzen.
 
 ### S1 Personal-Detailkarte
-- [ ] Antippen einer Figur oder Tippen in der Personalliste öffnet eine Detailkarte:
+- [x] Antippen einer Figur oder Tippen in der Personalliste öffnet eine Detailkarte:
   - Name, Rolle, Können (Sterne) und Erfahrung bis zum nächsten Stern
   - Stimmung mit Grund (Lohn, Auslastung, Trinkgeld)
   - aktuelle Aufgabe („nimmt Bestellung an Tisch 4 auf“)
   - heute erledigte Aufgaben, Lohn
-- [ ] Aktionen direkt auf der Karte: Lohn erhöhen, Pause schicken, Entlassen, Kamera folgt.
+- [x] Aktionen direkt auf der Karte: Lohn erhöhen, Pause schicken, Entlassen, Kamera folgt.
 - [ ] Optional: Schichtplan (Früh/Spät), Pausen und Krankmeldungen.
 - [ ] Zur Figur ein kleines Porträt, gezeichnet aus Hemdfarbe und Outfit.
 
@@ -573,3 +573,5 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Offen in G5b: `?bench=1`, fps auf echtem Gerät messen.
 
 - **2026-12-02 · G5b erledigt:** `?bench=1` startet die Demo, wärmt 2 s auf und misst dann 10 s mit drehender Kamera: fps, 95-%-Frametime, Draw Calls, Dreiecke und Ladegröße. Das Ergebnis erscheint als Karte mit Budget-Haken und liegt in `window.__bench`. Headless (SwiftShader, Niedrig): 72 Draw Calls, 0,4 MB. Die fps sind nur auf echter Hardware aussagekräftig, deshalb misst der Nutzer am Handy (`?bench=1&quality=medium`). Nächster Schritt: S1a.
+
+- **2026-12-02 · S1a erledigt:** Personal-Detailkarte (`ui/staffCard.ts`). Sie öffnet sich beim Antippen einer Personal-Figur oder des Namens in der Personalliste; Gäste antippen lässt weiterhin die Kamera folgen. Inhalt: Können mit Erfahrungsbalken, aktuelle Aufgabe live (`taskText`, Tische nummeriert über `tableNumber`), heute erledigte Aufgaben, Stimmung mit Gründen (`moraleForecast`, dieselben Zahlen wie das nächtliche Update), Lohn gegenüber fair. Aktionen: +12 % Lohn, Pause (einmal pro Tag, etwa eine halbe Spielstunde, Stimmung +8 %, ☕-Symbol), Kamera folgt, Entlassen mit Rückfrage. Sim: `doneToday`, `breakTicks`, `breakUsed`, Befehl `sendBreak`, SAVE_VERSION 9 mit Migration. Tests: `tests/staff-card.test.ts`. Nächster Schritt: S1b.

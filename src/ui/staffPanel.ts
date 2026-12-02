@@ -16,6 +16,8 @@ export interface StaffHandlers {
   onHire(candidateId: number): void;
   onFire(id: number): void;
   onRaise(id: number): void;
+  /** Opens the staff detail card. */
+  onDetails(id: number): void;
 }
 
 type Tab = 'team' | 'applicants';
@@ -48,8 +50,11 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
     const head = el('div', 'row');
     const main = el('div', 'row-main');
     const fair = fairWage(m.role, m.skill);
+    // Tapping the name opens the detail card.
+    main.classList.add('tappable');
+    main.addEventListener('click', () => h.onDetails(m.id));
     main.append(
-      el('div', 'row-title', `${m.name}`),
+      el('div', 'row-title', `${m.name} ›`),
       el('div', 'row-sub', `${skillStars(m.skill)} · ${formatMoney(m.wage)}/Tag${m.wage < fair ? ' (unter fair)' : ''}`),
     );
     head.append(

@@ -28,6 +28,7 @@ import { mountMarketingPanel } from './ui/marketingPanel';
 import { mountMenuPanel } from './ui/menuPanel';
 import { runOnboarding } from './ui/onboarding';
 import { loadingScreen } from './ui/loading';
+import { mountStaffCard } from './ui/staffCard';
 import { button, el } from './ui/dom';
 import { mountModal } from './ui/sheet';
 import { BenchRecorder, budgetLines, pageBytes } from './app/bench';
@@ -158,6 +159,22 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     },
     onFire: (id) => run({ type: 'fire', id }),
     onRaise: (id) => run({ type: 'raise', id }, 'Gehalt erhöht – die Stimmung steigt'),
+    onDetails: (id) => staffCard.open(sim, id),
+  });
+  const staffCard = mountStaffCard(uiRoot, {
+    onRaise: (id) => {
+      run({ type: 'raise', id }, 'Gehalt erhöht – die Stimmung steigt');
+      staffCard.refresh(sim);
+    },
+    onBreak: (id) => {
+      run({ type: 'sendBreak', id }, '☕ Ab in die Pause');
+      staffCard.refresh(sim);
+    },
+    onFire: (id) => run({ type: 'fire', id }),
+    onFollow: (id) => {
+      view.rig.follow(() => view.people.positionOf(id));
+      toast('🎥 Kamera folgt – zum Beenden wischen');
+    },
   });
   const menuPanel = mountMenuPanel(uiRoot, {
     onPrice: (dish, price) => run({ type: 'setPrice', dish, price }),
@@ -212,6 +229,12 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     toast,
     setMode: (m) => hud.setMode(m),
     play: (s) => sound.play(s),
+    personTapped: (id) => {
+      // Staff → detail card; guests → the camera follows them.
+      if (!sim.staff.some((m) => m.id === id)) return false;
+      staffCard.open(sim, id);
+      return true;
+    },
   });
   mountBuildInfo(uiRoot);
   const debug = params.debug ? mountDebug(uiRoot) : null;
@@ -404,6 +427,8 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     // A few real frames on screen → the loading screen fades out.
     if (frameNo === 3) loading.hide();
     benchFrame(dt);
+    // Live staff card (task and mood change while it is open).
+    if (frameNo % 15 === 0) staffCard.refresh(sim);
 
     if (debug) {
       fpsFrames++;

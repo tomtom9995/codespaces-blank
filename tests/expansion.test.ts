@@ -16,7 +16,7 @@ import { endDay, startNextDay } from '../src/sim/economy';
 import { spawnGroup } from '../src/sim/guests';
 import { createNewGame } from '../src/sim/scenarios';
 import { runTicks, stepSim } from '../src/sim/sim';
-import { DOOR_X, MAIN_D, MAIN_W, createSimState, deserialize, serialize, type SimState } from '../src/sim/state';
+import { DOOR_X, MAIN_D, MAIN_W, SAVE_VERSION, createSimState, deserialize, serialize, type SimState } from '../src/sim/state';
 import { canPlace, computeSeating, pathBetween, placeObject } from '../src/sim/world';
 import { cellIndex } from '../src/sim/grid';
 import { cellOpen, zoneAt } from '../src/sim/zones';
@@ -245,7 +245,7 @@ describe('save migration v5 → v6', () => {
     Object.assign(save, { version: 5, grid: { width: 12, depth: 16 }, occupancy: occ });
     for (const k of ['hours', 'nextHours', 'calendar', 'tipPolicy', 'cardPayment', 'expansions']) delete save[k];
     const loaded = deserialize(JSON.stringify(save));
-    expect(loaded.version).toBe(8);
+    expect(loaded.version).toBe(SAVE_VERSION);
     expect(loaded.grid).toEqual({ width: 20, depth: 19 });
     for (const o of loaded.objects) expect(loaded.occupancy[o.z * 20 + o.x]).toBe(o.id);
     expect(loaded.hours).toEqual({ open: 11, close: 23 });
