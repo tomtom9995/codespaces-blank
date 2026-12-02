@@ -226,8 +226,8 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | [x] V3b | schlankere Säulen, Fliesen-Variation, Sockelleiste/Holzpaneel, größere Fenster mit Lichteinfall, Gesichter, Sitz- und Esspose | V3 |
 | [x] G1a | `WebGPURenderer` (`three/webgpu`) mit WebGL2-Fallback, Bloom auf TSL-PostProcessing umstellen, Debug-Overlay mit Backend/Draw Calls/Dreiecken/FPS | G1 |
 | [x] G1b | Qualitätsstufen Niedrig/Mittel/Hoch: Auto-Wahl per FPS-Messung, manuell, localStorage | G1 |
-| [~] G1c | GLB-Registry Objekttyp → Modell unter `public/models/`, Fallback auf Grundformen, CC0-Quellen in der PR-Beschreibung | G1 |
-| [ ] G1d | `npm run assets` (gltf-transform: Meshopt, KTX2/WebP), Loader konfiguriert | G1 |
+| [x] G1c | GLB-Registry Objekttyp → Modell unter `public/models/`, Fallback auf Grundformen, CC0-Quellen in der PR-Beschreibung | G1 |
+| [~] G1d | `npm run assets` (gltf-transform: Meshopt, KTX2/WebP), Loader konfiguriert | G1 |
 | [ ] G2a | HDRI-Umgebungslicht ≤ 1k, Sonnenstand nach Spielzeit, warme Innenlampen und Fensterlicht am Abend | G2 |
 | [ ] G2b | weiche Schatten und Kontaktschatten unter Möbeln und Figuren (auf V1b aufbauend) | G2 |
 | [ ] G3a | GTAO + Bloom + FXAA/SMAA, Debug-Schalter je Effekt | G3 |
@@ -300,6 +300,25 @@ _(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.
   - Auto-Modus (`src/app/quality.ts`): misst nach dem Start 3 s die FPS und stuft bei < 30 fps herunter; das Ergebnis wird gemerkt.
   - Wahl im Menü ⚙︎: Auto, Hoch, Mittel, Niedrig. `?quality=…` überschreibt sie nur für diesen Besuch.
   - Draw Calls im Demo: Niedrig 87, Mittel 104, Hoch 344 (Bloom-Passes) → Bloom-Kosten in G5 prüfen.
+- 2026-12-02 · **G1c erledigt:**
+  - `src/render/models.ts`: `MODEL_REGISTRY` (Objekttyp → GLB), Loader mit Meshopt-Decoder.
+  - Geladen wird nur, was in `public/models/manifest.json` steht → keine 404-Fehler, sonst bleibt die Grundform.
+  - Modelle werden aufs Feld zentriert und skaliert (`fit: 'footprint'`, `rotationY` zum Ausrichten), Kontaktschatten und Lampenlicht bleiben erhalten.
+  - `node scripts/make-sample-models.mjs` erzeugt ein Beispielmodell (`decor/plant.glb`) aus Grundformen, um die Pipeline zu prüfen.
+
+  **Erwartete Modelle (Zielpfade unter `public/models/`):**
+
+  | Zielpfad | Passende CC0-Quelle (Vorschlag) |
+  |---|---|
+  | `furniture/table2.glb`, `furniture/table4.glb`, `furniture/chair.glb` | Kenney „Furniture Kit“ (kenney.nl, CC0): `table`, `tableCloth`, `chair` |
+  | `kitchen/stove.glb`, `kitchen/counter.glb` | Kenney „Furniture Kit“: `kitchenStove`, `kitchenCabinet` bzw. `kitchenBar` |
+  | `decor/plant.glb`, `decor/lamp.glb`, `decor/shelf.glb` | Kenney „Furniture Kit“: `pottedPlant`, `lampRoundFloor`, `bookcaseOpen` |
+  | `decor/aquarium.glb`, `decor/fountain.glb` | Quaternius „Ultimate Furniture“ / „Medieval Village“ (CC0) |
+  | `outdoor/parasol.glb`, `outdoor/heater.glb` | Kenney „Holiday Kit“ / „City Kit (Commercial)“ (CC0) |
+  | Figuren für G4: `people/*.glb` | Quaternius „Ultimate Animated Character Pack“ (CC0, mit Animationen) |
+  | HDRI für G2: `public/hdri/*.hdr` (≤ 1k) | Poly Haven (CC0), z. B. ein Innenraum- oder Abend-HDRI in 1k |
+
+  Ablauf: Datei hochladen → `npm run assets` (G1d) → komprimiert und trägt sie ins Manifest ein.
 
 ## Visuelles Upgrade V1–V3 (ohne externe Assets, vor G1)
 

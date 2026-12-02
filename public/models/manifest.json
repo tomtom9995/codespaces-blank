@@ -1,0 +1,6 @@
+{
+  "comment": "Liste der vorhandenen GLB-Modelle (Pfade relativ zu public/models). Fehlt ein Eintrag, nutzt das Spiel die prozedurale Grundform. Nach dem Hochladen neuer Modelle 'npm run assets' ausführen – das komprimiert sie und aktualisiert diese Liste.",
+  "files": [
+    "decor/plant.glb"
+  ]
+}

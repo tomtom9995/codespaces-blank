@@ -4,6 +4,7 @@ import type { PlacedObject } from '../sim/state';
 import { CATALOG } from '../sim/catalog';
 import { contactShadow } from './contact';
 import { createObjectMesh } from './meshes';
+import { ModelLibrary } from './models';
 import { PALETTE } from './palette';
 
 /** Keeps one mesh per placed object in sync with the sim's object list. */
@@ -12,6 +13,20 @@ export class ObjectLayer {
   private readonly meshes = new Map<number, THREE.Group>();
   private readonly placed = new Map<number, string>();
   private hiddenId = 0;
+  private readonly models = new ModelLibrary();
+
+  /** Replaces the procedural parts with a GLB model once it has loaded (if one exists). */
+  private swapInModel(mesh: THREE.Group, type: PlacedObject['type']): void {
+    void this.models.get(type).then((model) => {
+      if (!model || !mesh.parent) return;
+      for (const child of [...mesh.children]) {
+        if (child.userData.noPick || child.name === 'lampLight') continue; // keep contact shadow + light
+        mesh.remove(child);
+      }
+      mesh.add(model);
+    });
+  }
+
   /** Real point lights in floor lamps (quality "high" only). */
   private lampLights = false;
 
@@ -64,6 +79,7 @@ export class ObjectLayer {
       mesh.userData.objectId = o.id;
       addContactShadow(mesh, o.type);
       if (o.type === 'lamp' && this.lampLights) addLampLight(mesh);
+      this.swapInModel(mesh, o.type);
       placeMesh(mesh, o);
       this.meshes.set(o.id, mesh);
       this.group.add(mesh);
