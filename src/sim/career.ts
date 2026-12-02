@@ -56,7 +56,7 @@ export const LEVELS: readonly CareerLevel[] = [
     blurb: 'Die Leute reden über dich. Mehr Tische, Terrasse und Nebengeschäft.',
     maxTables: 8,
     unlocks: ['terrace', 'annex'],
-    goals: [rating(3.7), served(500), profit(4000)],
+    goals: [rating(3.5), served(400), profit(2000)],
   },
   {
     level: 3,
@@ -65,7 +65,7 @@ export const LEVELS: readonly CareerLevel[] = [
     blurb: 'Abends ist es voll. Biergarten, Keller und größere Kredite.',
     maxTables: 12,
     unlocks: ['garden', 'cellar', 'bigLoan'],
-    goals: [rating(4.1), served(1500), profit(12000)],
+    goals: [rating(3.9), served(1500), profit(8000)],
   },
   {
     level: 4,

@@ -67,8 +67,9 @@ describe('day cycle', () => {
     expect(clockText(s)).toBe('17:00');
   });
 
-  it('three loss days in a row end the game', () => {
+  it('three loss days in a row with an empty till end the game', () => {
     const s = createSimState(1);
+    s.cash = 50; // a few days of rent drive it below zero
     for (let i = 0; i < 3; i++) {
       endDay(s); // no guests → only rent → loss
       if (s.phase === 'report') applyCommand(s, { type: 'startDay' });
@@ -134,6 +135,17 @@ describe('balancing (7 days headless, fixed seeds)', () => {
     const lost = s.reports.reduce((sum, r) => sum + r.lost, 0);
     expect(served).toBe(0);
     expect(lost).toBeGreaterThan(20);
-    expect(s.phase).toBe('gameOver');
+    // Loss days in a row (bankrupt only once the till is empty as well).
+    expect(s.lossStreak).toBeGreaterThanOrEqual(3);
+  });
+
+  it('loss days alone do not end the game while there is money', () => {
+    const s = createSimState(1);
+    s.cash = 50000;
+    for (let i = 0; i < 4; i++) {
+      endDay(s);
+      if (s.phase === 'report') applyCommand(s, { type: 'startDay' });
+    }
+    expect(s.phase).not.toBe('gameOver');
   });
 });

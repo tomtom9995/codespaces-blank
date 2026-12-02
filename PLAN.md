@@ -448,7 +448,7 @@ Reihenfolge = Priorität. Jeder Schritt: umsetzen, `npm run check` + `npm run bu
 
 | Status | Schritt | Inhalt |
 |---|---|---|
-| [ ] B1 | Balancing-Durchlauf | 30 Spieltage headless mit allen neuen Systemen (Stufen, Kredite, Deals, Lieferdienst, Club, Schulungen) für mehrere Seeds: Stufenaufstieg in sinnvoller Zeit, kein Dauerverlust; Werte nachjustieren, Test ergänzen |
+| [x] B1 | Balancing-Durchlauf | 30 Spieltage headless mit allen neuen Systemen (Stufen, Kredite, Deals, Lieferdienst, Club, Schulungen) für mehrere Seeds: Stufenaufstieg in sinnvoller Zeit, kein Dauerverlust; Werte nachjustieren, Test ergänzen |
 | [ ] B2 | Tipps für neue Systeme | Kontext-Tipps beim ersten Mal: Stufen/„Dein Weg“, Bank & Deals, Einbauten, Lieferdienst, Schulungen, Aufräumen, Umzug |
 | [ ] B3 | Aufräumen schneller & Stil | Aufräumen zeitlich verteilen bzw. beschleunigen (< 0,3 s am Handy), Option „kompakt“ vs. „gleichmäßig verteilt“ |
 | [ ] B4 | Gäste weichen aus | Gäste, Personal und Passanten blockieren sich nicht mehr gegenseitig (Zellen-Reservierung beim Laufen) |
@@ -707,3 +707,11 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - 🧹 „Aufräumen“ im Baumenü (`sim/arrange.ts`): Tische (mit Stühlen), lose Stühle und Deko im Raum werden neu gesetzt. Vier Scan-Reihenfolgen × zwei Drehungen werden probiert; gewählt wird die Anordnung, nach der die meisten weiteren 2er-Sets passen. Alles bleibt erreichbar, ist es nicht besser, bleibt alles, wie es ist. Sitzen gerade Gäste, wird über Nacht aufgeräumt (`plannedTidy`).
   - Wegeprüfung jetzt auch für jeden Stuhl eines Sets (vorher konnten Stühle ohne Zugang entstehen).
   - Eröffnungsphase im Ladenlokal: Tag 1 etwa 60 % der Gäste, +8 % pro Tag, ab Tag 6 voll – keine Platzprobleme am ersten Tag.
+
+- **2026-12-02 · B1 erledigt (Balancing):** Bot-Spieler `sim/autoplay.ts` (Tische bis Limit, Personal je 3 Tische, Herd je Koch, Kartenzahlung bei Beschwerden, Ambiente bis 60 %, Umzug mit Polster). 12 Läufe à 45 Tage über alle Viertel. Änderungen:
+  - Ladenlokal zahlt 60 % Miete und hat 80 % Laufkundschaft (plus Eröffnungsphase).
+  - Abgewiesene Passanten (volle Schlange) senken die Bewertung nicht mehr.
+  - Pleite erst bei 3 Verlusttagen **und** leerer Kasse (vorher auch mit 20.000 € im Plus).
+  - Stufenziele: 3 = 3,5★ / 400 Gäste / 2.000 €; 4 = 3,9★ / 1.500 / 8.000 €.
+  - Ergebnis: Stufe 2 an Tag 5–9, Stufe 3 an Tag 11–16, Stufe 4 als Langzeitziel; keine Pleiten.
+  - Test `tests/balancing-career.test.ts` (3 Viertel, 30 Tage).

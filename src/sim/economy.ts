@@ -35,7 +35,9 @@ export function dailyWages(state: SimState): number {
 export const CARD_TERMINAL_PER_DAY = 4;
 
 export function dailyRent(state: SimState): number {
-  return Math.round(LOCATIONS[state.setup.location].rentPerDay * storyRent(state));
+  // The small starter shop is only part of the building: 60 % of the rent.
+  const size = state.premises === 'small' ? 0.6 : 1;
+  return Math.round(LOCATIONS[state.setup.location].rentPerDay * storyRent(state) * size);
 }
 
 export function dailyMarketing(state: SimState): number {
@@ -226,7 +228,9 @@ export function endDay(state: SimState): DayReport {
   checkGoals(state);
   checkCareer(state);
   const insolvent = state.finance.overdraftNights >= 2;
-  if (state.lossStreak >= CONFIG.lossDaysForGameOver || insolvent) {
+  // Bankrupt: three loss days in a row with an empty till – or the bank cancels the account.
+  const broke = state.lossStreak >= CONFIG.lossDaysForGameOver && state.cash < 0;
+  if (broke || insolvent) {
     state.gameOverReason = insolvent ? 'insolvency' : 'loss';
     state.phase = 'gameOver';
     state.events.push({ type: 'gameOver' });
