@@ -236,6 +236,7 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
           break;
         case 'groupArrived':
           sound.play('door');
+          view.passersby.turnIntoGuest(door.x + 3);
           break;
         case 'groupTurnedAway':
           view.floating.spawn('🚫 Voll', door.x + 2, door.z + 3, '#c4473a');

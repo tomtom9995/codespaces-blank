@@ -264,6 +264,52 @@ export class LotLayer {
         }
       }
     }
+    // Courtyard not (fully) rented yet: overgrown, a few crates – clearly "to let", but not empty.
+    const freeFrom = MAIN_W + gCols;
+    if (freeFrom < _sim.grid.width) {
+      const w = _sim.grid.width - freeFrom;
+      const spots: [number, number, number][] = [
+        [0.7, 1.2, 0.5],
+        [w - 0.8, 2.5, 0.65],
+        [w * 0.5, 6.5, 0.45],
+        [0.9, 10.5, 0.6],
+        [w - 0.9, 13.8, 0.55],
+        [w * 0.35, 14.6, 0.4],
+      ];
+      for (const [dx, z, r] of spots) {
+        if (dx >= w) continue;
+        const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mat(0x7a9a5a));
+        bush.scale.y = 0.7;
+        bush.position.set(freeFrom + dx, r * 0.5, z);
+        bush.castShadow = true;
+        g.add(bush);
+      }
+      for (const [dx, z] of [
+        [1.6, 4],
+        [2.1, 4.3],
+      ] as const) {
+        if (dx >= w) continue;
+        const crate = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 0.55), mat(0xa8784f));
+        crate.position.set(freeFrom + dx, 0.22, z);
+        crate.rotation.y = dx;
+        crate.castShadow = true;
+        g.add(crate);
+      }
+    }
+    // Flower beds just outside the garden fence.
+    if (gCols > 0) {
+      const to = MAIN_W + gCols;
+      const flowers = [0xe5634f, 0xf6d186, 0xc6a8e0, 0xf2a7a0];
+      for (let z = 0.6; z < MAIN_D - 0.4; z += 1.2) {
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 1.0), mat(0x6e4a34));
+        bed.position.set(to + 0.35, 0.1, z);
+        g.add(bed);
+        const bloom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 0), mat(flowers[Math.round(z) % 4] ?? 0xe5634f));
+        bloom.scale.set(0.9, 0.6, 1.8);
+        bloom.position.set(to + 0.35, 0.3, z);
+        g.add(bloom);
+      }
+    }
     if (tRows > 0) {
       // Low planters framing the terrace.
       for (const x of [0.5, MAIN_W - 0.5]) {

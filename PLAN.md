@@ -221,8 +221,8 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | [x] V1a | Sonne mit klaren PCFSoft-Schatten, enges Shadow-Frustum, weniger Hemisphere-/Umgebungslicht, warmes Sonnenlicht, kühlere Schatten | V1 |
 | [x] V1b | Fake-AO (Kontaktschatten-Decals, Wandecken), Stehlampen mit PointLight (Hoch), Start-Zoom ~80 % Breite, flacherer Winkel beim Reinzoomen, „+X €“ größer mit Kontur und Pop | V1 |
 | [x] V2a | Kulisse: Gehweg, Straße mit prozedural fahrenden Autos, Bäume/Hecken, 2–3 Fassaden, Laternen, Rand-Fade, Himmelsfarbe | V2 |
-| [~] V2b | Passanten (einige biegen als Gäste ab, rein visuell), Rasen bzw. Terrasse mit Sonnenschirmen oder Beeten | V2 |
-| [ ] V3a | Tischgedeck (Teller, Gläser, Besteck), Essen beim Servieren, Töpfe/Pfannen, Dampf-Partikel | V3 |
+| [x] V2b | Passanten (einige biegen als Gäste ab, rein visuell), Rasen bzw. Terrasse mit Sonnenschirmen oder Beeten | V2 |
+| [~] V3a | Tischgedeck (Teller, Gläser, Besteck), Essen beim Servieren, Töpfe/Pfannen, Dampf-Partikel | V3 |
 | [ ] V3b | schlankere Säulen, Fliesen-Variation, Sockelleiste/Holzpaneel, größere Fenster mit Lichteinfall, Gesichter, Sitz- und Esspose | V3 |
 | [ ] G1a | `WebGPURenderer` (`three/webgpu`) mit WebGL2-Fallback, Bloom auf TSL-PostProcessing umstellen, Debug-Overlay mit Backend/Draw Calls/Dreiecken/FPS | G1 |
 | [ ] G1b | Qualitätsstufen Niedrig/Mittel/Hoch: Auto-Wahl per FPS-Messung, manuell, localStorage | G1 |
@@ -267,6 +267,9 @@ _(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.
   - Großer Boden; Nebel beginnt hinter dem Restaurant, abhängig vom Kamera-Abstand.
   - Wetter wirkt aufs Licht: Wolken, Regen und Schnee dimmen die Sonne und färben den Himmel grau.
   - Idee für später: Regen-/Schnee-Partikel.
+- 2026-12-02 · **V2b erledigt:**
+  - Passanten auf dem Gehweg (`src/render/passersby.ts`, nutzt `PeopleLayer`). Bei `groupArrived` verschwindet der nächste Passant und taucht später am Rand wieder auf.
+  - Unvermieteter Hof mit Büschen und Kisten; Blumenbeete außen am Biergartenzaun.
 
 ## Visuelles Upgrade V1–V3 (ohne externe Assets, vor G1)
 

@@ -15,6 +15,7 @@ import { PlatesLayer } from './plates';
 import { QueueLayer } from './queue';
 import { ReservationSigns } from './signs';
 import { Traffic } from './traffic';
+import { Passersby } from './passersby';
 
 export const MAX_PIXEL_RATIO = 2;
 export type Quality = 'high' | 'fast';
@@ -35,6 +36,7 @@ export interface View {
   signs: ReservationSigns;
   daylight: DayLight;
   traffic: Traffic;
+  passersby: Passersby;
   /** Id of the object under a screen point (raycast on meshes), or 0. */
   pickObject(x: number, y: number): number;
   setQuality(q: Quality): void;
@@ -82,7 +84,9 @@ export function createView(
   const queue = new QueueLayer(entrance.x, entrance.z, 8);
   scene.add(lot.group, signs.group, marker, objects.group, people.group, ghost.group, outline.group, floating.group, plates.group, queue.group);
   const traffic = new Traffic(gridDepth + 7.5);
-  scene.add(traffic.group);
+  // Pedestrians walk beyond the end of the waiting line, near the curb.
+  const passersby = new Passersby(gridDepth + 6.6);
+  scene.add(traffic.group, passersby.group);
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
 
@@ -137,6 +141,7 @@ export function createView(
     signs,
     daylight,
     traffic,
+    passersby,
     pickObject: (x, y) => {
       ndc.set((x / canvas.clientWidth) * 2 - 1, -(y / canvas.clientHeight) * 2 + 1);
       raycaster.setFromCamera(ndc, rig.camera);
@@ -150,6 +155,7 @@ export function createView(
     render: (dt: number) => {
       lot.updateWalls(rig, dt);
       traffic.update(dt);
+      passersby.update(dt, performance.now() / 1000);
       // Fog starts behind the restaurant, whatever the zoom: only the far edges fade.
       const fog = scene.fog as THREE.Fog | null;
       if (fog) {
