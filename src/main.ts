@@ -32,7 +32,9 @@ import { mountStaffCard } from './ui/staffCard';
 import { mountFinancePanel } from './ui/financePanel';
 import { mountCareerPanel } from './ui/careerPanel';
 import { FEATURE_NAMES, levelInfo } from './sim/career';
-import { blockedObjects } from './sim/world';
+import { blockedObjects, computeSeating } from './sim/world';
+import { clubOpenTonight } from './sim/business';
+import { Music } from './ui/music';
 import { button, el } from './ui/dom';
 import { mountModal } from './ui/sheet';
 import { BenchRecorder, budgetLines, pageBytes } from './app/bench';
@@ -96,7 +98,15 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   const toast = mountToast(uiRoot);
   const sound = new Sound();
   // Audio may only start after a user gesture (iOS).
-  document.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
+  const music = new Music();
+  document.addEventListener(
+    'pointerdown',
+    () => {
+      sound.unlock();
+      music.start();
+    },
+    { capture: true },
+  );
   document.addEventListener(
     'click',
     (e) => {
@@ -250,6 +260,8 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onToggleSound: () => sound.toggle(),
     onResetTips: () => tips.reset(),
     soundLabel: () => sound.label,
+    onToggleMusic: () => music.toggle(),
+    musicLabel: () => music.label,
   });
   const report = mountReport(uiRoot, {
     onNextDay: () => {
@@ -320,6 +332,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     hidden = document.hidden;
     last = performance.now();
     if (hidden) persist();
+    music.pause(hidden);
   });
 
   function handleEvents(): void {
@@ -386,6 +399,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           const l = levelInfo(sim);
           const perks = [Number.isFinite(l.maxTables) ? `bis ${l.maxTables} Tische` : 'unbegrenzt Tische', ...l.unlocks.map((f) => FEATURE_NAMES[f])];
           toast(`🎉 Neue Stufe: ${l.icon} ${l.name} – ${perks.join(', ')}`);
+          music.stinger('up');
           sound.play('day');
           break;
         }
@@ -394,6 +408,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           sound.play('day');
           break;
         case 'dayEnded':
+          music.stinger('day');
           sound.play('day');
           persist();
           if (sim.phase === 'report') report.showDay(sim.reports.at(-1)!, sim.reports, sim.calendar.startWeekday);
@@ -551,6 +566,15 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     benchFrame(dt);
     // Live staff card (task and mood change while it is open).
     if (frameNo % 15 === 0) {
+      // Music follows the time of day and how busy it is.
+      const seats = computeSeating(sim).reduce((a, t) => a + Math.min(t.capacity, t.chairIds.length), 0) || 1;
+      const seated = sim.guests.filter((g) => g.seatId).length;
+      music.setMood({
+        hour: sim.phase === 'running' ? hourOfDay(sim) : 23.5,
+        busy: Math.min(1, seated / seats + sim.groups.filter((g) => g.phase === 'waiting').length * 0.08),
+        closed: sim.phase !== 'running',
+        club: clubOpenTonight(sim),
+      });
       view.blocked.set(blockedObjects(sim));
       staffCard.refresh(sim);
       financePanel.refresh(sim);
@@ -590,6 +614,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     game,
     setSpeed,
     sound,
+    music,
     /** Fast-forward n ticks (debugging / screenshots). */
     skip: (n: number) => runTicks(sim, n),
   };
