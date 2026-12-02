@@ -11,7 +11,8 @@ import { moveBlocked } from './relocation';
 import { runTicks } from './sim';
 import { autoDecide } from './story';
 import type { SimState } from './state';
-import { canPlace, canPlaceSet } from './world';
+import { canPlace, canPlaceSet, setParts } from './world';
+import { footprint } from './catalog';
 import { ambienceScore } from './feedback';
 
 const FULL_DAY = CONFIG.dayTicks + CONFIG.overtimeTicks + 10;
@@ -28,6 +29,17 @@ export interface DayLog {
   staff: number;
 }
 
+/** A set right next to stove or pass would leave cooks and waiters no room. */
+function nearKitchen(s: SimState, set: 'set2' | 'set4', x: number, z: number): boolean {
+  const kitchen = s.objects.filter((o) => o.type === 'stove' || o.type === 'counter');
+  return setParts(set, x, z, 0).some((p) =>
+    kitchen.some((k) => {
+      const { w, d } = footprint(k.type, k.rot);
+      return p.x >= k.x - 1 && p.x <= k.x + w && p.z >= k.z - 1 && p.z <= k.z + d;
+    }),
+  );
+}
+
 /** Morning decisions of the bot. */
 function morning(s: SimState): void {
   const reserve = 600;
@@ -38,7 +50,8 @@ function morning(s: SimState): void {
     for (let z = 0; z < 16 && !placed; z++)
       for (let x = 0; x < 12 && !placed; x++)
         for (const set of ['set4', 'set2'] as const)
-          if (!placed && canPlaceSet(s, set, x, z, 0) === null && applyCommand(s, { type: 'placeSet', set, x, z, rot: 0 }).ok) placed = true;
+          if (!placed && !nearKitchen(s, set, x, z) && canPlaceSet(s, set, x, z, 0) === null && applyCommand(s, { type: 'placeSet', set, x, z, rot: 0 }).ok)
+            placed = true;
     if (!placed) break;
   }
   // Staff for the tables: a waiter per 3 tables, a cook per 4.
@@ -53,9 +66,18 @@ function morning(s: SimState): void {
   // One stove per cook (only one cook works at a stove), counters for the pass.
   const stoves = s.objects.filter((o) => o.type === 'stove').length;
   if (stoves < count('cook') && s.cash > reserve + 700) {
-    let done = false;
-    for (let z = 0; z < 16 && !done; z++)
-      for (let x = 0; x < 12 && !done; x++) if (canPlace(s, 'stove', x, z, 0) === null) done = applyCommand(s, { type: 'place', object: 'stove', x, z, rot: 0 }).ok;
+    // Next to the kitchen along its wall, never in front of the pass.
+    const first = s.objects.find((o) => o.type === 'stove');
+    const counters = s.objects.filter((o) => o.type === 'counter');
+    let best: { x: number; z: number; score: number } | null = null;
+    for (let z = 0; z < 16; z++)
+      for (let x = 0; x < 12; x++) {
+        if (canPlace(s, 'stove', x, z, 0) !== null) continue;
+        const front = counters.some((c) => Math.abs(c.z - z) <= 1 && x >= c.x - 1 && x <= c.x + 1);
+        const score = (first ? Math.abs(z - first.z) * 3 + Math.abs(x - first.x) : z) + (front ? 100 : 0);
+        if (!best || score < best.score) best = { x, z, score };
+      }
+    if (best) applyCommand(s, { type: 'place', object: 'stove', x: best.x, z: best.z, rot: 0 });
   }
   // Card payment once guests ask for it.
   const last = s.reports.at(-1);

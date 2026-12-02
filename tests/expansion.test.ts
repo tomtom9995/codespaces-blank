@@ -1,3 +1,4 @@
+import { hireStaff } from '../src/sim/staff';
 import { describe, expect, it } from 'vitest';
 import { clubPopularity, runAnnex } from '../src/sim/business';
 import {
@@ -208,9 +209,10 @@ describe('terrace and garden', () => {
 });
 
 describe('side businesses', () => {
-  it('a kiosk earns a little every day and can be upgraded', () => {
+  it('a café with someone working there earns every day and can be upgraded', () => {
     const s = rich();
-    expect(applyCommand(s, { type: 'openAnnex', kind: 'kiosk' }).ok).toBe(true);
+    expect(applyCommand(s, { type: 'openAnnex', kind: 'cafe' }).ok).toBe(true);
+    applyCommand(s, { type: 'cafeWorker', id: hireStaff(s, 'waiter')!.id });
     let total = 0;
     for (let i = 0; i < 7; i++) total += runAnnex(s);
     expect(total).toBeGreaterThan(0);

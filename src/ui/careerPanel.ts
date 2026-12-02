@@ -1,4 +1,4 @@
-import { FEATURE_NAMES, LEVELS, breakEvenGuests, fixedCosts, goalProgress, levelInfo, tableCount } from '../sim/career';
+import { FEATURE_NAMES, LEVELS, breakEvenGuests, fixedCosts, goalProgress, levelInfo, pathToLevel, tableCount, unlockLevel } from '../sim/career';
 import type { SimState } from '../sim/state';
 import { button, el } from './dom';
 import { LOCATIONS } from '../sim/content';
@@ -65,11 +65,20 @@ export function mountCareerPanel(root: HTMLElement, h: { onMove(id: MoveId | nul
     }
 
     // Moving out of the small starter shop.
-    if (s.premises === 'small') {
+    if (s.premises === 'small' && s.career.level < MOVE_LEVEL) {
+      // Not reachable yet: one line with the way there, no offers to stare at.
+      const mv = el('div', 'card-block');
+      const back = s.career.level >= unlockLevel('annex') && s.expansions.annex.kind !== 'backroom' ? ' Mehr Platz schon jetzt: 🏢 Ausbau → Ladenlokal nebenan → Hinterzimmer.' : '';
+      mv.append(
+        el('div', 'section-title', '🚚 Umzug in ein größeres Lokal'),
+        el('div', 'row-sub', `Möglich ab ${pathToLevel(s, MOVE_LEVEL)}.${back}`),
+      );
+      out.push(mv);
+    } else if (s.premises === 'small') {
       const mv = el('div', 'card-block');
       mv.append(
         el('div', 'section-title', '🚚 Umzug in ein größeres Lokal'),
-        el('div', 'row-sub', `Dein Ladenlokal ist klein (Biergarten und Keller gehen hier nicht). Ab Stufe ${MOVE_LEVEL} kannst du umziehen – über Nacht, Personal, Karte und Tische kommen mit.`),
+        el('div', 'row-sub', 'Dein Ladenlokal ist klein (Biergarten und Keller gehen hier nicht). Umzug über Nacht – Personal, Karte und Tische kommen mit.'),
       );
       for (const id of Object.keys(MOVES) as MoveId[]) {
         const m = MOVES[id];

@@ -132,7 +132,12 @@ Reine Einstellungen (Ton, Grafik) und Ausdrucksmittel (Farbthema, Name) sind kei
   - Einzel-Heizpilze → Terrassenstufe „Gemütlich“,
   - Kartenzahlung an → Terminal-Vertrag.
 
-## 4. Offene Fragen an den Nutzer
+## 4. Entscheidungen (Nutzer: „alle Freiheiten“)
 
-1. **Filialen:** ausblenden, bis P4 ihnen Bedeutung gibt (Vorschlag), oder sichtbar lassen?
-2. **Nebengeschäft:** Umbau zu „Ladenlokal nebenan“ mit Hinterzimmer, Untervermietung oder Café wie oben (Vorschlag), oder ganz streichen?
+1. **Filialen:** Der Tab wird ausgeblendet, bis P4 (Konkurrenzkette um Standorte) ihm Bedeutung gibt. Bestehende Filialen in Spielständen laufen weiter und erscheinen weiter im Tagesbericht.
+2. **Nebengeschäft:** wird umgebaut zu **„Ladenlokal nebenan“**. Zur Wahl stehen:
+   - **Hinterzimmer:** mehr Plätze, Zwischenschritt vor dem Umzug.
+   - **Untervermieten:** feste Einnahme, kein Aufwand.
+   - **Eigenes Café:** mehr Gewinn, bindet aber eine Kraft aus deinem Team.
+
+   Bestehende Nebengeschäfte gelten als „eigenes Café“. Umgesetzt mit P0b-2.

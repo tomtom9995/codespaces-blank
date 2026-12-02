@@ -9,10 +9,17 @@ import { blockedObjects } from '../src/sim/world';
 describe('pre-placed fixtures and the bar', () => {
   it('a new game has greyed-out fixtures that do nothing until unlocked', () => {
     const s = createNewGame(5);
+    // The starter shop only has shelves; the back room brings bar and aquarium.
+    expect(new Set(s.objects.filter((o) => o.locked).map((o) => o.type))).toEqual(new Set(['shelf']));
+    s.career.level = 2;
+    s.cash = 1e5;
+    expect(applyCommand(s, { type: 'openAnnex', kind: 'backroom' }).ok).toBe(true);
+    s.career.level = 1;
     const fixtures = s.objects.filter((o) => o.locked);
     const types = fixtures.map((o) => o.type);
     expect(types).toContain('bar');
-    expect(types).toContain('shelf');
+    expect(types).toContain('aquarium');
+    expect(types).not.toContain('fountain');
     expect(blockedObjects(s)).toEqual([]);
     const before = ambienceScore(s);
     const shelf = fixtures.find((o) => o.type === 'shelf')!;
@@ -29,6 +36,7 @@ describe('pre-placed fixtures and the bar', () => {
       const s = createNewGame(5);
       s.career.level = 2;
       s.cash = 1e5;
+      applyCommand(s, { type: 'openAnnex', kind: 'backroom' });
       const bar = s.objects.find((o) => o.type === 'bar')!;
       if (withBar) {
         applyCommand(s, { type: 'unlockFixture', id: bar.id });

@@ -468,7 +468,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 |---|---|---|
 | [x] P0 | Design-Audit | Jedes System, jeden Schalter und jede Option prüfen: Gibt es einen spürbaren Vor- und Nachteil? Ergebnis als Tabelle `docs/design-audit.md` (System · Problem · Maßnahme), noch ohne Code |
 | [x] P0b-1 | Kündigungen unübersehbar | Meldung im Ereignis-Feed und Toast mit Grund, Vorwarnung (Symbol in Liste und an Figur), Reaktion (Gespräch/Gehalt/Schicht mit Erfolgschance), Abschnitt „Personal“ im Tagesbericht. Abnahme: auch bei 4× und geschlossenem Panel nicht zu übersehen |
-| [ ] P0b-2 | Level 1: Platz und Limit | Grundfläche passend zum Tischlimit (Platz-Test im Balancing), Meldung „zu klein“ nur mit konkretem Weg (noch X ★ / Y Gäste), optional Hinterzimmer als Zwischenschritt |
+| [x] P0b-2 | Level 1: Platz und Limit | Grundfläche passend zum Tischlimit (Platz-Test im Balancing), Meldung „zu klein“ nur mit konkretem Weg (noch X ★ / Y Gäste), optional Hinterzimmer als Zwischenschritt |
 | [ ] P0b-3 | Terrasse in Ausbaustufen | Automatisch bestückt; Stufen Einfach / Gemütlich (Heizpilze) / Wetterfest / Premium mit Plätzen, Öffnungstagen, Zufriedenheit und Energiekosten |
 | [ ] P0b-4 | Theke raus | Ausgabe und Kassieren über Küchenpass und Kellner; Bar bleibt als freischaltbares Element |
 | [ ] P0b-5 | Auslastung sichtbar (1) | HUD: Tische belegt/gesamt, Wartende, offene Bestellungen; Auslastung je Mitarbeiter mit Ampel (Liste und Figur); Engpass im Klartext |
@@ -741,7 +741,7 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Ereignisse der Club-Nacht stehen im Bericht. SAVE_VERSION 16 (alte Clubs bekommen eine Crew passend zu den alten Pauschalkosten).
 
 - **2026-12-02 · N3 erledigt:** Kleiner Start und Umzug (`sim/relocation.ts`):
-  - Neue Spiele starten im Ladenlokal `premises: 'small'` (9×11 Felder vorne links; Rest ist Lager mit Innenwänden, Betonboden, Kisten und Schild) mit Küche und 3 Tischen.
+  - Neue Spiele starten im Ladenlokal `premises: 'small'` (10×12 Felder vorne links, seit P0b-2; Rest ist Lager mit Innenwänden, Betonboden, Kisten und Schild) mit Küche und 3 Tischen.
   - Biergarten und Keller brauchen das große Lokal.
   - Ab Stufe 3 im Panel „Dein Weg“: Umzug für die Nacht planen. Zur Wahl stehen 🏛️ Gewölbe am Marktplatz (Altstadt, 6.000 €) und ⚓ Alte Lagerhalle am Hafen (10.000 €, Hof-Biergarten inklusive).
   - Personal, Karte, Geld, Kredite, Verträge und Stufe ziehen mit; Küche und Tische werden neu aufgestellt, Deko verkauft, freigeschaltete Einbauten bleiben freigeschaltet. Der Ruf startet bei 80 %.
@@ -1001,3 +1001,14 @@ Danach (bestehender Backlog)
 - **Tagesbericht:** Abschnitt „👥 Personal“ mit Warnungen, Neuzugängen und Stimmungstrend (`DayReport.team`).
 - **Spielstände:** Keine Migration nötig, alle neuen Felder sind optional.
 - **Tests:** `tests/quit.test.ts`.
+
+**P0b-2 erledigt:** Das Startlokal passt zum Tischlimit, „zu klein“ nennt immer den Weg.
+- **Startlokal:** 10 × 12 statt 9 × 11 Felder (`SMALL_ROOM`). Im kleinen Lokal stehen nur Regale als Einbauten; Bar und Aquarium kommen mit dem Hinterzimmer, der Brunnen erst im großen Raum.
+- **Platz-Test** (`tests/space.test.ts`): An jedem Standort passen nach Start und 2 Pflanzen mindestens 7 Tische (Limit 5), mit Hinterzimmer mindestens 11 (Limit Stufe 2: 8).
+- **Meldungen mit Restweg** (`errorText`, `pathToLevel`): Tischlimit, Lager-Fläche (neuer Fehler `storage`), Umzug und gesperrte Ausbauten nennen „noch 0,3 ★ · 80 Gäste · 400 € Gewinn“. Das Lager-Schild heißt nur noch „📦 Lager“. Biergarten/Keller zeigen „Nach dem Umzug (ab Stufe 3)“, der Karriere-Bereich zeigt Umzugsangebote erst, wenn er möglich ist.
+- **Ladenlokal nebenan** (statt Nebengeschäft, ab Stufe 2):
+  - 🚪 Hinterzimmer 2.400 €: Das Lager hinter der Küche wird Gastraum, +15 % Miete, nur im kleinen Lokal. Zurückbauen nur leer.
+  - 🔑 Untervermieten 300 €: 42 € pro Tag.
+  - ☕ Eigenes Café 3.000 €: bis ca. 120 € am Tag (3 Ausbaustufen), braucht eine eingeteilte Person, die dann im Restaurant fehlt (`annex.staffId`, `onDuty`). Ohne Person zu und mit Kosten.
+- **Spielstände:** `SAVE_VERSION` 21. Kiosk und Imbiss werden zum Café, das Startlokal wächst ohne Migration.
+- **Balancing-Bot:** Er stellt Herde an die Küchenwand und Tische nicht direkt vor Herd oder Pass.

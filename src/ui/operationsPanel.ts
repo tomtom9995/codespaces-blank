@@ -1,7 +1,8 @@
 import { CLUB_CREW, CLUB_NIGHTS, DJ_INFO, clubNightCosts } from '../sim/business';
 import type { ClubDj, ClubNights } from '../sim/state';
 import { DELIVERY, deliveryManager, deliveryRate, openDeliveries } from '../sim/delivery';
-import { LEVELS, isUnlocked, unlockLevel, type Feature } from '../sim/career';
+import { LEVELS, isUnlocked, pathToLevel, unlockLevel, type Feature } from '../sim/career';
+import { ROLE_NAMES } from '../sim/staff';
 import {
   ANNEXES,
   ANNEX_KINDS,
@@ -10,7 +11,9 @@ import {
   CLUB_FAIR_ENTRY,
   MAX_ANNEX_LEVEL,
   MAX_CLUB_LEVEL,
+  annexBlocked,
   annexUpgradeCost,
+  cafeWorker,
   clubCapacity,
   clubPopularity,
   clubUpgradeCost,
@@ -30,6 +33,7 @@ import { gardenCost, permitCost, terraceCost } from '../sim/expansion';
 import type { Command } from '../sim/commands';
 import type { SimState, TipPolicy } from '../sim/state';
 import { outdoorOpen } from '../sim/zones';
+import { MOVE_LEVEL } from '../sim/relocation';
 import { BRANCH, MANAGERS, companyCash, freeLocations, managerOf, type ManagerLevel } from '../sim/branches';
 import { LOCATIONS } from '../sim/content';
 import { button, el } from './dom';
@@ -211,31 +215,63 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
       ),
     );
 
-    // Annex
+    // The shop next door: back room, sublet or an own café.
     const a = s.expansions.annex;
     const aBox = el('div', 'tab-content');
-    if (!a.kind) {
-      for (const kind of ANNEX_KINDS) {
-        const d = ANNEXES[kind];
-        const b = button('choice', '', () => run({ type: 'openAnnex', kind }, `${d.name} eröffnet`));
-        b.disabled = s.cash < d.cost || !isUnlocked(s, 'annex');
-        b.append(
-          el('div', 'choice-title', `${d.icon} ${d.name} · ${formatMoney(d.cost)}`),
-          el('div', 'choice-desc', isUnlocked(s, 'annex') ? d.description : `🔒 Ab Stufe ${unlockLevel('annex')} (${LEVELS[unlockLevel('annex') - 1]!.name})`),
-        );
-        aBox.append(b);
-      }
-    } else {
+    const last = s.reports.at(-1)?.annex;
+    if (a.kind) {
       const d = ANNEXES[a.kind];
-      const last = s.reports.at(-1)?.annex;
-      aBox.append(el('div', 'choice-desc', `${d.icon} ${d.name} · Stufe ${a.level}/${MAX_ANNEX_LEVEL}${last !== undefined ? ` · gestern ${formatMoney(last)}` : ''}`));
-      if (a.level < MAX_ANNEX_LEVEL) {
-        const b = button('btn good', `Ausbauen ${formatMoney(annexUpgradeCost(s))}`, () => run({ type: 'upgradeAnnex' }, 'Nebengeschäft ausgebaut'));
-        b.disabled = s.cash < annexUpgradeCost(s);
-        aBox.append(b);
+      const status =
+        a.kind === 'backroom'
+          ? 'Das Lager hinter der Küche ist jetzt dein Hinterzimmer – stell dort Tische auf.'
+          : a.kind === 'sublet'
+            ? `Der Friseur zahlt ${formatMoney(d.base)} pro Tag.`
+            : `Stufe ${a.level}/${MAX_ANNEX_LEVEL}${last !== undefined ? ` · gestern ${formatMoney(last)}` : ''}`;
+      aBox.append(el('div', 'row-title', `${d.icon} ${d.name}`), el('div', 'choice-desc', status));
+      if (a.kind === 'cafe') {
+        const worker = cafeWorker(s);
+        aBox.append(
+          el(
+            'div',
+            worker ? 'choice-desc' : 'choice-desc bad-text',
+            worker ? `☕ ${worker.name} (${ROLE_NAMES[worker.role]}) arbeitet im Café – fehlt dafür im Restaurant.` : '⚠️ Niemand eingeteilt – das Café bleibt zu und kostet nur.',
+          ),
+        );
+        const chips = el('div', 'select-actions');
+        for (const m of s.staff) {
+          const on = a.staffId === m.id;
+          chips.append(
+            button(`btn small${on ? ' good' : ''}`, `${on ? '✓ ' : ''}${m.name.split(' ')[0]} · ${ROLE_NAMES[m.role]}`, () =>
+              run({ type: 'cafeWorker', id: on ? null : m.id }, on ? `${m.name} ist zurück im Restaurant` : `${m.name} arbeitet jetzt im Café`),
+            ),
+          );
+        }
+        aBox.append(chips);
+        if (a.level < MAX_ANNEX_LEVEL) {
+          const b = button('btn good', `Café ausbauen ${formatMoney(annexUpgradeCost(s))}`, () => run({ type: 'upgradeAnnex' }, 'Café ausgebaut'));
+          b.disabled = s.cash < annexUpgradeCost(s);
+          aBox.append(b);
+        }
       }
+      aBox.append(el('div', 'section-title', 'Umbauen'));
     }
-    content.append(card('🏪 Nebengeschäft', 'Ein zweites Standbein im Laden nebenan – bringt jeden Abend Gewinn.', aBox));
+    for (const kind of ANNEX_KINDS) {
+      if (kind === a.kind) continue;
+      const d = ANNEXES[kind];
+      const blocked = annexBlocked(s, kind);
+      const b = button('choice', '', () => run({ type: 'openAnnex', kind }, `${d.icon} ${d.name}`));
+      b.disabled = s.cash < d.cost || !isUnlocked(s, 'annex') || blocked !== null;
+      b.append(
+        el('div', 'choice-title', `${d.icon} ${d.name} · ${formatMoney(d.cost)}`),
+        el(
+          'div',
+          'choice-desc',
+          !isUnlocked(s, 'annex') ? `🔒 Ab ${pathToLevel(s, unlockLevel('annex'))}` : (blocked ?? d.description),
+        ),
+      );
+      aBox.append(b);
+    }
+    content.append(card('🏪 Ladenlokal nebenan', 'Der Laden neben dir steht leer. Mehr Platz, sichere Miete oder ein zweites Geschäft – du entscheidest.', aBox));
 
     // Delivery platform
     const dv = s.delivery;
@@ -456,8 +492,13 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
   };
 }
 
-/** Locked by career level: disable and say from which level on. */
+/** Locked by career level (or by the small shop): disable and say how to get there. */
 function gate(s: SimState, b: HTMLButtonElement, feature: Feature): void {
+  if (s.premises === 'small' && (feature === 'garden' || feature === 'cellar')) {
+    b.disabled = true;
+    b.textContent = s.career.level >= MOVE_LEVEL ? '🚚 Erst umziehen (★ → Umzug)' : `🚚 Nach dem Umzug (ab Stufe ${MOVE_LEVEL})`;
+    return;
+  }
   if (isUnlocked(s, feature)) return;
   const lvl = unlockLevel(feature);
   b.disabled = true;

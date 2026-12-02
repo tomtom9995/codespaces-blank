@@ -1,5 +1,5 @@
 import { CATALOG, footprint, isTable, type ObjectType, type Rotation } from '../sim/catalog';
-import { ERROR_TEXT, applyCommand, type Command, type CommandResult } from '../sim/commands';
+import { errorText, applyCommand, type Command, type CommandResult } from '../sim/commands';
 import { DIRS, cellOf } from '../sim/grid';
 import type { SimState } from '../sim/state';
 import { FIXTURE_LEVEL } from '../sim/fixtures';
@@ -57,7 +57,7 @@ export class GameController {
   command(cmd: Command): CommandResult {
     const r = applyCommand(this.sim, cmd);
     if (!r.ok) {
-      this.ui.toast(ERROR_TEXT[r.error]);
+      this.ui.toast(errorText(this.sim, r.error));
       this.ui.play?.('error');
     }
     return r;
@@ -115,7 +115,7 @@ export class GameController {
     const p = this.plan(cell);
     if (!p) return;
     this.view.ghost.showParts(p.parts, p.err === null);
-    this.ui.buildBar.setHint(p.err ? ERROR_TEXT[p.err] : 'Loslassen zum Platzieren', p.err ? 'bad' : 'ok');
+    this.ui.buildBar.setHint(p.err ? errorText(this.sim, p.err) : 'Loslassen zum Platzieren', p.err ? 'bad' : 'ok');
   }
 
   private placeAt(cell: Cell): void {
@@ -124,7 +124,7 @@ export class GameController {
     if (!p || !item) return;
     if (p.err) {
       this.view.ghost.showParts(p.parts, false);
-      this.ui.buildBar.setHint(ERROR_TEXT[p.err], 'bad');
+      this.ui.buildBar.setHint(errorText(this.sim, p.err), 'bad');
       this.ui.play?.('error');
       return;
     }
@@ -271,7 +271,7 @@ export class GameController {
     const parts = planGroupMove(this.sim, this.movingId, t.x, t.z, t.rot);
     const err = canMoveGroup(this.sim, parts);
     this.view.ghost.showParts(parts, err === null);
-    this.ui.buildBar.setHint?.(err ? ERROR_TEXT[err] : 'Loslassen zum Abstellen', err ? 'bad' : 'ok');
+    this.ui.buildBar.setHint?.(err ? errorText(this.sim, err) : 'Loslassen zum Abstellen', err ? 'bad' : 'ok');
   }
 
   private dropMoving(cell: Cell): void {

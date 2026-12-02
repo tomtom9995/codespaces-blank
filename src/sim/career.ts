@@ -53,7 +53,7 @@ export const LEVELS: readonly CareerLevel[] = [
     level: 2,
     icon: '💬',
     name: 'Geheimtipp',
-    blurb: 'Die Leute reden über dich. Mehr Tische, Terrasse und Nebengeschäft.',
+    blurb: 'Die Leute reden über dich. Mehr Tische, Terrasse und der Laden nebenan.',
     maxTables: 8,
     unlocks: ['terrace', 'annex'],
     goals: [rating(3.5), served(400), profit(2000)],
@@ -80,7 +80,7 @@ export const LEVELS: readonly CareerLevel[] = [
 
 export const FEATURE_NAMES: Record<Feature, string> = {
   terrace: 'Terrasse',
-  annex: 'Nebengeschäft',
+  annex: 'Ladenlokal nebenan',
   garden: 'Biergarten',
   cellar: 'Keller',
   club: 'Keller-Club',
@@ -109,6 +109,22 @@ export function goalProgress(state: SimState): { goal: CareerGoal; value: number
     const value = goal.value(state);
     return { goal, value, done: value >= goal.target, share: Math.max(0, Math.min(1, value / goal.target)) };
   });
+}
+
+/** What is still missing for the next level, e.g. "noch 0,3 ★ · 80 Gäste" ('' on the last level). */
+export function remainingPath(state: SimState): string {
+  const open = goalProgress(state).filter((g) => !g.done);
+  if (open.length === 0) return '';
+  return `noch ${open.map((g) => (g.goal.id.startsWith('served') ? `${g.goal.format(g.goal.target - g.value)} Gäste` : g.goal.id.startsWith('profit') ? `${g.goal.format(g.goal.target - g.value)} Gewinn` : g.goal.format(g.goal.target - g.value))).join(' · ')}`;
+}
+
+/** How to get to a level: "Stufe 2 (noch 0,3 ★ · 80 Gäste)" or with a hint that it is further away. */
+export function pathToLevel(state: SimState, level: number): string {
+  const cur = state.career.level;
+  if (level <= cur) return '';
+  const name = `Stufe ${level} (${LEVELS[level - 1]?.name ?? ''})`;
+  const rest = remainingPath(state);
+  return level === cur + 1 ? `${name} – ${rest}` : `${name}, erst Stufe ${cur + 1} – ${rest}`;
 }
 
 /** At the end of a day: all goals met → next level. */

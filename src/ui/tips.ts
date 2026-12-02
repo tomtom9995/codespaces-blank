@@ -90,7 +90,7 @@ const TIPS: Tip[] = [
   },
   {
     id: 'level2',
-    text: 'Neue Stufe! Mehr Tische, Terrasse, Nebengeschäft, Bar und Lieferdienst (🏢 → Ausbau) sind jetzt möglich.',
+    text: 'Neue Stufe! Mehr Tische, Terrasse, Ladenlokal nebenan, Bar und Lieferdienst (🏢 → Ausbau) sind jetzt möglich.',
     when: (s) => s.career.level >= 2,
     context: true,
   },
@@ -104,6 +104,12 @@ const TIPS: Tip[] = [
     id: 'regulars',
     text: 'Ein Stammgast hat einen Wunsch (📊 → Stamm). Erfüllst du ihn, wird er treuer und bringt Freunde mit.',
     when: (s) => s.regulars.some((r) => r.wish),
+    context: true,
+  },
+  {
+    id: 'backroom',
+    text: 'Geheimtipp! Der Laden nebenan ist frei (🏢 Ausbau): als Hinterzimmer für mehr Tische, zum Untervermieten oder als eigenes Café.',
+    when: (s) => s.career.level >= 2 && s.premises === 'small' && !s.expansions.annex.kind,
     context: true,
   },
   {

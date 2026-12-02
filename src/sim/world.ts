@@ -4,9 +4,9 @@ import { DIRS, cellIndex, inBounds } from './grid';
 import { findPath } from './pathfinding';
 import type { PlacedObject, SimState } from './state';
 import { levelInfo, tableCount } from './career';
-import { cellBuildable, cellOpen, edgeOpen, reservedCells } from './zones';
+import { cellBuildable, cellOpen, edgeOpen, outsidePremises, premisesKey, reservedCells } from './zones';
 
-export type PlaceError = 'outOfBounds' | 'occupied' | 'reserved' | 'noCash' | 'locked' | 'blocksPath' | 'tableLimit';
+export type PlaceError = 'outOfBounds' | 'occupied' | 'reserved' | 'noCash' | 'locked' | 'storage' | 'blocksPath' | 'tableLimit';
 export type SellError = 'notFound' | 'inUse' | 'fixtureLocked';
 export type Result<E> = { ok: true; id: number } | { ok: false; error: E };
 
@@ -42,7 +42,9 @@ export function canPlace(
   if (!cells) return 'outOfBounds';
   const reserved = reservedCells(state);
   if (cells.some((c) => reserved.includes(c))) return 'reserved';
-  if (cells.some((c) => !cellBuildable(state, c % state.grid.width, Math.floor(c / state.grid.width)))) return 'locked';
+  const w = state.grid.width;
+  if (cells.some((c) => outsidePremises(state, c % w, Math.floor(c / w)))) return 'storage';
+  if (cells.some((c) => !cellBuildable(state, c % w, Math.floor(c / w)))) return 'locked';
   if (cells.some((c) => state.occupancy[c] !== 0)) return 'occupied';
   if (isTable(type)) {
     const max = levelInfo(state).maxTables;
@@ -203,7 +205,7 @@ const openCache = new WeakMap<SimState, { key: string; mask: Uint8Array }>();
 function openMaskKey(state: SimState): string {
   const e = state.expansions;
   const heaters = state.objects.filter((o) => o.type === 'heater').length;
-  return `${state.day}|${e.terrace.level}|${e.terrace.permitUntil}|${e.garden.level}|${state.calendar.weather}|${state.calendar.temperature}|${heaters}|${state.layout}|${state.premises}`;
+  return `${state.day}|${e.terrace.level}|${e.terrace.permitUntil}|${e.garden.level}|${state.calendar.weather}|${state.calendar.temperature}|${heaters}|${state.layout}|${premisesKey(state)}`;
 }
 
 export function openMask(state: SimState): Uint8Array {
@@ -221,7 +223,7 @@ export function openMask(state: SimState): Uint8Array {
 const buildCache = new WeakMap<SimState, { key: string; mask: Uint8Array }>();
 function buildMask(state: SimState): Uint8Array {
   const e = state.expansions;
-  const key = `${e.terrace.level}|${e.garden.level}|${state.layout}|${state.premises}|${openMaskKey(state)}`;
+  const key = `${e.terrace.level}|${e.garden.level}|${state.layout}|${openMaskKey(state)}`;
   const hit = buildCache.get(state);
   if (hit && hit.key === key) return hit.mask;
   const { width, depth } = state.grid;
