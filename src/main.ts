@@ -134,7 +134,18 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
 
   /** Runs a command, refreshes open panels. */
   const run = (cmd: Parameters<GameController['command']>[0], okText?: string) => {
+    if (isDemo && cmd.type === 'switchBranch') {
+      toast('Im Demo kann nicht gewechselt werden');
+      return { ok: false as const, error: 'invalid' as const };
+    }
     const r = game.command(cmd);
+    if (r.ok && cmd.type === 'switchBranch') {
+      // Another restaurant: save and reload so the 3D scene is rebuilt for it.
+      saveGame(sim);
+      leaving = true;
+      location.reload();
+      return r;
+    }
     if (r.ok && okText) toast(okText);
     view.lot.update(sim);
     staffPanel.refresh(sim);

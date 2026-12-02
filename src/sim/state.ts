@@ -1,5 +1,6 @@
 import { createRegulars, type Regular } from './regulars';
 import { createDelivery, type DeliveryState } from './delivery';
+import type { Branch } from './branches';
 import { placeFixtures } from './fixtures';
 import { levelFor } from './career';
 import { createFinance, type FinanceState } from './deals';
@@ -48,7 +49,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 
 export interface PlacedObject {
   id: number;
@@ -474,6 +475,10 @@ export interface SimState {
   delivery: DeliveryState;
   /** Regular guests with names, loyalty and wishes. */
   regulars: Regular[];
+  /** Further restaurants of the company, run by managers. */
+  branches: Branch[];
+  /** Last branch id handed out. */
+  branchSeq?: number;
   /** Why the game ended: three loss days, or the bank pulled the plug. */
   gameOverReason: 'loss' | 'insolvency' | null;
   /** Events emitted since the last drain (consumed by UI/render). */
@@ -606,6 +611,7 @@ export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SE
     career: { level: 1, history: [{ level: 1, day: 1 }] },
     delivery: createDelivery(),
     regulars: [],
+    branches: [],
     gameOverReason: null,
     events: [],
   };
@@ -806,6 +812,14 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     save.regulars = createRegulars(save as unknown as SimState);
     save.version = 19;
   }
+  if (save.version === 19) {
+    // v19 → v20: branches.
+    save.branches = [];
+    save.version = 20;
+  }
+  // Branches carry full game states of their own: upgrade them too.
+  if (Array.isArray(save.branches))
+    for (const b of save.branches as { state: { version: number } & Record<string, unknown> }[]) b.state = migrate(b.state) as typeof b.state;
   return save;
 }
 
