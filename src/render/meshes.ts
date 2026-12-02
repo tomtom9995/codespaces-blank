@@ -118,8 +118,13 @@ export function createObjectMesh(type: ObjectType): THREE.Group {
         for (const z of [-0.16, 0.16]) g.add(cyl(0.12, 0.12, 0.03, PALETTE.burner, x * (W / 2), 0.9, z, 10));
       }
       g.add(box(W - 0.3, 0.2, 0.04, PALETTE.steelDark, 0, 0.3, (D - 0.12) / 2));
-      // A pot on the stove.
-      g.add(cyl(0.15, 0.13, 0.2, PALETTE.steelDark, -W / 4, 0.93, 0.05, 10));
+      // Pot with lid, and a pan with a handle.
+      g.add(cyl(0.15, 0.13, 0.22, PALETTE.steelDark, -W / 4, 0.92, 0.05, 12));
+      g.add(cyl(0.16, 0.16, 0.03, 0x9aa3ad, -W / 4, 1.14, 0.05, 12));
+      g.add(cyl(0.17, 0.14, 0.06, 0x2b2f36, W / 4, 0.92, -0.05, 12));
+      g.add(box(0.28, 0.03, 0.05, 0x2b2f36, W / 4 + 0.3, 0.94, -0.05));
+      // Extractor hood above.
+      g.add(box(W - 0.2, 0.18, D * 0.6, PALETTE.steel, 0, 1.75, -0.1));
       break;
     }
     case 'counter': {

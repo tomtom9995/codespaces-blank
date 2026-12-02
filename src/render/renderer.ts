@@ -16,6 +16,7 @@ import { QueueLayer } from './queue';
 import { ReservationSigns } from './signs';
 import { Traffic } from './traffic';
 import { Passersby } from './passersby';
+import { SteamLayer } from './steam';
 
 export const MAX_PIXEL_RATIO = 2;
 export type Quality = 'high' | 'fast';
@@ -37,6 +38,7 @@ export interface View {
   daylight: DayLight;
   traffic: Traffic;
   passersby: Passersby;
+  steam: SteamLayer;
   /** Id of the object under a screen point (raycast on meshes), or 0. */
   pickObject(x: number, y: number): number;
   setQuality(q: Quality): void;
@@ -86,7 +88,8 @@ export function createView(
   const traffic = new Traffic(gridDepth + 7.5);
   // Pedestrians walk beyond the end of the waiting line, near the curb.
   const passersby = new Passersby(gridDepth + 6.6);
-  scene.add(traffic.group, passersby.group);
+  const steam = new SteamLayer();
+  scene.add(traffic.group, passersby.group, steam.group);
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
 
@@ -142,6 +145,7 @@ export function createView(
     daylight,
     traffic,
     passersby,
+    steam,
     pickObject: (x, y) => {
       ndc.set((x / canvas.clientWidth) * 2 - 1, -(y / canvas.clientHeight) * 2 + 1);
       raycaster.setFromCamera(ndc, rig.camera);
