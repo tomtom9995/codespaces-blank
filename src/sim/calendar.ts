@@ -34,7 +34,7 @@ const WEATHER_ODDS: Record<Season, { odds: [number, number, number, number]; tem
 };
 
 export const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] as const;
-const WEEKDAY_TRAFFIC = [0.8, 0.85, 0.9, 1.0, 1.25, 1.35, 1.1];
+export const WEEKDAY_TRAFFIC = [0.8, 0.85, 0.9, 1.0, 1.25, 1.35, 1.1];
 
 /**
  * Relative demand by hour of day (averages 1.0 over 11–23 Uhr):

@@ -473,7 +473,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P0b-4 | Theke raus | Ausgabe und Kassieren über Küchenpass und Kellner; Bar bleibt als freischaltbares Element |
 | [x] P0b-5 | Auslastung sichtbar (1) | HUD: Tische belegt/gesamt, Wartende, offene Bestellungen; Auslastung je Mitarbeiter mit Ampel (Liste und Figur); Engpass im Klartext |
 | [x] P0b-6 | Auslastung sichtbar (2) | Heatmap (beliebte/gemiedene Tische, Laufwege), Tagesverlauf der Auslastung als Diagramm im Bericht |
-| [ ] P0b-7 | Wochen-Schichtplan | Raster Mitarbeiter × Tage, „wie letzte Woche“, Bedarf je Schicht mit Warnung, Folgen für die Stimmung, „Plan vorschlagen“ |
+| [x] P0b-7 | Wochen-Schichtplan | Raster Mitarbeiter × Tage, „wie letzte Woche“, Bedarf je Schicht mit Warnung, Folgen für die Stimmung, „Plan vorschlagen“ |
 | [ ] P0c | Audit-Maßnahmen | Maßnahmen aus `docs/design-audit.md` umsetzen (ggf. mehrere PRs, z. B. Kartenzahlung als Ereignis) |
 | [ ] P1a | Layout-Test | Screenshots iPhone hoch / iPad quer / Mac-Fenster, Erkennung überlappender, abgeschnittener oder herausragender Bedienelemente, schlägt im CI fehl |
 | [ ] P1b | Textregel + Text-Check | Regel in CLAUDE.md; Check meldet verdächtige UI-Texte („sollte“, TODO, Claude, Platzhalter, überlange Buttons) |
@@ -1060,3 +1060,18 @@ Danach (bestehender Backlog)
 - **Bericht „Heute“:** Diagramm „Auslastung im Tagesverlauf“, halbstündlich: belegte Tische und Team-Auslastung in Prozent (`DayStats.loadCurve`/`staffCurve`/`curveStart`).
 - **Spielstände:** nur optionale Felder, kein neues `SAVE_VERSION`.
 - **Tests:** `tests/heat.test.ts`.
+
+**P0b-7 erledigt:** Wochen-Schichtplan (`src/sim/shifts.ts`, Personal › Wochenplan).
+- **Raster** Mitarbeiter × Mo–So. Antippen schaltet um: 🕘 ganztags → 🌅 früh → 🌙 spät → 🏠 frei.
+  - Der Plan wiederholt sich jede Woche, damit ist „wie letzte Woche“ der Normalfall.
+  - Freie Tage kosten keinen Lohn. Die Schicht-Knöpfe in der Personalkarte setzen alle Tage auf einmal (`setShift`), `setPlanDay` ändert einen Tag.
+  - Gespeichert wird `Staff.week` (optional, alte Stände = jeden Tag die bisherige Schicht).
+- **Bedarf:** je Wochentag und Tageshälfte aus Tischzahl × Spitzen-Andrang × Wochentag.
+  - Kellner: 4 Tische pro Person, Köche: 5.
+  - Die Zeile „Bedarf“ zeigt besetzt/nötig. Lücken stehen je Rolle gesammelt darunter.
+- **Stimmung:** ein freier Tag gibt +0,04. Ab dem 11. Arbeitstag am Stück gibt es −0,01 pro Tag (höchstens −0,05). Gezählt wird in `Staff.streak`.
+- **„Plan vorschlagen“:** jede Person bekommt bis zu zwei freie Tage an den ruhigsten Tagen, wenn der Rest den Bedarf deckt. Überzählige arbeiten die günstigere Spätschicht. Wer keinen freien Tag bekommen kann, steht im Hinweis.
+- **Messung** mit dem Bot (12 Spiele à 25 Tage, Plan jeden Morgen vorgeschlagen):
+  - Kellner 6/Köche 7: deutlich mehr verlorene Gäste (≈210 statt 134).
+  - 4/5: 142 verlorene Gäste, mehr Gewinn (4262 statt 3885 €), Stufe 3 im Schnitt an Tag 13,6 statt 14,8.
+- **Tests:** `tests/weekplan.test.ts`.

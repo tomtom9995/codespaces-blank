@@ -9,7 +9,7 @@ import type { Order, SimState, Staff, Task } from './state';
 import { createTask, nextOpenTask, removeTask } from './tasks';
 import { handOver } from './delivery';
 import { inTraining, trainingQuality, trainingSpeed } from './training';
-import { SHIFT_INFO, onDuty, shiftHours } from './shifts';
+import { SHIFT_INFO, onDuty, shiftHours, todayPlan } from './shifts';
 import { formatHour } from './calendar';
 import { tableNumberOf } from './tables';
 import { computeSeating, objectById } from './world';
@@ -566,8 +566,10 @@ export function taskText(state: SimState, s: Staff): string {
   if (inTraining(s)) return '🎓 auf Schulung';
   if (s.sick) return '🤒 krankgemeldet';
   if (!onDuty(state, s)) {
-    const [from, to] = shiftHours(state, s.shift);
-    return `🏠 hat frei (${SHIFT_INFO[s.shift].label} ${formatHour(from)}–${formatHour(Math.min(to, state.hours.close))})`;
+    const plan = todayPlan(state, s);
+    if (plan === 'off' || s.offDay === state.day) return '🏠 hat heute frei';
+    const [from, to] = shiftHours(state, plan);
+    return `🏠 hat frei (${SHIFT_INFO[plan].label} ${formatHour(from)}–${formatHour(Math.min(to, state.hours.close))})`;
   }
   if (s.breakTicks > 0) return '☕ macht Pause';
   const t = state.tasks.find((x) => x.id === s.taskId);
