@@ -24,7 +24,8 @@ import { acceptDeal, cancelContract, type DealError } from './deals';
 import { startLeaving } from './guests';
 import {
   blockedObjects,
-  moveObject,
+  moveGroup,
+  moveGroupOf,
   placeObject,
   placeSet,
   sellObject,
@@ -87,8 +88,9 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
     case 'placeSet':
       return placeSet(state, cmd.set, cmd.x, cmd.z, cmd.rot);
     case 'move':
-      freeIfBlocked(state, cmd.id);
-      return moveObject(state, cmd.id, cmd.x, cmd.z, cmd.rot);
+      // A table takes its chairs along.
+      for (const id of moveGroupOf(state, cmd.id)) freeIfBlocked(state, id);
+      return moveGroup(state, cmd.id, cmd.x, cmd.z, cmd.rot);
     case 'undoPlace':
       return undoPlacement(state, cmd.ids);
     case 'hire': {

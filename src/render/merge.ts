@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { floatGeometry } from './floatGeometry';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 interface Bucket {
@@ -73,7 +74,7 @@ function collect(root: THREE.Object3D, skip: ReadonlySet<THREE.Object3D>, colori
 function mergeBucket(b: Bucket, inverse: THREE.Matrix4): THREE.Mesh | null {
   const tmp = new THREE.Matrix4();
   const geos = b.meshes.map((m) => {
-    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    const g = floatGeometry(m.geometry);
     g.clearGroups();
     g.applyMatrix4(tmp.multiplyMatrices(inverse, m.matrixWorld));
     if (b.colorize) {

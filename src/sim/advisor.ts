@@ -72,10 +72,10 @@ export function computeNeeds(state: SimState): Need[] {
   // Seats: groups turned away or waiting long for a table.
   {
     let value = clamp(Math.min(m.admitted, m.tableWait) * (seats > 0 ? 1 : 0));
-    let advice = 'Mehr Tische mit Stühlen aufstellen – Gäste finden keinen Platz.';
-    if (seats === 0) advice = 'Es gibt keine Sitzplätze: Tisch aufstellen und Stühle direkt daneben.';
+    let advice = 'Mehr Tisch-Sets aufstellen – Gäste finden keinen Platz.';
+    if (seats === 0) advice = 'Es gibt keine Sitzplätze: unter 🔨 ein Tisch-Set aufstellen.';
     else if (seating.some((t) => t.chairIds.length === 0)) {
-      advice = 'Ein Tisch hat keine Stühle – Stühle direkt daneben stellen.';
+      advice = 'Ein Tisch hat keine Stühle mehr – verkaufen und als Set neu aufstellen.';
       value = Math.min(value, 0.6);
     }
     // Blocked walkways make every seat useless – more tables would only make it worse.

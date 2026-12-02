@@ -28,7 +28,7 @@ export class ObjectLayer {
   private dirty = false;
   private readonly meshes = new Map<number, THREE.Group>();
   private readonly placed = new Map<number, string>();
-  private hiddenId = 0;
+  private hiddenIds = new Set<number>();
   readonly models = new ModelLibrary();
 
   /** Replaces the procedural parts with a GLB model once it has loaded (if one exists). */
@@ -68,15 +68,18 @@ export class ObjectLayer {
     }
   }
 
-  /** Hides one object (while it is being dragged). */
-  setHidden(id: number): void {
-    if (this.hiddenId) {
-      const m = this.meshes.get(this.hiddenId);
-      if (m) m.visible = true;
+  /** Hides objects while they are being dragged (a table with its chairs). */
+  setHidden(ids: number | readonly number[]): void {
+    const next = new Set(typeof ids === 'number' ? (ids ? [ids] : []) : ids);
+    for (const id of this.hiddenIds) {
+      const m = this.meshes.get(id);
+      if (m && !next.has(id)) m.visible = true;
     }
-    this.hiddenId = id;
-    const m = this.meshes.get(id);
-    if (m) m.visible = false;
+    for (const id of next) {
+      const m = this.meshes.get(id);
+      if (m) m.visible = false;
+    }
+    this.hiddenIds = next;
     this.dirty = true;
   }
 
