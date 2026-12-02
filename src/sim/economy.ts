@@ -11,6 +11,7 @@ import { generateReservations } from './reservations';
 import { storyDailyCost, storyEvening, storyMorning, storyRent } from './story';
 import { fairWage } from './staff';
 import { payLoans } from './bank';
+import { runPlannedMove } from './relocation';
 import { settleDelivery } from './delivery';
 import { advanceTrainings, startTrainings } from './training';
 import { checkCareer } from './career';
@@ -224,6 +225,8 @@ export function endDay(state: SimState): DayReport {
 
 export function startNextDay(state: SimState): boolean {
   if (state.phase !== 'report') return false;
+  // A move planned for tonight happens before the doors open.
+  runPlannedMove(state);
   state.phase = 'running';
   state.day += 1;
   state.dayTick = 0;

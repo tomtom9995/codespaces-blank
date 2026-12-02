@@ -25,6 +25,7 @@ import { startLeaving } from './guests';
 import { unlockFixture, type FixtureError } from './fixtures';
 import { cancelDelivery, setDeliveryPaused, signDelivery } from './delivery';
 import { bookCourse } from './training';
+import { planMove, type MoveId } from './relocation';
 import {
   blockedObjects,
   moveGroup,
@@ -55,6 +56,7 @@ export type Command =
   | { type: 'acceptDeal'; id: number }
   | { type: 'unlockFixture'; id: number }
   | { type: 'signDelivery' }
+  | { type: 'relocate'; to: MoveId | null }
   | { type: 'bookCourse'; staffId: number; course: string }
   | { type: 'pauseDelivery'; paused: boolean }
   | { type: 'cancelDelivery' }
@@ -119,6 +121,10 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
     }
     case 'repayLoan': {
       const r = repayLoan(state, cmd.id);
+      return r === true ? { ok: true } : fail(r);
+    }
+    case 'relocate': {
+      const r = planMove(state, cmd.to);
       return r === true ? { ok: true } : fail(r);
     }
     case 'bookCourse': {
@@ -229,6 +235,7 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   blocksPath: 'Versperrt den Weg – Kellner und Gäste kämen nicht mehr durch',
   tableLimit: 'Mehr Tische passen in dieser Stufe nicht – steig auf (Ziele unter ★)',
   levelLocked: 'Noch gesperrt – erst in einer höheren Stufe (Ziele unter ★)',
+  needsMove: 'Dafür ist das Ladenlokal zu klein – erst umziehen (★ → Umzug)',
   invalid: 'Gerade nicht möglich',
   menuFull: 'Die Karte ist voll (max. 8 Gerichte)',
   known: 'Rezept schon bekannt',

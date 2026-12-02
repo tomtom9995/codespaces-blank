@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeStatic } from './merge';
 import { buildCellarEntrance, buildFoyer, buildRestrooms } from './foyer';
 import { LAYOUTS } from '../sim/content';
-import { DOOR_X, MAIN_D, MAIN_W, type SimState } from '../sim/state';
+import { DOOR_X, MAIN_D, MAIN_W, SMALL_ROOM, type SimState } from '../sim/state';
 import { GARDEN_COLS, GARDEN_DOOR_Z, TERRACE_ROWS, outdoorOpen } from '../sim/zones';
 import type { CameraRig } from './cameraRig';
 import { contactShadow, wallOcclusion } from './contact';
@@ -41,7 +41,7 @@ export class LotLayer {
 
   update(sim: SimState): void {
     const e = sim.expansions;
-    const key = `${sim.layout}|${sim.setup.theme}|${e.terrace.level}|${e.garden.level}|${outdoorOpen(sim, 'terrace')}|${outdoorOpen(sim, 'garden')}|${e.cellar.dug}|${e.cellar.club}`;
+    const key = `${sim.layout}|${sim.setup.theme}|${e.terrace.level}|${e.garden.level}|${outdoorOpen(sim, 'terrace')}|${outdoorOpen(sim, 'garden')}|${e.cellar.dug}|${e.cellar.club}|${sim.premises}|${sim.setup.location}`;
     if (key === this.key) return;
     this.key = key;
     this.group.clear();
@@ -121,6 +121,7 @@ export class LotLayer {
     this.plane(width - MAIN_W, depth - MAIN_D, MAIN_W, MAIN_D, pavers(), (width - MAIN_W) / 2, (depth - MAIN_D) / 2, 0.005);
 
     this.buildWalls(sim);
+    if (sim.premises === 'small') this.buildStorage();
     buildFoyer(g);
     const leftWall = this.walls.find((w) => w.side === 'left');
     if (leftWall) buildRestrooms(leftWall.group);
@@ -258,6 +259,63 @@ export class LotLayer {
     const doormat = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.02, 0.6), mat(PALETTE.door));
     doormat.position.set(DOOR_X + 0.5, 0.012, MAIN_D - 0.45);
     this.group.add(doormat);
+  }
+
+  /**
+   * Starter shop: inner walls close off the storage (back and right part of the
+   * building). They cut away like the outer walls; the storage shows crates.
+   */
+  private buildStorage(): void {
+    const g = this.group;
+    const { x1, z0 } = SMALL_ROOM;
+    const wallMat = mat(PALETTE.wall);
+    const trimMat = mat(PALETTE.wallTrim);
+    const t = 0.16;
+    const inner = (side: Side, from: number, to: number) => {
+      const grp = new THREE.Group();
+      const len = to - from;
+      const horizontal = side === 'back';
+      const geo = new THREE.BoxGeometry(horizontal ? len : t, WALL_H, horizontal ? t : len).translate(0, WALL_H / 2, 0);
+      const m = new THREE.Mesh(geo, wallMat);
+      if (horizontal) m.position.set(from + len / 2, -0.02, z0 - t / 2);
+      else m.position.set(x1 + t / 2, -0.02, from + len / 2);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      const top = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? len : t + 0.04, 0.1, horizontal ? t + 0.04 : len).translate(0, WALL_H - 0.05, 0), trimMat);
+      top.position.copy(m.position);
+      grp.add(m, top);
+      g.add(grp);
+      this.walls.push({ side, group: grp, level: side === 'back' ? 1 : CUT });
+    };
+    inner('back', 0, x1 + t);
+    inner('right', z0, MAIN_D);
+    // Storage floor (bare concrete) and crates, clearly "not yours yet".
+    const concrete = mat(0x9a948a);
+    const floorBack = new THREE.Mesh(new THREE.PlaneGeometry(MAIN_W, z0).rotateX(-Math.PI / 2), concrete);
+    floorBack.position.set(MAIN_W / 2, 0.004, z0 / 2);
+    const floorSide = new THREE.Mesh(new THREE.PlaneGeometry(MAIN_W - x1, MAIN_D - z0).rotateX(-Math.PI / 2), concrete);
+    floorSide.position.set((MAIN_W + x1) / 2, 0.004, (MAIN_D + z0) / 2);
+    floorBack.receiveShadow = floorSide.receiveShadow = true;
+    g.add(floorBack, floorSide);
+    const crate = mat(0xa8784f);
+    for (const [x, z, h] of [
+      [2, 1.5, 0.6],
+      [2.7, 1.6, 0.45],
+      [6.5, 2.2, 0.8],
+      [10.5, 1.5, 0.6],
+      [10.4, 7, 0.7],
+      [11, 11.5, 0.5],
+      [10.2, 13.8, 0.6],
+    ] as const) {
+      const c = new THREE.Mesh(new THREE.BoxGeometry(0.7, h, 0.7), crate);
+      c.position.set(x, h / 2, z);
+      c.rotation.y = x * 0.7;
+      c.castShadow = true;
+      g.add(c);
+    }
+    const sign = labelSprite('📦 Lager · 🚚 Umzug für mehr Platz');
+    sign.position.set(6, 1.4, 2.5);
+    g.add(sign);
   }
 
   private buildStructure(sim: SimState): void {

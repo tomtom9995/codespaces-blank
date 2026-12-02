@@ -6,8 +6,8 @@ import { checkGoals } from './goals';
 import { generateReservations } from './reservations';
 import { addToMenu, learnRecipe } from './menu';
 import { generateCandidates, hireStaff } from './staff';
-import { DEFAULT_SETUP, createSimState, type RestaurantSetup, type SimState } from './state';
-import { placeObject } from './world';
+import { DEFAULT_SETUP, SMALL_ROOM, createSimState, type RestaurantSetup, type SimState } from './state';
+import { placeObject, placeSet } from './world';
 
 function placer(s: SimState) {
   return (type: ObjectType, x: number, z: number, rot: Rotation = 0) => {
@@ -31,21 +31,16 @@ function addTable4(put: ReturnType<typeof placer>, x: number, z: number): void {
 }
 
 /**
- * New game: a small starter kitchen, two 2-person and two 4-person tables,
- * a plant, one waiter and one cook. The rest of the room is the player's to fill.
+ * New game: a small shop (the front-left part of the building, the rest is
+ * storage) with a starter kitchen, three tables, a plant, one waiter and one
+ * cook. Moving to bigger premises comes later (career).
  */
 export function createNewGame(seed: number, setup: RestaurantSetup = DEFAULT_SETUP): SimState {
   const s = createSimState(seed, setup);
   s.layout = setup.location;
+  s.premises = 'small';
   s.cash = 1e6;
-  const put = placer(s);
-  put('stove', 0, 0);
-  put('counter', 2, 0);
-  addTable4(put, 5, 3);
-  addTable4(put, 5, 7);
-  addTable2(put, 2, 7);
-  addTable2(put, 9, 7);
-  put('plant', 11, 0);
+  furnishStarter(s);
   hireStaff(s, 'waiter', { skill: 2 });
   hireStaff(s, 'cook', { skill: 2 });
   placeFixtures(s);
@@ -114,4 +109,37 @@ export function createDemoState(seed: number, setup: RestaurantSetup = DEFAULT_S
   const lvl = levelFor(s);
   s.career = { level: lvl, history: [{ level: lvl, day: 1 }] };
   return s;
+}
+
+/** Kitchen and a few tables in the small shop; pieces that do not fit this floor plan are skipped. */
+function furnishStarter(s: SimState): void {
+  const z0 = SMALL_ROOM.z0;
+  const tryPut = (type: ObjectType, x: number, z: number, rot: Rotation = 0) => placeObject(s, type, x, z, rot).ok;
+  for (const [x, z] of [
+    [0, z0],
+    [1, z0 + 1],
+  ] as const)
+    if (tryPut('stove', x, z)) break;
+  for (const [x, z] of [
+    [2, z0],
+    [3, z0],
+    [5, z0],
+  ] as const)
+    if (tryPut('counter', x, z)) break;
+  let tables = 0;
+  for (const [set, x, z] of [
+    ['set4', 5, z0 + 2],
+    ['set2', 2, z0 + 4],
+    ['set4', 5, z0 + 6],
+    ['set2', 2, z0 + 7],
+    ['set2', 7, z0 + 4],
+  ] as const) {
+    if (tables >= 3) break;
+    if (placeSet(s, set, x, z, 0).ok) tables++;
+  }
+  for (const [x, z] of [
+    [8, z0],
+    [0, z0 + 3],
+  ] as const)
+    if (tryPut('plant', x, z)) break;
 }

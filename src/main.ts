@@ -192,7 +192,12 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
       toast('🎥 Kamera folgt – zum Beenden wischen');
     },
   });
-  const careerPanel = mountCareerPanel(uiRoot);
+  const careerPanel = mountCareerPanel(uiRoot, {
+    onMove: (id) => {
+      run({ type: 'relocate', to: id }, id ? '🚚 Umzug geplant – heute Nacht geht es los' : 'Umzug abgesagt');
+      careerPanel.refresh(sim);
+    },
+  });
   const financePanel = mountFinancePanel(uiRoot, {
     onTakeLoan: (product) => {
       run({ type: 'takeLoan', product }, '🏦 Kredit ausgezahlt');
@@ -354,6 +359,14 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           break;
         case 'skillUp':
           toast(`${e.name} ist besser geworden: ${'★'.repeat(e.skill)}`);
+          break;
+        case 'moved':
+          // New building: rebuild the scene.
+          view.lot.update(sim);
+          view.objects.sync(sim.objects);
+          applyTheme(sim.setup.theme);
+          toast(`🚚 Willkommen im neuen Lokal: ${e.title}`);
+          sound.play('day');
           break;
         case 'trainingDone':
           toast(`🎓 ${e.name} hat „${e.course}“ abgeschlossen`);

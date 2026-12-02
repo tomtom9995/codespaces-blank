@@ -3,7 +3,7 @@ import { MAX_CLOSE, MIN_OPEN, season } from './calendar';
 import type { AnnexKind, ClubDj, ClubNights, SimState, TipPolicy } from './state';
 import { isUnlocked } from './career';
 
-export type ExpansionError = 'noCash' | 'maxLevel' | 'winter' | 'needsTerrace' | 'needsCellar' | 'invalid' | 'hours' | 'levelLocked';
+export type ExpansionError = 'noCash' | 'maxLevel' | 'winter' | 'needsTerrace' | 'needsCellar' | 'invalid' | 'hours' | 'levelLocked' | 'needsMove';
 
 export const TERRACE_COSTS = [900, 700];
 export const GARDEN_COSTS = [2800, 2200];
@@ -52,6 +52,7 @@ export function gardenCost(state: SimState): number | null {
 
 export function buildGarden(state: SimState): ExpansionError | null {
   if (!isUnlocked(state, 'garden')) return 'levelLocked';
+  if (state.premises === 'small') return 'needsMove';
   const cost = gardenCost(state);
   if (cost === null) return 'maxLevel';
   const err = pay(state, cost);
@@ -84,6 +85,7 @@ export function upgradeAnnex(state: SimState): ExpansionError | null {
 export function digCellar(state: SimState): ExpansionError | null {
   const c = state.expansions.cellar;
   if (!isUnlocked(state, 'cellar')) return 'levelLocked';
+  if (state.premises === 'small') return 'needsMove';
   if (c.dug) return 'maxLevel';
   const err = pay(state, CELLAR_DIG_COST);
   if (err) return err;

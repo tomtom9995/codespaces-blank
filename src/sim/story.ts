@@ -517,6 +517,128 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
       },
     ],
   },
+  // ---------------------------------------------------- location storylines
+  old_christmas: {
+    id: 'old_christmas',
+    icon: '🎄',
+    kicker: 'Altstadt',
+    title: 'Der Weihnachtsmarkt sucht noch Stände',
+    text: () => 'Direkt vor deiner Tür baut die Stadt den Weihnachtsmarkt auf. Ein Glühwein-Stand mit deinem Namen? Kostet Standgebühr, bringt aber Laufkundschaft.',
+    when: (s) => s.setup.location === 'altstadt' && season(s) === 'winter',
+    weight: 3,
+    options: () => [
+      {
+        label: 'Stand mieten',
+        hint: '−600 € · 7 Tage mehr Gäste, Ruf +',
+        cost: 600,
+        apply: (s) => {
+          s.cash -= 600;
+          addModifier(s, { id: 'xmasStand', label: 'Weihnachtsmarkt-Stand', icon: '🎄', traffic: 1.2, satisfaction: 0.02 }, 7);
+          rep(s, 5);
+          result(s, 'Glühwein läuft', 'Der Stand lockt Gäste ins Lokal.', '🎄');
+        },
+      },
+      { label: 'Lieber nicht', hint: 'Nichts passiert', apply: (s) => result(s, 'Kein Stand', 'Der Markt läuft auch ohne dich.', '🎄') },
+    ],
+  },
+  old_tourbus: {
+    id: 'old_tourbus',
+    icon: '🚌',
+    kicker: 'Altstadt',
+    title: 'Ein Reisebus-Veranstalter will Gruppenmenüs',
+    text: () => 'Jeden Tag halten Reisebusse am Marktplatz. Der Veranstalter bietet einen Vertrag: Gruppen zum Festpreis – viele Gäste, wenig Marge, und Feinschmecker mögen den Trubel nicht.',
+    when: (s) => s.setup.location === 'altstadt' && s.day >= 3,
+    once: true,
+    weight: 2,
+    options: () => [
+      {
+        label: 'Vertrag für 10 Tage',
+        hint: 'Viel mehr Gäste, günstigeres Publikum',
+        apply: (s) => {
+          addModifier(s, { id: 'tourbus', label: 'Reisebus-Gruppen', icon: '🚌', traffic: 1.35, budgetShift: 0.25, gourmetShift: -0.15 }, 10);
+          result(s, 'Die Busse kommen', 'Mittags ist die Hütte voll – aber nicht mit Feinschmeckern.', '🚌');
+        },
+      },
+      { label: 'Ablehnen', hint: 'Image bleibt gehoben', apply: (s) => { s.story.image = Math.min(1, s.story.image + 0.1); result(s, 'Abgelehnt', 'Dein Lokal bleibt ein Geheimtipp für Kenner.', '🚌'); } },
+    ],
+  },
+  harbor_cruise: {
+    id: 'harbor_cruise',
+    icon: '🛳️',
+    kicker: 'Hafen',
+    title: 'Ein Kreuzfahrtschiff legt an',
+    text: () => '3.000 Passagiere gehen für zwei Tage an Land. Mit einem Flyer-Team am Terminal könntest du einen Teil davon abholen.',
+    when: (s) => s.setup.location === 'hafen' && season(s) !== 'winter',
+    weight: 3,
+    options: () => [
+      {
+        label: 'Flyer-Team ans Terminal',
+        hint: '−250 € · 2 Tage deutlich mehr Gäste',
+        cost: 250,
+        apply: (s) => {
+          s.cash -= 250;
+          addModifier(s, { id: 'cruise', label: 'Kreuzfahrtgäste', icon: '🛳️', traffic: 1.45, gourmetShift: 0.1 }, 2);
+          result(s, 'Volles Haus', 'Die Kreuzfahrer strömen herein.', '🛳️');
+        },
+      },
+      {
+        label: 'Einfach abwarten',
+        hint: '2 Tage etwas mehr Gäste',
+        apply: (s) => {
+          addModifier(s, { id: 'cruise', label: 'Kreuzfahrtgäste', icon: '🛳️', traffic: 1.12 }, 2);
+          result(s, 'Ein paar verirren sich zu dir', '', '🛳️');
+        },
+      },
+    ],
+  },
+  harbor_fish: {
+    id: 'harbor_fish',
+    icon: '🐟',
+    kicker: 'Hafen',
+    title: 'Ein Fischer bietet dir seinen Fang an',
+    text: () => '„Direkt vom Kutter, ohne Großhändler.“ Frischer und günstiger – aber ohne Kühlkette und Papiere.',
+    when: (s) => s.setup.location === 'hafen' && s.day >= 4,
+    once: true,
+    weight: 2,
+    options: () => [
+      {
+        label: 'Zuschlagen',
+        hint: '10 Tage besser & billiger · 20 % Risiko',
+        apply: (s) => {
+          if (chance(s, 0.8)) {
+            addModifier(s, { id: 'fisher', label: 'Fisch vom Kutter', icon: '🐟', quality: 0.06, foodCost: 0.9 }, 10);
+            result(s, 'Fangfrisch', 'Die Gäste schwärmen vom Fisch.', '🐟');
+          } else {
+            rep(s, -8);
+            addModifier(s, { id: 'fisher', label: 'Verdorbener Fang', icon: '🤢', satisfaction: -0.08 }, 3);
+            result(s, 'Schlechte Charge', 'Ein paar Gäste vertragen den Fisch nicht. Das spricht sich herum.', '🤢');
+          }
+        },
+      },
+      { label: 'Beim Großhändler bleiben', hint: 'Sicher ist sicher', apply: (s) => result(s, 'Abgelehnt', 'Lieber mit Lieferschein.', '🐟') },
+    ],
+  },
+  harbor_fest: {
+    id: 'harbor_fest',
+    icon: '⚓',
+    kicker: 'Hafen',
+    title: 'Hafengeburtstag am Wochenende',
+    text: () => 'Feuerwerk, Schiffsparade, eine halbe Million Besucher. Verlängerte Öffnung bis spät in die Nacht?',
+    when: (s) => s.setup.location === 'hafen' && season(s) === 'summer',
+    weight: 2,
+    options: () => [
+      {
+        label: 'Mitfeiern',
+        hint: '3 Tage voll · Personal am Limit',
+        apply: (s) => {
+          addModifier(s, { id: 'harborFest', label: 'Hafengeburtstag', icon: '⚓', traffic: 1.5 }, 3);
+          for (const m of s.staff) m.morale = clamp(m.morale - 0.06, 0, 1);
+          result(s, 'Was für ein Fest', 'Drei Tage Ausnahmezustand – das Team ist erschöpft, die Kasse voll.', '🎆');
+        },
+      },
+      { label: 'Normal öffnen', hint: 'Etwas mehr Gäste', apply: (s) => { addModifier(s, { id: 'harborFest', label: 'Hafengeburtstag', icon: '⚓', traffic: 1.15 }, 3); result(s, 'Ruhig geblieben', '', '⚓'); } },
+    ],
+  },
   critic: {
     id: 'critic',
     icon: '🖋️',

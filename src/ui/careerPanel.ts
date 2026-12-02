@@ -1,19 +1,21 @@
 import { FEATURE_NAMES, LEVELS, breakEvenGuests, fixedCosts, goalProgress, levelInfo, tableCount } from '../sim/career';
 import type { SimState } from '../sim/state';
-import { el } from './dom';
+import { button, el } from './dom';
+import { LOCATIONS } from '../sim/content';
+import { MOVES, MOVE_LEVEL, moveBlocked, type MoveId } from '../sim/relocation';
 import { formatMoney } from './format';
 import { mountSheet } from './sheet';
 import { meter } from './tabs';
 
 /** Career: current level, goals for the next one, what unlocks, fixed costs and break-even. */
-export function mountCareerPanel(root: HTMLElement) {
+export function mountCareerPanel(root: HTMLElement, h: { onMove(id: MoveId | null): void }) {
   const sheet = mountSheet(root, '🎯 Dein Weg');
   let lastKey = '';
 
   const render = (s: SimState) => {
     const info = levelInfo(s);
     const progress = goalProgress(s);
-    const key = `${s.career.level}|${progress.map((p) => Math.round(p.share * 100)).join()}|${tableCount(s)}|${Math.round(s.cash / 50)}|${s.reports.length}`;
+    const key = `${s.premises}|${s.plannedMove}|${s.career.level}|${progress.map((p) => Math.round(p.share * 100)).join()}|${tableCount(s)}|${Math.round(s.cash / 50)}|${s.reports.length}`;
     if (key === lastKey) return;
     lastKey = key;
     const out: HTMLElement[] = [];
@@ -60,6 +62,39 @@ export function mountCareerPanel(root: HTMLElement) {
       out.push(goals);
     } else {
       out.push(el('div', 'card-block', '🏆 Höchste Stufe erreicht – jetzt bist du eine Institution.'));
+    }
+
+    // Moving out of the small starter shop.
+    if (s.premises === 'small') {
+      const mv = el('div', 'card-block');
+      mv.append(
+        el('div', 'section-title', '🚚 Umzug in ein größeres Lokal'),
+        el('div', 'row-sub', `Dein Ladenlokal ist klein (Biergarten und Keller gehen hier nicht). Ab Stufe ${MOVE_LEVEL} kannst du umziehen – über Nacht, Personal, Karte und Tische kommen mit.`),
+      );
+      for (const id of Object.keys(MOVES) as MoveId[]) {
+        const m = MOVES[id];
+        const why = moveBlocked(s, id);
+        const planned = s.plannedMove === id;
+        const card = el('div', `offer-card${planned ? ' planned' : ''}`);
+        card.append(
+          el('div', 'row-title', `${m.icon} ${m.title}`),
+          el('div', 'row-sub', m.text),
+          el('div', 'offer-terms', `Kaution, Ablöse & Umzug: ${formatMoney(m.cost)} · Miete dort ${formatMoney(LOCATIONS[m.location].rentPerDay)} pro Tag`),
+        );
+        if (planned) {
+          card.append(
+            el('div', 'row-sub', '✅ Geplant für heute Nacht'),
+            button('btn small', 'Umzug absagen', () => h.onMove(null)),
+          );
+        } else {
+          const b = button('btn small good', 'Umzug für heute Nacht planen', () => h.onMove(id));
+          b.disabled = why !== null;
+          card.append(b);
+          if (why) card.append(el('div', 'row-sub bad-text', why));
+        }
+        mv.append(card);
+      }
+      out.push(mv);
     }
 
     // Fixed costs and break-even: the "why am I losing money" answer.

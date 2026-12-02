@@ -450,7 +450,7 @@ Reihenfolge nach Wirkung aufs Spielgefühl:
 |---|---|---|
 | [x] N1 | Unschärfe nur am Rand; Foyer mit Teppich, Empfangspult und Garderobe (nicht bebaubar); WC-Türen; Kellereingang mit Club-Schild |
 | [x] N2 | Karriere: klein starten (max. ~5 Tische), klares Ziel je Stufe, Ausbauten erst ab Stufe, Fixkosten-Vorschau vor jedem Kauf |
-| [ ] N3 | Umzug: mittleres Lokal (Innenstadt) oder großes Lokal (Hafen), je mit eigenen Story-Strängen |
+| [x] N3 | Umzug: mittleres Lokal (Innenstadt) oder großes Lokal (Hafen), je mit eigenen Story-Strängen |
 | [x] N4 | Deko-Plätze vorplatziert (Brunnen, Regale …), ausgegraut, per Kauf freischalten |
 | [x] N5 | Bar ab Stufe 2 (vorplatziert, ausgegraut): puffert wartende Gäste, braucht Barkeeper |
 | [x] N6 | Bildungspyramide: Schulungen für das Personal (Grundlagen → Fach → Meister), kosten Geld und Zeit |
@@ -646,3 +646,11 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Security 0–3 (110 € pro Nacht, ~1 pro 70 Gäste; fehlt sie, drohen Schlägereien mit 400 € Schaden und Rufverlust).
   - DJ: keiner (Zug 0,55), Resident (70 € pro Tag fest, 0,9) oder Gast-DJ (260 € pro Nacht, 1,2).
   - Ereignisse der Club-Nacht stehen im Bericht. SAVE_VERSION 16 (alte Clubs bekommen eine Crew passend zu den alten Pauschalkosten).
+
+- **2026-12-02 · N3 erledigt:** Kleiner Start und Umzug (`sim/relocation.ts`):
+  - Neue Spiele starten im Ladenlokal `premises: 'small'` (9×11 Felder vorne links; Rest ist Lager mit Innenwänden, Betonboden, Kisten und Schild) mit Küche und 3 Tischen.
+  - Biergarten und Keller brauchen das große Lokal.
+  - Ab Stufe 3 im Panel „Dein Weg“: Umzug für die Nacht planen. Zur Wahl stehen 🏛️ Gewölbe am Marktplatz (Altstadt, 6.000 €) und ⚓ Alte Lagerhalle am Hafen (10.000 €, Hof-Biergarten inklusive).
+  - Personal, Karte, Geld, Kredite, Verträge und Stufe ziehen mit; Küche und Tische werden neu aufgestellt, Deko verkauft, freigeschaltete Einbauten bleiben freigeschaltet. Der Ruf startet bei 80 %.
+  - Standort-Geschichten: Altstadt (Weihnachtsmarkt, Reisebusse), Hafen (Kreuzfahrtschiff, Fischer-Fang, Hafengeburtstag).
+  - Alte Spielstände behalten den vollen Raum. SAVE_VERSION 17.
