@@ -1725,3 +1725,21 @@ body {
   border: 2px dashed #4a3a32;
   background: transparent;
 }
+
+.save-code {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.save-code-text {
+  width: 100%;
+  box-sizing: border-box;
+  font: 16px/1.3 ui-monospace, Menlo, monospace; /* 16px: no iOS zoom on focus */
+  padding: 8px;
+  border: 1px solid #d9c7b8;
+  border-radius: 10px;
+  background: #fffaf4;
+  color: #3b2a20;
+  resize: vertical;
+  word-break: break-all;
+}
