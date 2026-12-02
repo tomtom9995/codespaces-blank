@@ -242,7 +242,7 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | [x] S2b | Story: Erbschaft/Investor, Lebensmittelpreise, Food-Truck-Festival | S2 |
 | [x] S2c | Stammgäste mit Namen und Mini-Quests, Image-Kopplung an Zutaten und Preise | S2 |
 | [x] S3a | prozedurale Musik (Tageszeit, Andrang, Club, Stinger), Lautstärke Musik/Effekte | S3 |
-| [ ] S4a | Vorlesen per Web Speech API (Story, Gäste, Oberkellner), abschaltbar, Untertitel bleiben | S4 |
+| [x] S4a | Vorlesen per Web Speech API (Story, Gäste, Oberkellner), abschaltbar, Untertitel bleiben | S4 |
 | [ ] S4b | optional: natürliche KI-Stimmen (vorher Kosten, Key und Proxy mit dem Nutzer klären) | S4 |
 
 **Reihenfolge:** V1a → V1b → V2a → V2b → V3a → V3b → G1a … G5b. S-Schritte dürfen eingeschoben werden, wenn der Nutzer das wünscht. S1a und S2a passen gut zwischen V und G.
@@ -506,7 +506,7 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
 - [x] Eigene Lautstärke für Musik und Effekte im Optionsmenü, gemerkt in localStorage. Musik startet erst nach der ersten Berührung (iOS).
 
 ### S4 KI-Stimmen
-- [ ] **Erste Stufe, ohne Kosten und ohne Server:** Web Speech API (`speechSynthesis`) mit deutscher Stimme des Geräts.
+- [x] **Erste Stufe, ohne Kosten und ohne Server:** Web Speech API (`speechSynthesis`) mit deutscher Stimme des Geräts.
   - Story-Ereignisse vorlesen (Nachrichtensprecher-Stil)
   - Gäste-Zitate und Begrüßungen des Oberkellners kurz einsprechen
   - Abschaltbar, eigene Lautstärke, nicht mehr als eine Stimme gleichzeitig
@@ -514,7 +514,7 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Erst klären: Kosten, API-Key und Datenschutz.
   - Der Key darf nie im Client-Code oder Repo landen. Dafür ist ein kleiner Proxy bzw. eine Serverless-Funktion nötig, weil GitHub Pages nur statische Dateien ausliefert.
   - Alternative: Story-Texte vorab einmalig vertonen und als komprimierte Audiodateien unter `public/audio/voice/` ablegen.
-- [ ] Untertitel bleiben immer sichtbar, Stimmen sind nur Zusatz.
+- [x] Untertitel bleiben immer sichtbar, Stimmen sind nur Zusatz.
 
 **Prüfung S1–S4:**
 - Tests für neue Sim-Logik (Story-Ereignisse, Personal-Aktionen).
@@ -683,3 +683,6 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Andrang beschleunigt das Tempo und bringt mehr Noten und Besen.
   - Club-Nacht: gedämpfter Kick ab 21 Uhr. Stinger bei Aufstieg und Tagesende.
   - Eigener Regler „Musik: an/leise/aus“ (Standard leise), pausiert im Hintergrund.
+
+- **2026-12-02 · S4a erledigt:** Vorlesen per Web Speech API (`ui/voice.ts`, deutsche Stimme, Standard aus, Schalter in den Optionen). Story-Ereignisse und Ergebnisse mit Erzählerstimme, Stammgast-Wünsche in höherer Stimmlage, Stufen-Aufstieg. Emojis werden nicht vorgelesen, der Text bleibt sichtbar. S4b wartet auf den Nutzer (Kosten, API-Schlüssel, Proxy).
+- **2026-12-02 · Bugfix Flackern an Mauern:** Die Abschlussleiste abgesenkter Wände wurde auf ~2 cm gestaucht und flimmerte beim Zoomen; jetzt feste Höhe (oben verankert, nicht gemerged). Kamera-Tiefenbereich 1,5–180 statt 0,5–300 für weniger Z-Fighting auf dem Handy.

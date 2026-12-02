@@ -25,7 +25,8 @@ export class CameraRig {
 
   constructor(center: THREE.Vector3, bounds: THREE.Box2) {
     this.bounds = bounds;
-    this.camera = new THREE.PerspectiveCamera(38, 1, 0.5, 300);
+    // Tight near/far range = more depth precision (less z-fighting on phones).
+    this.camera = new THREE.PerspectiveCamera(38, 1, 1.5, 180);
     this.target.copy(center);
     this.update();
   }
