@@ -327,6 +327,7 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
     if (frameNo % 15 === 0) tips.update(sim, game.mode === 'build' || sim.phase !== 'running');
     view.floating.update(dt);
     // Day/night: after closing (report, game over) it is night.
+    view.daylight.setWeather(sim.calendar.weather);
     view.daylight.setHour(sim.phase === 'running' ? hourOfDay(sim) : 23.5);
     updateGlow(view.daylight.lamps);
     view.render(dt);

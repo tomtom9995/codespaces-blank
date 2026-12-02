@@ -64,15 +64,16 @@ export class LotLayer {
     const e = sim.expansions;
 
     // --- Ground: pavement around, sidewalk in front, street beyond the queue.
-    this.plane(80, 80, -30, -30, pavers(), 40, 40, -0.12);
+    // Wide ground so the scene never ends in emptiness; fog fades the edge.
+    this.plane(220, 220, -100, -100, pavers(), 110, 110, -0.12);
     const streetZ = depth + 7.5;
-    this.plane(80, 5, -30, streetZ, asphalt(), 20, 1.25, -0.1);
-    for (let x = -28; x < 50; x += 3) {
+    this.plane(220, 5, -100, streetZ, asphalt(), 55, 1.25, -0.1);
+    for (let x = -60; x < 80; x += 3) {
       const dash = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.02, 0.15), mat(0xf3efe6));
       dash.position.set(x, -0.09, streetZ + 2.5);
       g.add(dash);
     }
-    const curb = new THREE.Mesh(new THREE.BoxGeometry(80, 0.14, 0.25), mat(0xbdb5a8));
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(220, 0.14, 0.25), mat(0xbdb5a8));
     curb.position.set(10, -0.06, streetZ);
     g.add(curb);
 
@@ -315,7 +316,21 @@ export class LotLayer {
       }
     };
     let i = 0;
-    for (let x = -10; x < width + 6; x += 5.5) house(x, -10, 5, 5, 2.6 + ((i * 7) % 3) * 0.6, i++);
+    // Back row: three detailed shop facades in the middle, plain houses at the sides.
+    house(-14, -10, 5, 5, 3.2, i++);
+    shopFacade(g, -8.5, -10, 6, 4.2, 0, winMat);
+    shopFacade(g, -1.8, -10, 7, 3.6, 1, winMat);
+    shopFacade(g, 5.9, -10, 6.5, 4.6, 2, winMat);
+    house(13, -10, 5, 5, 3.4, i++);
+    house(18.5, -10, 5, 5, 2.8, i++);
+    // Sidewalk furniture between the lot and the street (kept clear of the queue at the door).
+    const sideZ = depth + 2.4;
+    for (const x of [-4, 0.5, 11.5, 15.5]) tree(g, x, sideZ, 0.85);
+    for (const x of [-2, 2.5, 13.5]) bench(g, x, sideZ + 0.2);
+    for (const x of [9.5, 17.5]) bikeRack(g, x, sideZ);
+    // Hedges along the sidewalk in front of the garden and the far corner.
+    for (let x = width + 1; x < width + 9; x += 1.1) hedge(g, x, depth + 4.2);
+    for (let x = -6; x < -1; x += 1.1) hedge(g, x, depth + 4.2);
     // Houses on the left side, windows facing the lot.
     for (let z = -2; z < depth; z += 6) {
       const h = 2.6 + ((i * 5) % 3) * 0.5;
@@ -348,6 +363,111 @@ export class LotLayer {
     else sprite.position.set(lvl === 0 ? MAIN_W + 4 : (MAIN_W + gardenOwnedTo) / 2, 1.3, 6);
     this.group.add(sprite);
   }
+}
+
+/** Shop front with display window, door, striped awning, upper windows and a chimney. */
+function shopFacade(g: THREE.Group, x: number, z: number, w: number, h: number, variant: number, winMat: THREE.Material): void {
+  const walls = [0xf1dcc2, 0xd7e2dc, 0xf0c9b6];
+  const awnings = [0xd9534f, 0x4f86c6, 0x6fbf73];
+  const d = 5;
+  const front = z + d;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(walls[variant % 3] ?? 0xf1dcc2));
+  body.position.set(x + w / 2, h / 2 - 0.1, z + d / 2);
+  body.castShadow = true;
+  body.receiveShadow = true;
+  g.add(body);
+  // Gable roof.
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.01, (w / 2) * 1.08, 1.1, 4, 1).rotateY(Math.PI / 4), mat(0xa8634a));
+  roof.scale.set(1, 1, (d / w) * 1.02);
+  roof.position.set(x + w / 2, h + 0.45, z + d / 2);
+  roof.castShadow = true;
+  g.add(roof);
+  const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.8, 0.35), mat(0x8a5a44));
+  chimney.position.set(x + w * 0.75, h + 0.6, z + d * 0.4);
+  g.add(chimney);
+  // Ground floor: shop window and door.
+  const shop = new THREE.Mesh(new THREE.BoxGeometry(w * 0.55, 1.1, 0.06), winMat);
+  shop.position.set(x + w * 0.35, 0.75, front + 0.03);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.4, 0.06), mat(0x5b3d2e));
+  door.position.set(x + w * 0.8, 0.6, front + 0.03);
+  g.add(shop, door);
+  // Striped awning.
+  const stripes = 6;
+  for (let k = 0; k < stripes; k++) {
+    const s = new THREE.Mesh(
+      new THREE.BoxGeometry((w * 0.6) / stripes, 0.05, 0.8),
+      mat(k % 2 ? 0xfaf3e8 : (awnings[variant % 3] ?? 0xd9534f)),
+    );
+    s.position.set(x + w * 0.05 + ((k + 0.5) * w * 0.6) / stripes, 1.55, front + 0.4);
+    s.rotation.x = 0.3;
+    s.castShadow = true;
+    g.add(s);
+  }
+  // Upper floors: windows with shutters, a small balcony.
+  for (let wy = 2.3; wy < h - 0.5; wy += 1.2) {
+    for (let wx = x + 0.8; wx < x + w - 0.6; wx += 1.5) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.7, 0.05), winMat);
+      win.position.set(wx, wy, front + 0.03);
+      g.add(win);
+      for (const sx of [-0.38, 0.38]) {
+        const sh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.72, 0.06), mat(0x6a8a6a));
+        sh.position.set(wx + sx, wy, front + 0.04);
+        g.add(sh);
+      }
+    }
+  }
+  const balcony = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 0.5), mat(0xbfb6a8));
+  balcony.position.set(x + w / 2, 2.0, front + 0.25);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.35, 0.04), mat(0x3d4452));
+  rail.position.set(x + w / 2, 2.2, front + 0.48);
+  g.add(balcony, rail);
+}
+
+function bench(g: THREE.Group, x: number, z: number): void {
+  const wood = mat(0xa8784f);
+  const metal = mat(0x3d4452);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.06, 0.4), wood);
+  seat.position.set(x, 0.42, z);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.35, 0.05), wood);
+  back.position.set(x, 0.65, z - 0.18);
+  seat.castShadow = back.castShadow = true;
+  g.add(seat, back);
+  for (const dx of [-0.6, 0.6]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.38), metal);
+    leg.position.set(x + dx, 0.2, z);
+    g.add(leg);
+  }
+}
+
+function bikeRack(g: THREE.Group, x: number, z: number): void {
+  const metal = mat(0x8a929c);
+  for (let k = 0; k < 3; k++) {
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.03, 6, 12, Math.PI), metal);
+    hoop.position.set(x + k * 0.45, 0.05, z);
+    hoop.rotation.y = Math.PI / 2;
+    g.add(hoop);
+  }
+  // One parked bike.
+  const frame = mat(0x4f86c6);
+  for (const dz of [-0.35, 0.35]) {
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 6, 14), mat(0x1d1f24));
+    wheel.position.set(x + 0.22, 0.24, z + dz);
+    wheel.rotation.y = Math.PI / 2;
+    g.add(wheel);
+  }
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.7), frame);
+  bar.position.set(x + 0.22, 0.42, z);
+  g.add(bar);
+}
+
+function hedge(g: THREE.Group, x: number, z: number): void {
+  const box = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.55, 0.6), mat(0x5c9a63));
+  box.position.set(x, 0.17, z);
+  box.castShadow = true;
+  const top = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), mat(0x6fa463));
+  top.scale.set(1.25, 0.6, 0.75);
+  top.position.set(x, 0.5, z);
+  g.add(box, top);
 }
 
 function tree(g: THREE.Group, x: number, z: number, s: number): void {

@@ -25,7 +25,7 @@ const KEYS: Key[] = [
 ];
 
 function lerpKey(h: number): Key {
-  if (h <= KEYS[0]!.h) return KEYS[0]!;
+  if (h <= KEYS[0]!.h) return { ...KEYS[0]!, sky: [...KEYS[0]!.sky] as [number, number] };
   for (let i = 0; i < KEYS.length - 1; i++) {
     const a = KEYS[i]!;
     const b = KEYS[i + 1]!;
@@ -47,7 +47,8 @@ function lerpKey(h: number): Key {
       };
     }
   }
-  return KEYS[KEYS.length - 1]!;
+  const last = KEYS[KEYS.length - 1]!;
+  return { ...last, sky: [...last.sky] as [number, number] };
 }
 
 /** Sun, sky, ambient light and lamp glow following the in-game hour. */
@@ -58,6 +59,7 @@ export class DayLight {
   lamps = 0;
   bloom = 0.2;
   private lastHour = -1;
+  private weather: 'sun' | 'clouds' | 'rain' | 'snow' = 'sun';
   private readonly skyCanvas = document.createElement('canvas');
   private readonly skyTex: THREE.CanvasTexture;
 
@@ -82,14 +84,29 @@ export class DayLight {
     this.skyTex = new THREE.CanvasTexture(this.skyCanvas);
     this.skyTex.colorSpace = THREE.SRGBColorSpace;
     scene.background = this.skyTex;
-    scene.fog = new THREE.Fog(0xf6ecdc, 45, 110);
+    // Fog fades the ground into the sky at the edges.
+    scene.fog = new THREE.Fog(0xf6ecdc, 38, 92);
     this.setHour(13);
+  }
+
+  /** Overcast/rainy days: weaker sun, greyer sky. */
+  setWeather(w: 'sun' | 'clouds' | 'rain' | 'snow'): void {
+    if (w === this.weather) return;
+    this.weather = w;
+    this.lastHour = -1;
   }
 
   setHour(hour: number): void {
     if (Math.abs(hour - this.lastHour) < 0.1) return;
     this.lastHour = hour;
     const k = lerpKey(hour);
+    const dim = { sun: 1, clouds: 0.62, rain: 0.32, snow: 0.45 }[this.weather];
+    const grey = { sun: 0, clouds: 0.35, rain: 0.65, snow: 0.5 }[this.weather];
+    const toGrey = (c: number, target: number) => new THREE.Color(c).lerp(new THREE.Color(target), grey).getHex();
+    k.sky = [toGrey(k.sky[0], 0x8e98a4), toGrey(k.sky[1], this.weather === 'snow' ? 0xe8ecf0 : 0xb8bec6)];
+    k.sunI *= dim;
+    k.hemiI *= 1 + grey * 0.6;
+    k.hemi = toGrey(k.hemi, 0xc8ccd4);
     // The sun travels from east to west over the day.
     const az = ((hour - 6) / 16) * Math.PI;
     const d = 26;
