@@ -1,5 +1,5 @@
-import { CLUB_CREW, CLUB_NIGHTS, DJ_INFO, clubNightCosts } from '../sim/business';
-import type { ClubDj, ClubNights } from '../sim/state';
+import { CLUB_CLOSED_COST, CLUB_CONCEPTS, CLUB_NIGHTS, clubNightCosts } from '../sim/business';
+import type { ClubConcept, ClubNights } from '../sim/state';
 import { DELIVERY, deliveryManager, deliveryRate, openDeliveries } from '../sim/delivery';
 import { LEVELS, isUnlocked, pathToLevel, unlockLevel, type Feature } from '../sim/career';
 import { ROLE_NAMES } from '../sim/staff';
@@ -8,7 +8,6 @@ import {
   ANNEX_KINDS,
   CELLAR_DIG_COST,
   CLUB_BUILD_COST,
-  CLUB_FAIR_ENTRY,
   MAX_ANNEX_LEVEL,
   MAX_CLUB_LEVEL,
   annexBlocked,
@@ -300,44 +299,27 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
           `Stufe ${c.level}/${MAX_CLUB_LEVEL} · ${clubCapacity(c.level)} Plätze · Auslastung heute ca. ${Math.round(clubPopularity(s) * 100)} %${last ? ` · letzte Nacht ${last.clubGuests} Gäste, ${formatMoney(last.club)}` : ''}`,
         ),
       );
-      // Club nights, crew and DJ.
-      const set = (patch: { nights?: ClubNights; entry?: number; barStaff?: number; security?: number; dj?: ClubDj }) =>
-        run({ type: 'setClub', nights: c.nights, entry: c.entry, barStaff: c.barStaff, security: c.security, dj: c.dj, ...patch });
+      // Concept and nights; entry, crew and DJ come with the concept.
+      const set = (patch: { nights?: ClubNights; concept?: ClubConcept }) => run({ type: 'setClub', nights: c.nights, ...patch });
+      cBox.append(el('div', 'section-title', 'Konzept'));
+      for (const k of Object.keys(CLUB_CONCEPTS) as ClubConcept[]) {
+        const info = CLUB_CONCEPTS[k];
+        const b = button(`choice ${c.concept === k ? 'selected' : ''}`, '', () => set({ concept: k }));
+        b.append(
+          el('div', 'choice-title', `${info.icon} ${info.name}`),
+          el('div', 'choice-sub', `${info.entry > 0 ? `${formatMoney(info.entry)} Eintritt` : 'kein Eintritt'} · ${formatMoney(info.nightCost + info.levelCost * c.level)} pro Nacht`),
+          el('div', 'choice-desc', info.text),
+        );
+        cBox.append(b);
+      }
       cBox.append(el('div', 'section-title', 'Club-Nächte'));
       const nights = el('div', 'select-actions');
       for (const n of Object.keys(CLUB_NIGHTS) as ClubNights[]) {
         nights.append(button(`btn small ${c.nights === n ? 'active' : ''}`, CLUB_NIGHTS[n].label, () => set({ nights: n })));
       }
-      cBox.append(nights, el('div', 'choice-desc', 'Samstag ist die große Nacht, unter der Woche kommen deutlich weniger.'));
-      cBox.append(el('div', 'section-title', 'Crew pro Club-Nacht'));
       cBox.append(
-        stepper(
-          `🍸 Barpersonal (je ${formatMoney(CLUB_CREW.barPerNight)}, ~${CLUB_CREW.guestsPerBar} Gäste)`,
-          String(c.barStaff),
-          () => set({ barStaff: c.barStaff - 1 }),
-          () => set({ barStaff: c.barStaff + 1 }),
-        ),
-        stepper(
-          `🛡️ Security (je ${formatMoney(CLUB_CREW.securityPerNight)}, ~1 pro ${CLUB_CREW.guestsPerSecurity} Gäste)`,
-          String(c.security),
-          () => set({ security: c.security - 1 }),
-          () => set({ security: c.security + 1 }),
-        ),
-      );
-      cBox.append(el('div', 'section-title', 'DJ'));
-      for (const d of Object.keys(DJ_INFO) as ClubDj[]) {
-        const b = button(`choice ${c.dj === d ? 'active' : ''}`, '', () => set({ dj: d }));
-        b.append(el('div', 'choice-title', `${c.dj === d ? '✅ ' : ''}🎧 ${DJ_INFO[d].label}`), el('div', 'choice-desc', DJ_INFO[d].hint));
-        cBox.append(b);
-      }
-      cBox.append(el('div', 'choice-desc', `Kosten pro Club-Nacht: ${formatMoney(clubNightCosts(s))}${c.dj === 'resident' ? ` + Resident-DJ ${formatMoney(CLUB_CREW.djResidentPerDay)} pro Tag` : ''}`));
-      cBox.append(
-        stepper(
-          `Eintritt (fair ${formatMoney(CLUB_FAIR_ENTRY)})`,
-          formatMoney(c.entry),
-          () => set({ entry: c.entry - 1 }),
-          () => set({ entry: c.entry + 1 }),
-        ),
+        nights,
+        el('div', 'choice-desc', `Samstag ist die große Nacht. Jede offene Nacht kostet ${formatMoney(clubNightCosts(s))} plus Getränke-Einkauf, geschlossene ${formatMoney(CLUB_CLOSED_COST)}.`),
       );
       if (c.level < MAX_CLUB_LEVEL) {
         const b = button('btn good', `Club vergrößern ${formatMoney(clubUpgradeCost(s))}`, () => run({ type: 'buildClub' }, 'Club vergrößert'));
@@ -348,7 +330,7 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
     content.append(
       card(
         '🪩 Keller-Club',
-        'Nach Feierabend wird unten gefeiert: Eintritt und Getränke. Am Wochenende brummt es, Social Media und Radio helfen.',
+        'Nach Feierabend wird unten gefeiert. Wähle ein Konzept – Social Media und Radio füllen den Club zusätzlich.',
         cBox,
       ),
     );

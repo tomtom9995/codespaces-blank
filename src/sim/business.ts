@@ -1,6 +1,6 @@
 import { isWeekend, season, weekdayIndex, type Season } from './calendar';
 import { nextFloat } from './rng';
-import type { AnnexKind, ClubDj, ClubNights, SimState, Staff } from './state';
+import type { AnnexKind, ClubConcept, ClubNights, SimState, Staff } from './state';
 
 export interface AnnexDef {
   kind: AnnexKind;
@@ -93,8 +93,74 @@ export function runAnnex(state: SimState): number {
 export const CELLAR_DIG_COST = 3500;
 export const CLUB_BUILD_COST = 5000;
 export const MAX_CLUB_LEVEL = 3;
-export const CLUB_FAIR_ENTRY = 8;
-export const CLUB_DRINK_SPEND = 11;
+/**
+ * Club concepts instead of five sliders (design audit P0c): each concept sets
+ * entry, drinks, crew and DJ in one go and has a clear character.
+ */
+export interface ClubConceptInfo {
+  icon: string;
+  name: string;
+  /** Pros and cons in plain words. */
+  text: string;
+  entry: number;
+  /** Drinks per guest. */
+  drinks: number;
+  /** How strongly the concept pulls people in. */
+  draw: number;
+  /** Pull per weekday (Mo..So). */
+  week: readonly number[];
+  /** Crew, DJ and promo per open night (plus per club level). */
+  nightCost: number;
+  levelCost: number;
+  /** Chance of trouble per crowded night (damage, reputation). */
+  trouble: number;
+}
+
+export const CLUB_CONCEPTS: Record<ClubConcept, ClubConceptInfo> = {
+  pub: {
+    icon: '🍺',
+    name: 'Kneipenabend',
+    text: 'Kein Eintritt, Playlist und Zapfhahn. Kommt auch unter der Woche gut an, kaum Ärger – verdient aber pro Gast wenig.',
+    entry: 0,
+    drinks: 9,
+    draw: 0.85,
+    week: [0.55, 0.55, 0.6, 0.75, 0.9, 0.95, 0.6],
+    nightCost: 120,
+    levelCost: 30,
+    trouble: 0,
+  },
+  dance: {
+    icon: '🪩',
+    name: 'Tanznacht',
+    text: 'Resident-DJ, 10 € Eintritt, Security inklusive. Am Wochenende voll, unter der Woche eher leer. Ab und zu gibt es Ärger.',
+    entry: 10,
+    drinks: 12,
+    draw: 1,
+    week: [0.25, 0.25, 0.3, 0.55, 0.9, 1, 0.4],
+    nightCost: 380,
+    levelCost: 40,
+    trouble: 0.06,
+  },
+  event: {
+    icon: '🎤',
+    name: 'Event-Nacht',
+    text: 'Gast-DJs und Konzerte, 15 € Eintritt, viel Werbung. Ein volles Haus bringt viel Geld und Ruf – ein halbleerer Abend kostet beides.',
+    entry: 15,
+    drinks: 14,
+    draw: 1.2,
+    week: [0.15, 0.15, 0.2, 0.45, 0.85, 1.05, 0.35],
+    nightCost: 900,
+    levelCost: 60,
+    trouble: 0.03,
+  },
+};
+
+export const CLUB_NIGHTS: Record<ClubNights, { label: string; days: number[] }> = {
+  sat: { label: 'Nur Samstag', days: [5] },
+  weekend: { label: 'Fr + Sa', days: [4, 5] },
+  thuSat: { label: 'Do – Sa', days: [3, 4, 5] },
+  daily: { label: 'Täglich', days: [0, 1, 2, 3, 4, 5, 6] },
+};
 
 export function clubCapacity(level: number): number {
   return 110 * level;
@@ -104,79 +170,60 @@ export function clubUpgradeCost(state: SimState): number {
   return 3000 * state.expansions.cellar.level;
 }
 
-export const CLUB_NIGHTS: Record<ClubNights, { label: string; days: number[] }> = {
-  sat: { label: 'Nur Samstag', days: [5] },
-  weekend: { label: 'Fr + Sa', days: [4, 5] },
-  thuSat: { label: 'Do – Sa', days: [3, 4, 5] },
-  daily: { label: 'Täglich', days: [0, 1, 2, 3, 4, 5, 6] },
-};
-
-/** Crew costs: per club night (bar, security, booked DJ) or per day (resident DJ). */
-export const CLUB_CREW = {
-  barPerNight: 85,
-  securityPerNight: 110,
-  /** Guests one bar person can serve, and guests per security person. */
-  guestsPerBar: 45,
-  guestsPerSecurity: 70,
-  djBooked: 260,
-  djResidentPerDay: 70,
-  maxBar: 4,
-  maxSecurity: 3,
-};
-
-export const DJ_INFO: Record<ClubDj, { label: string; draw: number; hint: string }> = {
-  none: { label: 'Kein DJ (Playlist)', draw: 0.55, hint: 'Kostet nichts, zieht wenig' },
-  resident: { label: 'Resident-DJ (fest)', draw: 0.9, hint: `${CLUB_CREW.djResidentPerDay} € pro Tag, auch an geschlossenen Tagen` },
-  booked: { label: 'Gast-DJ buchen', draw: 1.2, hint: `${CLUB_CREW.djBooked} € pro Club-Nacht, volles Haus` },
-};
+/** Running cost of a closed club day. */
+export const CLUB_CLOSED_COST = 15;
 
 export function clubOpenTonight(state: SimState): boolean {
   const c = state.expansions.cellar;
   return c.club && (CLUB_NIGHTS[c.nights] ?? CLUB_NIGHTS.weekend).days.includes(weekdayIndex(state));
 }
 
-/** Weekday pull: Saturday is the big night, weekdays are quiet. */
-const NIGHT_PULL = [0.3, 0.3, 0.35, 0.6, 0.9, 1, 0.45];
+
+export function clubConcept(state: SimState): ClubConceptInfo {
+  return CLUB_CONCEPTS[state.expansions.cellar.concept] ?? CLUB_CONCEPTS.dance;
+}
 
 /** Expected share of capacity filled tonight (before the random factor). */
 export function clubPopularity(state: SimState): number {
-  const c = state.expansions.cellar;
-  const night = NIGHT_PULL[weekdayIndex(state)] ?? 0.4;
+  const k = clubConcept(state);
+  const night = k.week[weekdayIndex(state)] ?? 0.4;
   const ads = state.campaigns.includes('social') || state.campaigns.includes('radio') ? 1.25 : 1;
-  const price = Math.exp(-(c.entry - CLUB_FAIR_ENTRY) / 10);
   const seasonF = { spring: 1, summer: 0.85, autumn: 1, winter: 1.1 }[season(state)];
-  const dj = DJ_INFO[c.dj ?? 'booked'].draw;
-  return Math.max(0, Math.min(1.1, (0.35 + 0.1 * state.rating) * night * ads * price * seasonF * dj));
+  return Math.max(0, Math.min(1.1, (0.35 + 0.1 * state.rating) * night * ads * seasonF * k.draw));
 }
 
-/** Costs of one club night with the current crew (without the resident DJ's daily pay). */
+/** Costs of one open club night (crew, DJ, promo; drinks come on top). */
 export function clubNightCosts(state: SimState): number {
-  const c = state.expansions.cellar;
-  return (c.barStaff ?? 2) * CLUB_CREW.barPerNight + (c.security ?? 1) * CLUB_CREW.securityPerNight + (c.dj === 'booked' ? CLUB_CREW.djBooked : 0) + 40 * c.level;
+  const k = clubConcept(state);
+  return k.nightCost + k.levelCost * state.expansions.cellar.level;
 }
 
 /** Tonight's club result: profit, number of guests and what happened (German note or null). */
 export function runClub(state: SimState): { profit: number; guests: number; note: string | null } {
   const c = state.expansions.cellar;
   if (!c.club) return { profit: 0, guests: 0, note: null };
-  const resident = c.dj === 'resident' ? CLUB_CREW.djResidentPerDay : 0;
-  if (!clubOpenTonight(state)) return { profit: -15 - resident, guests: 0, note: null };
-  const guests = Math.round(clubCapacity(c.level) * clubPopularity(state) * (0.85 + nextFloat(state.rng) * 0.3));
-  // Drinks only as far as the bar crew can serve.
-  const served = Math.min(guests, (c.barStaff ?? 0) * CLUB_CREW.guestsPerBar);
-  const drinks = served * CLUB_DRINK_SPEND;
-  const revenue = guests * c.entry + drinks;
-  let costs = drinks * 0.3 + clubNightCosts(state) + resident;
-  // Too little security for the crowd: a fight is likely.
+  if (!clubOpenTonight(state)) return { profit: -CLUB_CLOSED_COST, guests: 0, note: null };
+  const k = clubConcept(state);
+  const cap = clubCapacity(c.level);
+  const guests = Math.min(cap, Math.round(cap * clubPopularity(state) * (0.85 + nextFloat(state.rng) * 0.3)));
+  const drinks = guests * k.drinks;
+  const revenue = guests * k.entry + drinks;
+  let costs = drinks * 0.3 + clubNightCosts(state);
   let note: string | null = null;
-  const needed = Math.ceil(guests / CLUB_CREW.guestsPerSecurity);
-  const missing = Math.max(0, needed - (c.security ?? 0));
-  if (missing > 0 && guests > 25 && nextFloat(state.rng) < Math.min(0.8, 0.25 * missing)) {
-    costs += 400;
-    state.story.reputation = Math.max(0, state.story.reputation - 5);
-    note = '🥊 Schlägerei im Club – zu wenig Security: 400 € Schaden, der Ruf leidet';
-  } else if (served < guests) {
-    note = `🍸 Bar überlastet: ${guests - served} Club-Gäste kamen nicht an Getränke`;
+  const fill = guests / cap;
+  if (k.trouble > 0 && guests > 40 && nextFloat(state.rng) < k.trouble) {
+    costs += 250;
+    state.story.reputation = Math.max(0, state.story.reputation - 3);
+    note = '🥊 Ärger im Club: 250 € Schaden, der Ruf leidet etwas';
+  } else if (c.concept === 'event') {
+    // Events live on a full house.
+    if (fill >= 0.8) {
+      state.story.reputation = Math.min(100, state.story.reputation + 1);
+      note = `🎤 Ausverkaufte Event-Nacht mit ${guests} Gästen – die Stadt redet darüber`;
+    } else if (fill < 0.45) {
+      state.story.reputation = Math.max(0, state.story.reputation - 1);
+      note = `🎤 Halbleeres Event (${guests} Gäste) – das spricht sich herum`;
+    }
   }
   return { profit: Math.round(revenue - costs), guests, note };
 }

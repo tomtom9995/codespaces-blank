@@ -218,7 +218,7 @@ describe('side businesses', () => {
     const weekend = clubPopularity(s);
     s.day = 3;
     expect(weekend).toBeGreaterThan(clubPopularity(s) * 2);
-    applyCommand(s, { type: 'setClub', nights: 'weekend', entry: 20 });
+    applyCommand(s, { type: 'setClub', nights: 'weekend', concept: 'pub' });
     s.day = 6;
     expect(clubPopularity(s)).toBeLessThan(weekend);
     const r = endDay(s);

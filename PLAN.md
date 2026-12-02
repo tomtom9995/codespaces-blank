@@ -474,7 +474,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P0b-5 | Auslastung sichtbar (1) | HUD: Tische belegt/gesamt, Wartende, offene Bestellungen; Auslastung je Mitarbeiter mit Ampel (Liste und Figur); Engpass im Klartext |
 | [x] P0b-6 | Auslastung sichtbar (2) | Heatmap (beliebte/gemiedene Tische, Laufwege), Tagesverlauf der Auslastung als Diagramm im Bericht |
 | [x] P0b-7 | Wochen-Schichtplan | Raster Mitarbeiter × Tage, „wie letzte Woche“, Bedarf je Schicht mit Warnung, Folgen für die Stimmung, „Plan vorschlagen“ |
-| [~] P0c | Audit-Maßnahmen | Maßnahmen aus `docs/design-audit.md` umsetzen (ggf. mehrere PRs, z. B. Kartenzahlung als Ereignis) |
+| [x] P0c | Audit-Maßnahmen | Maßnahmen aus `docs/design-audit.md` umsetzen (ggf. mehrere PRs, z. B. Kartenzahlung als Ereignis) |
 | [ ] P1a | Layout-Test | Screenshots iPhone hoch / iPad quer / Mac-Fenster, Erkennung überlappender, abgeschnittener oder herausragender Bedienelemente, schlägt im CI fehl |
 | [ ] P1b | Textregel + Text-Check | Regel in CLAUDE.md; Check meldet verdächtige UI-Texte („sollte“, TODO, Claude, Platzhalter, überlange Buttons) |
 | [ ] P1c | Sprachdateien de/en | Alle Texte in Sprachdateien, kein fest verdrahteter Text; Sprachwahl |
@@ -1098,3 +1098,15 @@ Danach (bestehender Backlog)
   - Im Werbe-Menü steht die Zeile „Gestern: …“.
 - **Trinkgeld-Anlass:** Ab Tag 3, sobald 15 € Trinkgeld zusammenkommen, fragt das Team „Wem gehört das Trinkgeld?“. Die drei Regeln wirken sofort auf die Stimmung.
 - **Tests:** `tests/p0c2.test.ts`.
+
+**P0c-3 erledigt (Club-Konzepte):** Statt fünf Reglern (Eintritt, Bar, Security, DJ, Nächte) gibt es drei Konzepte (`CLUB_CONCEPTS`). Die Nächte bleiben wählbar.
+- 🍺 **Kneipenabend:** kein Eintritt, 9 € Getränke, 120 € + 30 €/Stufe pro Nacht. Gleichmäßig auch unter der Woche, kein Ärger.
+- 🪩 **Tanznacht:** 10 € Eintritt, 12 € Getränke, 380 € + 40 €/Stufe. Stark am Wochenende, 6 % Ärger-Risiko (250 €, Ruf −3).
+- 🎤 **Event-Nacht:** 15 € Eintritt, 14 € Getränke, 900 € + 60 €/Stufe. Nur samstags richtig voll.
+  - Ab 80 % Auslastung Ruf +1, unter 45 % Ruf −1.
+- **Ergebnis:** Dienstags gewinnt der Kneipenabend, samstags Tanz und Event. Ein Event unter der Woche macht Verlust (Test).
+- **Spielstände:** `SAVE_VERSION` 24, das Konzept wird aus den alten Einstellungen abgeleitet:
+  - kein DJ oder Eintritt ≤ 3 € → Kneipe,
+  - Gast-DJ und Eintritt ≥ 12 € → Event,
+  - sonst Tanz.
+- **Tests:** `tests/club.test.ts`.

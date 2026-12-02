@@ -1,7 +1,7 @@
-import { ANNEXES, annexBlocked, CLUB_CREW, CELLAR_DIG_COST, CLUB_BUILD_COST, MAX_ANNEX_LEVEL, MAX_CLUB_LEVEL, annexUpgradeCost, clubUpgradeCost } from './business';
+import { CLUB_CONCEPTS, CLUB_NIGHTS, ANNEXES, annexBlocked, CELLAR_DIG_COST, CLUB_BUILD_COST, MAX_ANNEX_LEVEL, MAX_CLUB_LEVEL, annexUpgradeCost, clubUpgradeCost } from './business';
 import { MAX_CLOSE, MIN_OPEN } from './calendar';
 import { OUTDOOR_COSTS, OUTDOOR_LEVELS, furnishOutdoor, outdoorBusy, type OutdoorZone } from './outdoor';
-import { SMALL_ROOM, type AnnexKind, type ClubDj, type ClubNights, type SimState, type TipPolicy } from './state';
+import { SMALL_ROOM, type AnnexKind, type ClubConcept, type ClubNights, type SimState, type TipPolicy } from './state';
 import { isUnlocked } from './career';
 import { placeFixtures } from './fixtures';
 
@@ -137,19 +137,11 @@ export function buildClub(state: SimState): ExpansionError | null {
   return null;
 }
 
-export function setClub(
-  state: SimState,
-  nights: ClubNights,
-  entry: number,
-  crew: { barStaff?: number | undefined; security?: number | undefined; dj?: ClubDj | undefined } = {},
-): ExpansionError | null {
+export function setClub(state: SimState, nights: ClubNights, concept?: ClubConcept): ExpansionError | null {
   const c = state.expansions.cellar;
-  if (!c.club) return 'invalid';
+  if (!c.club || !(nights in CLUB_NIGHTS) || (concept && !(concept in CLUB_CONCEPTS))) return 'invalid';
   c.nights = nights;
-  c.entry = Math.max(0, Math.min(25, Math.round(entry)));
-  if (crew.barStaff !== undefined) c.barStaff = Math.max(0, Math.min(CLUB_CREW.maxBar, Math.round(crew.barStaff)));
-  if (crew.security !== undefined) c.security = Math.max(0, Math.min(CLUB_CREW.maxSecurity, Math.round(crew.security)));
-  if (crew.dj) c.dj = crew.dj;
+  if (concept) c.concept = concept;
   return null;
 }
 
