@@ -231,8 +231,8 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | [x] G2a | HDRI-Umgebungslicht ≤ 1k, Sonnenstand nach Spielzeit, warme Innenlampen und Fensterlicht am Abend | G2 |
 | [x] G2b | weiche Schatten und Kontaktschatten unter Möbeln und Figuren (auf V1b aufbauend) | G2 |
 | [x] G3a | GTAO + Bloom + FXAA/SMAA, Debug-Schalter je Effekt | G3 |
-| [~] G3b | Tilt-Shift nach Zoom, warme Farbkorrektur, Vignette, Zuordnung zu Hoch/Mittel | G3 |
-| [ ] G4a | animierte GLB-Figuren (Gehen/Stehen/Sitzen/Essen) mit `AnimationMixer`, nur sichtbare animieren | G4 |
+| [x] G3b | Tilt-Shift nach Zoom, warme Farbkorrektur, Vignette, Zuordnung zu Hoch/Mittel | G3 |
+| [~] G4a | animierte GLB-Figuren (Gehen/Stehen/Sitzen/Essen) mit `AnimationMixer`, nur sichtbare animieren | G4 |
 | [ ] G4b | Partikel: Dampf, Münzen beim Bezahlen; Passanten auf die neuen Figuren umstellen | G4 |
 | [ ] G5a | Zoom Übersicht → Nahaufnahme mit Winkelkurve, sanftes Nachgleiten, Tippen auf Gast = Kamera folgt | G5 |
 | [ ] G5b | Performance-Budget messen und einhalten (Mittel ≥ 45 fps, < 200 Draw Calls, < 15 MB), `?bench=1` | G5 |
@@ -348,6 +348,13 @@ _(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.
   - In `?debug=1` lassen sich GTAO, Bloom und FXAA einzeln schalten (`setPost`).
   - Aktiv nur auf Stufe Hoch; Mittel rendert weiter direkt mit MSAA.
   - Draw Calls im Demo bei Hoch: ca. 300.
+- 2026-12-02 · **G3b erledigt:**
+  - Tilt-Shift: Gauß-Blur in halber Auflösung außerhalb eines scharfen Bands, Stärke über den Kamera-Abstand (`setTiltShift`); in der Übersicht voll, nah aus.
+  - Warme Farbkorrektur (RGB × 1,04/1,0/0,93, Sättigung 1,08) und Vignette auf dem tonegemappten Bild.
+  - Stufe **Mittel** nutzt jetzt die Post-Pipeline mit Farbkorrektur, Vignette und FXAA (ohne GTAO, Bloom, Tilt-Shift).
+  - Stufe **Hoch** nutzt alles, **Niedrig** keine Post-Pipeline.
+  - Alle sechs Effekte sind in `?debug=1` einzeln schaltbar.
+  - **G3 komplett.**
 
 ## Visuelles Upgrade V1–V3 (ohne externe Assets, vor G1)
 

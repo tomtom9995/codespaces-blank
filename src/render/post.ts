@@ -1,5 +1,25 @@
 import { PostProcessing, type Node, type WebGPURenderer } from 'three/webgpu';
-import { colorToDirection, directionToColor, mrt, normalView, output, pass, renderOutput, sample, vec4 } from 'three/tsl';
+import {
+  abs,
+  colorToDirection,
+  directionToColor,
+  float,
+  length,
+  mix,
+  mrt,
+  normalView,
+  output,
+  pass,
+  renderOutput,
+  sample,
+  saturation,
+  screenUV,
+  smoothstep,
+  uniform,
+  vec3,
+  vec4,
+} from 'three/tsl';
+import { gaussianBlur } from 'three/examples/jsm/tsl/display/GaussianBlurNode.js';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
 import { fxaa } from 'three/examples/jsm/tsl/display/FXAANode.js';
 import { ao } from 'three/examples/jsm/tsl/display/GTAONode.js';
@@ -10,8 +30,15 @@ import type * as THREE from 'three';
 export interface PostFlags {
   ao: boolean;
   bloom: boolean;
+  /** Miniature look: blur above and below a sharp band, stronger when zoomed out. */
+  tiltShift: boolean;
+  /** Warm colour grading (slightly warmer, a touch more saturation). */
+  grade: boolean;
+  vignette: boolean;
   aa: boolean;
 }
+
+export const POST_ALL: PostFlags = { ao: true, bloom: true, tiltShift: true, grade: true, vignette: true, aa: true };
 
 /**
  * TSL post-processing chain (WebGPU and WebGL2 backends):
@@ -21,7 +48,9 @@ export class PostPipeline {
   readonly post: PostProcessing;
   private readonly scenePass: ReturnType<typeof pass>;
   private bloomNode: ReturnType<typeof bloom> | null = null;
-  flags: PostFlags = { ao: true, bloom: true, aa: true };
+  flags: PostFlags = { ...POST_ALL };
+  /** 0 = no tilt-shift (close-up) … 1 = full miniature blur (overview). */
+  private readonly tilt = uniform(0.6);
 
   constructor(renderer: WebGPURenderer, scene: THREE.Scene, private readonly camera: THREE.Camera) {
     this.post = new PostProcessing(renderer);
@@ -34,6 +63,11 @@ export class PostPipeline {
   set(flags: Partial<PostFlags>): void {
     this.flags = { ...this.flags, ...flags };
     this.build();
+  }
+
+  /** Tilt-shift strength from the zoom level. */
+  setTiltShift(strength: number): void {
+    this.tilt.value = Math.max(0, Math.min(1, strength));
   }
 
   /** Bloom strength (follows the time of day); no-op when bloom is off. */
@@ -65,10 +99,28 @@ export class PostPipeline {
     } else {
       this.bloomNode = null;
     }
-    if (this.flags.aa) {
-      // FXAA works on the final (tone-mapped, sRGB) image.
+    if (this.flags.tiltShift) {
+      // Sharp horizontal band in the middle; blur grows towards top and bottom.
+      const blurred = gaussianBlur(node as typeof color, null, 3.5);
+      blurred.resolutionScale = 0.5;
+      const band = smoothstep(float(0.12), float(0.42), abs(screenUV.y.sub(0.52)));
+      node = mix(node as typeof color, blurred, band.mul(this.tilt));
+    }
+    const display = this.flags.grade || this.flags.vignette || this.flags.aa;
+    if (display) {
+      // From here on we work on the tone-mapped sRGB image.
       this.post.outputColorTransform = false;
-      node = fxaa(renderOutput(node as typeof color));
+      let out = renderOutput(node as typeof color) as unknown as typeof color;
+      if (this.flags.grade) {
+        const warm = (out as typeof color).rgb.mul(vec3(1.04, 1.0, 0.93));
+        out = vec4(saturation(warm, float(1.08)), 1) as unknown as typeof color;
+      }
+      if (this.flags.vignette) {
+        const d = length(screenUV.sub(0.5));
+        const v = float(1).sub(smoothstep(float(0.42), float(0.85), d).mul(0.32));
+        out = vec4(out.rgb.mul(v), 1) as unknown as typeof color;
+      }
+      node = this.flags.aa ? fxaa(out) : out;
     } else {
       this.post.outputColorTransform = true;
     }

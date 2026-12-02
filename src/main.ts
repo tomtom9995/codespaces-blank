@@ -207,6 +207,9 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   debug?.addToggles([
     { label: 'GTAO (Umgebungsverdeckung)', get: () => view.postFlags.ao, set: (on) => view.setPost({ ao: on }) },
     { label: 'Bloom', get: () => view.postFlags.bloom, set: (on) => view.setPost({ bloom: on }) },
+    { label: 'Tilt-Shift', get: () => view.postFlags.tiltShift, set: (on) => view.setPost({ tiltShift: on }) },
+    { label: 'Farbkorrektur', get: () => view.postFlags.grade, set: (on) => view.setPost({ grade: on }) },
+    { label: 'Vignette', get: () => view.postFlags.vignette, set: (on) => view.setPost({ vignette: on }) },
     { label: 'FXAA', get: () => view.postFlags.aa, set: (on) => view.setPost({ aa: on }) },
   ]);
   setSpeed(1);

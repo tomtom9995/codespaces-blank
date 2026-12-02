@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PMREMGenerator, WebGPURenderer } from 'three/webgpu';
-import { PostPipeline, type PostFlags } from './post';
+import { POST_ALL, PostPipeline, type PostFlags } from './post';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EnvironmentLight } from './environment';
 import { CameraRig } from './cameraRig';
@@ -24,11 +24,26 @@ export type Quality = 'low' | 'medium' | 'high';
 /** What each quality level turns on. */
 export const QUALITY_SETTINGS: Record<
   Quality,
-  { dpr: number; shadows: boolean; shadowSize: number; softShadows: boolean; bloom: boolean; lampLights: boolean }
+  {
+    dpr: number;
+    shadows: boolean;
+    shadowSize: number;
+    softShadows: boolean;
+    /** Post effects; null = render directly (no post pass at all). */
+    post: PostFlags | null;
+    lampLights: boolean;
+  }
 > = {
-  low: { dpr: 1, shadows: false, shadowSize: 512, softShadows: false, bloom: false, lampLights: false },
-  medium: { dpr: 1.5, shadows: true, shadowSize: 1024, softShadows: false, bloom: false, lampLights: false },
-  high: { dpr: MAX_PIXEL_RATIO, shadows: true, shadowSize: 2048, softShadows: true, bloom: true, lampLights: true },
+  low: { dpr: 1, shadows: false, shadowSize: 512, softShadows: false, post: null, lampLights: false },
+  medium: {
+    dpr: 1.5,
+    shadows: true,
+    shadowSize: 1024,
+    softShadows: false,
+    post: { ao: false, bloom: false, tiltShift: false, grade: true, vignette: true, aa: true },
+    lampLights: false,
+  },
+  high: { dpr: MAX_PIXEL_RATIO, shadows: true, shadowSize: 2048, softShadows: true, post: { ...POST_ALL }, lampLights: true },
 };
 
 export interface View {
@@ -138,6 +153,7 @@ export async function createView(
     daylight.sun.shadow.map?.dispose();
     daylight.sun.shadow.map = null;
     envLight.setEnabled(q !== 'low');
+    if (cfg.post) post.set(cfg.post);
     resize();
   };
 
@@ -202,7 +218,9 @@ export async function createView(
       objects.updateLamps(daylight.lamps);
       envLight.update(daylight.hour, daylight.sun.intensity);
       lot.setDaylight(daylight.lamps, daylight.sun.intensity);
-      if (QUALITY_SETTINGS[q].bloom) post.render();
+      // Tilt-shift: strong in the overview, fading out when zooming in.
+      post.setTiltShift((rig.distance - 14) / 20);
+      if (QUALITY_SETTINGS[q].post) post.render();
       else renderer.render(scene, rig.camera);
     },
   };
