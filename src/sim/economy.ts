@@ -15,6 +15,7 @@ import { runPlannedMove } from './relocation';
 import { settleDelivery } from './delivery';
 import { advanceTrainings, startTrainings } from './training';
 import { SHIFT_INFO, morningSickCalls } from './shifts';
+import { regularsEvening, regularsMorning } from './regulars';
 import { checkCareer } from './career';
 import { overdraftInterest, overdraftLimit, refreshOffers, settleDeals } from './deals';
 
@@ -119,6 +120,7 @@ function tipMood(state: SimState, s: SimState['staff'][number]): number {
 export function endDay(state: SimState): DayReport {
   sendEveryoneHome(state);
   storyEvening(state);
+  regularsEvening(state);
   const ds = state.dayStats;
   ds.story = -storyDailyCost(state);
   state.cash += ds.story;
@@ -248,6 +250,7 @@ export function startNextDay(state: SimState): boolean {
   refreshOffers(state);
   startTrainings(state);
   morningSickCalls(state);
+  regularsMorning(state);
   generateReservations(state);
   storyMorning(state);
   return true;

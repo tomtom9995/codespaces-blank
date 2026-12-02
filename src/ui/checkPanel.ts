@@ -1,3 +1,4 @@
+import { imageTarget, wishText } from '../sim/regulars';
 import { computeNeeds } from '../sim/advisor';
 import { LOCATIONS, SEGMENTS } from '../sim/content';
 import { GOALS } from '../sim/goals';
@@ -8,7 +9,7 @@ import { el } from './dom';
 import { mountSheet } from './sheet';
 import { meter, tabs } from './tabs';
 
-type Tab = 'check' | 'city' | 'voices' | 'bookings' | 'goals';
+type Tab = 'check' | 'city' | 'voices' | 'regulars' | 'bookings' | 'goals';
 
 /** 📊 Restaurant-Check: needs bars with advice, guest voices, marketing, goals. */
 export function mountCheckPanel(root: HTMLElement) {
@@ -21,6 +22,7 @@ export function mountCheckPanel(root: HTMLElement) {
       ['check', 'Was fehlt?'],
       ['city', 'Stadt'],
       ['voices', 'Gäste'],
+      ['regulars', 'Stamm'],
       ['bookings', 'Buch'],
       ['goals', 'Ziele'],
     ],
@@ -139,6 +141,39 @@ export function mountCheckPanel(root: HTMLElement) {
     }
   };
 
+  const renderRegulars = (s: SimState) => {
+    content.append(el('div', 'panel-foot', 'Stammgäste kommen immer wieder. Erfüllst du ihre Wünsche, werden sie treuer – und bringen Freunde mit.'));
+    for (const r of s.regulars) {
+      const row = el('div', 'loan-row');
+      const daysLeft = r.wish ? Math.max(0, 7 - (s.day - r.wish.since)) : 0;
+      row.append(
+        el('div', 'row-title', `${r.icon} ${r.name}`),
+        el('div', 'row-sub', `Treue ${'❤️'.repeat(r.loyalty)}${'🤍'.repeat(5 - r.loyalty)}`),
+        el('div', `row-sub${r.wish ? ' wish' : ''}`, `${r.wish ? '💭 ' : '😊 '}${wishText(s, r)}${r.wish ? ` · noch ${daysLeft} Tage` : ''}`),
+      );
+      content.append(row);
+    }
+    // Image: where the restaurant stands and where it is heading.
+    const img = s.story.image;
+    const target = imageTarget(s);
+    const label = (v: number) => (v < -0.35 ? 'Imbiss' : v < -0.1 ? 'günstig' : v <= 0.1 ? 'bürgerlich' : v <= 0.35 ? 'gehoben' : 'Feinschmecker');
+    const box = el('div', 'card-block');
+    const scale = el('div', 'image-scale');
+    const dot = el('i', 'image-dot');
+    dot.style.left = `${((img + 1) / 2) * 100}%`;
+    const aim = el('i', 'image-aim');
+    aim.style.left = `${((target + 1) / 2) * 100}%`;
+    scale.append(aim, dot);
+    box.append(
+      el('div', 'section-title', 'Image'),
+      el('div', 'image-ends', ''),
+      scale,
+      el('div', 'row-sub', `🍟 Imbiss ←→ Feinschmecker 🎩 · jetzt: ${label(img)}, Richtung: ${label(target)}`),
+      el('div', 'row-sub', 'Zutaten und Preise ziehen dein Image langsam mit: Premium und höhere Preise → gehobener, Billigware und Kampfpreise → Imbiss.'),
+    );
+    content.append(box);
+  };
+
   const renderGoals = (s: SimState) => {
     content.append(el('div', 'panel-foot', `${s.goals.length} von ${GOALS.length} Zielen erreicht`));
     for (const g of GOALS) {
@@ -152,7 +187,7 @@ export function mountCheckPanel(root: HTMLElement) {
   const render = (s: SimState) => {
     sim = s;
     const needs = tab === 'check' ? computeNeeds(s).map((n) => Math.round(n.value * 20)).join() : '';
-    const key = `${tab}|${needs}|${s.feedback.length}:${s.feedback[0]?.text ?? ''}|${s.goals.length}|${s.reservations.map((r) => r.status).join()}|${Math.round(s.story.reputation)}|${s.story.log.length}|${s.story.modifiers.length}`;
+    const key = `${tab}|${needs}|${s.feedback.length}:${s.feedback[0]?.text ?? ''}|${s.goals.length}|${s.reservations.map((r) => r.status).join()}|${Math.round(s.story.reputation)}|${s.story.log.length}|${s.story.modifiers.length}|${s.regulars.map((r) => `${r.loyalty}${r.wish?.since ?? ''}`).join()}|${Math.round(s.story.image * 50)}`;
     if (key === lastKey) return;
     lastKey = key;
     bar.set(tab);
@@ -160,6 +195,7 @@ export function mountCheckPanel(root: HTMLElement) {
     if (tab === 'check') renderCheck(s);
     else if (tab === 'city') renderCity(s);
     else if (tab === 'voices') renderVoices(s);
+    else if (tab === 'regulars') renderRegulars(s);
     else if (tab === 'bookings') renderBookings(s);
     else renderGoals(s);
   };

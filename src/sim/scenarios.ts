@@ -1,3 +1,4 @@
+import { createRegulars } from './regulars';
 import { placeFixtures } from './fixtures';
 import { levelFor } from './career';
 import type { ObjectType, Rotation } from './catalog';
@@ -44,6 +45,7 @@ export function createNewGame(seed: number, setup: RestaurantSetup = DEFAULT_SET
   hireStaff(s, 'waiter', { skill: 2 });
   hireStaff(s, 'cook', { skill: 2 });
   placeFixtures(s);
+  s.regulars = createRegulars(s);
   s.cash = LOCATIONS[setup.location].startCash;
   generateCandidates(s);
   generateReservations(s);
@@ -106,6 +108,7 @@ export function createDemoState(seed: number, setup: RestaurantSetup = DEFAULT_S
   s.events = [];
   // The demo shows a grown restaurant: its level fits what is built.
   placeFixtures(s);
+  s.regulars = createRegulars(s);
   const lvl = levelFor(s);
   s.career = { level: lvl, history: [{ level: lvl, day: 1 }] };
   return s;
