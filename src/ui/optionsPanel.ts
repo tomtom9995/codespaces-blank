@@ -1,9 +1,10 @@
+import { QUALITY_LABEL, type QualityPref } from '../app/quality';
 import { button, el } from './dom';
 import { mountSheet } from './sheet';
 
 export interface OptionsHandlers {
-  quality(): 'high' | 'fast';
-  onQuality(q: 'high' | 'fast'): void;
+  quality(): QualityPref;
+  onQuality(q: QualityPref): void;
   onNewGame(): void;
   onToggleSound(): boolean;
   onResetTips(): void;
@@ -29,11 +30,18 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
     h.onNewGame();
   });
   const gfx = button('btn wide', '', () => {
-    h.onQuality(h.quality() === 'high' ? 'fast' : 'high');
+    const order: QualityPref[] = ['auto', 'high', 'medium', 'low'];
+    h.onQuality(order[(order.indexOf(h.quality()) + 1) % order.length] ?? 'auto');
     gfxLabel();
   });
   const gfxLabel = () => {
-    gfx.textContent = h.quality() === 'high' ? '✨ Grafik: Schön (Glow, feine Schatten)' : '⚡ Grafik: Schnell (Akku sparen)';
+    const hint: Record<QualityPref, string> = {
+      auto: 'misst beim Start',
+      high: 'Glow, feine Schatten, Lampenlicht',
+      medium: 'Schatten, kein Glow',
+      low: 'Akku sparen',
+    };
+    gfx.textContent = `🎨 Grafik: ${QUALITY_LABEL[h.quality()]} (${hint[h.quality()]})`;
   };
   const tips = button('btn wide', '💡 Tipps wieder anzeigen', () => {
     h.onResetTips();

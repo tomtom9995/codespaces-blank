@@ -13,12 +13,20 @@ import { PeopleLayer } from './people';
 import { PlatesLayer } from './plates';
 import { QueueLayer } from './queue';
 import { ReservationSigns } from './signs';
+
+export const MAX_PIXEL_RATIO = 2;
 import { Traffic } from './traffic';
 import { Passersby } from './passersby';
 import { SteamLayer } from './steam';
 
-export const MAX_PIXEL_RATIO = 2;
-export type Quality = 'high' | 'fast';
+export type Quality = 'low' | 'medium' | 'high';
+
+/** What each quality level turns on. */
+export const QUALITY_SETTINGS: Record<Quality, { dpr: number; shadows: boolean; shadowSize: number; bloom: boolean; lampLights: boolean }> = {
+  low: { dpr: 1, shadows: false, shadowSize: 512, bloom: false, lampLights: false },
+  medium: { dpr: 1.5, shadows: true, shadowSize: 1024, bloom: false, lampLights: false },
+  high: { dpr: MAX_PIXEL_RATIO, shadows: true, shadowSize: 2048, bloom: true, lampLights: true },
+};
 
 export interface View {
   renderer: WebGPURenderer;
@@ -43,6 +51,7 @@ export interface View {
   /** Id of the object under a screen point (raycast on meshes), or 0. */
   pickObject(x: number, y: number): number;
   setQuality(q: Quality): void;
+  readonly quality: Quality;
   resize(): void;
   render(dt: number): void;
 }
@@ -112,8 +121,11 @@ export async function createView(
 
   const setQuality = (next: Quality) => {
     q = next;
-    objects.setLampLights(q === 'high');
-    daylight.sun.shadow.mapSize.set(q === 'high' ? 2048 : 1024, q === 'high' ? 2048 : 1024);
+    const cfg = QUALITY_SETTINGS[q];
+    objects.setLampLights(cfg.lampLights);
+    renderer.shadowMap.enabled = cfg.shadows;
+    daylight.sun.castShadow = cfg.shadows;
+    daylight.sun.shadow.mapSize.set(cfg.shadowSize, cfg.shadowSize);
     daylight.sun.shadow.map?.dispose();
     daylight.sun.shadow.map = null;
     resize();
@@ -122,7 +134,7 @@ export async function createView(
   const resize = () => {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, q === 'high' ? MAX_PIXEL_RATIO : 1.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, QUALITY_SETTINGS[q].dpr);
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     rig.resize(w, h);
@@ -157,6 +169,9 @@ export async function createView(
       return (o?.userData.objectId as number | undefined) ?? 0;
     },
     setQuality,
+    get quality() {
+      return q;
+    },
     resize,
     render: (dt: number) => {
       lot.updateWalls(rig, dt);
@@ -172,7 +187,7 @@ export async function createView(
       bloomPass.strength.value = daylight.bloom * 1.5;
       objects.updateLamps(daylight.lamps);
       lot.setDaylight(daylight.lamps, daylight.sun.intensity);
-      if (q === 'high') post.render();
+      if (QUALITY_SETTINGS[q].bloom) post.render();
       else renderer.render(scene, rig.camera);
     },
   };

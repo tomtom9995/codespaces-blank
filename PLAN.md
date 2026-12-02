@@ -225,8 +225,8 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | [x] V3a | Tischgedeck (Teller, Gläser, Besteck), Essen beim Servieren, Töpfe/Pfannen, Dampf-Partikel | V3 |
 | [x] V3b | schlankere Säulen, Fliesen-Variation, Sockelleiste/Holzpaneel, größere Fenster mit Lichteinfall, Gesichter, Sitz- und Esspose | V3 |
 | [x] G1a | `WebGPURenderer` (`three/webgpu`) mit WebGL2-Fallback, Bloom auf TSL-PostProcessing umstellen, Debug-Overlay mit Backend/Draw Calls/Dreiecken/FPS | G1 |
-| [~] G1b | Qualitätsstufen Niedrig/Mittel/Hoch: Auto-Wahl per FPS-Messung, manuell, localStorage | G1 |
-| [ ] G1c | GLB-Registry Objekttyp → Modell unter `public/models/`, Fallback auf Grundformen, CC0-Quellen in der PR-Beschreibung | G1 |
+| [x] G1b | Qualitätsstufen Niedrig/Mittel/Hoch: Auto-Wahl per FPS-Messung, manuell, localStorage | G1 |
+| [~] G1c | GLB-Registry Objekttyp → Modell unter `public/models/`, Fallback auf Grundformen, CC0-Quellen in der PR-Beschreibung | G1 |
 | [ ] G1d | `npm run assets` (gltf-transform: Meshopt, KTX2/WebP), Loader konfiguriert | G1 |
 | [ ] G2a | HDRI-Umgebungslicht ≤ 1k, Sonnenstand nach Spielzeit, warme Innenlampen und Fensterlicht am Abend | G2 |
 | [ ] G2b | weiche Schatten und Kontaktschatten unter Möbeln und Figuren (auf V1b aufbauend) | G2 |
@@ -289,6 +289,17 @@ _(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.
   - Gemessen headless (WebGL2-Fallback, SwiftShader): Demo mit 359 Draw Calls und ca. 29k Dreiecken – über dem Budget von 200, Thema für G5 (Instancing und Zusammenfassen statischer Kulisse).
   - JS-Bundle 949 kB (279 kB gzip).
   - WebGPU selbst ist nur am Handy bzw. in Chrome mit WebGPU prüfbar.
+- 2026-12-02 · **G1b erledigt:** Qualitätsstufen in `QUALITY_SETTINGS` (`renderer.ts`):
+
+  | Stufe | Auflösung | Schatten | Glow | Lampen-Licht |
+  |---|---|---|---|---|
+  | Niedrig | DPR 1 | aus | aus | aus |
+  | Mittel | DPR 1,5 | 1024 | aus | aus |
+  | Hoch | DPR 2 | 2048 | an | an |
+
+  - Auto-Modus (`src/app/quality.ts`): misst nach dem Start 3 s die FPS und stuft bei < 30 fps herunter; das Ergebnis wird gemerkt.
+  - Wahl im Menü ⚙︎: Auto, Hoch, Mittel, Niedrig. `?quality=…` überschreibt sie nur für diesen Besuch.
+  - Draw Calls im Demo: Niedrig 87, Mittel 104, Hoch 344 (Bloom-Passes) → Bloom-Kosten in G5 prüfen.
 
 ## Visuelles Upgrade V1–V3 (ohne externe Assets, vor G1)
 

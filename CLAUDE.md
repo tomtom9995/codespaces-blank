@@ -42,4 +42,5 @@ Projekt: mobiler Restaurant-Simulator als Web-App (TypeScript + Vite + Three.js)
 - Code und Kommentare Englisch, UI-Texte Deutsch.
 - Beträge über `formatMoney` (`Intl.NumberFormat('de-DE')`).
 - Mobile: Touch-Ziele ≥ 44 px, Safe-Area-Insets beachten, kein Service Worker.
-- URL-Parameter: `?debug=1`, `?scenario=demo`, `?seed=<n>`.
+- URL-Parameter: `?debug=1`, `?scenario=demo`, `?seed=<n>`, `?quality=low|medium|high`, `?webgl=1` (WebGL2 erzwingen).
+- Screenshots je Qualitätsstufe: `npm run shot -- --query "scenario=demo&quality=low" --name q-low`.

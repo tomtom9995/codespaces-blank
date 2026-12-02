@@ -2,7 +2,8 @@ import './style.css';
 import { GameController } from './app/game';
 import { parseParams } from './app/params';
 import { toPersonViews } from './app/people';
-import { clearSave, getPref, loadGame, saveGame, setPref } from './app/save';
+import { clearSave, loadGame, saveGame, setPref } from './app/save';
+import { AutoQuality, QUALITY_LABEL, autoStart, storedQuality, type QualityPref } from './app/quality';
 import { updateGlow } from './render/meshes';
 import { bindTouchInput } from './input/touch';
 import { applyTheme, themeBackground } from './render/palette';
@@ -61,7 +62,11 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   };
 
   const clock = createClock(1);
-  const quality = getPref('quality') === 'fast' ? 'fast' : 'high';
+  // ?quality=low|medium|high overrides the stored choice for this visit (screenshots, tests).
+  const qParam = new URLSearchParams(location.search).get('quality');
+  let qualityPref: QualityPref =
+    qParam === 'low' || qParam === 'medium' || qParam === 'high' ? qParam : storedQuality();
+  const quality = qualityPref === 'auto' ? autoStart() : qualityPref;
   // ?webgl=1 forces the WebGL2 backend (for comparisons / troubleshooting).
   const forceWebGL = new URLSearchParams(location.search).get('webgl') === '1';
   const view = await createView(canvas, sim.grid.width, sim.grid.depth, cellOf(sim.grid, sim.entrance), quality, forceWebGL);
@@ -161,10 +166,12 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   });
   const tips = mountTips(uiRoot);
   const optionsPanel = mountOptionsPanel(uiRoot, {
-    quality: () => (getPref('quality') === 'fast' ? 'fast' : 'high'),
-    onQuality: (q) => {
+    quality: () => qualityPref,
+    onQuality: (q: QualityPref) => {
+      qualityPref = q;
       setPref('quality', q);
-      view.setQuality(q);
+      autoQuality.stop();
+      view.setQuality(q === 'auto' ? autoStart() : q);
     },
     onNewGame: newGame,
     onToggleSound: () => sound.toggle(),
@@ -282,6 +289,10 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     }
   }
 
+  // Auto quality: measure the first seconds and step down if the device struggles.
+  const autoQuality = new AutoQuality(view.quality, (q) => view.setQuality(q));
+  if (qualityPref !== 'auto') autoQuality.stop();
+
   let fpsFrames = 0;
   let fpsTime = 0;
   let fps = 0;
@@ -294,6 +305,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     last = now;
     if (hidden) return;
     frameNo++;
+    autoQuality.tick(dt);
 
     const ticks = sim.phase === 'running' ? advanceClock(clock, dt) : 0;
     for (let i = 0; i < ticks; i++) stepSim(sim);
@@ -354,7 +366,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
         served: sim.stats.guestsServed,
         lost: sim.stats.guestsLost,
         zoom: view.rig.zoom,
-      backend: view.backend,
+      backend: `${view.backend} · ${QUALITY_LABEL[view.quality]}`,
         drawCalls: info.calls,
         triangles: info.triangles,
         pixelRatio: view.renderer.getPixelRatio(),
