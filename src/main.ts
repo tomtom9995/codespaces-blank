@@ -491,7 +491,10 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   }
 
   // Auto quality: measure the first seconds and step down if the device struggles.
-  const autoQuality = new AutoQuality(view.quality, (q) => view.setQuality(q));
+  const autoQuality = new AutoQuality(view.quality, (q) => {
+    view.setQuality(q);
+    toast(`🎨 Grafik auf „${QUALITY_LABEL[q]}“ gestellt, damit es flüssig bleibt`);
+  });
   if (qualityPref !== 'auto' || params.bench) autoQuality.stop();
 
   // ?bench=1: 2 s warm-up, then 10 s of measured frames with a slowly turning camera.
