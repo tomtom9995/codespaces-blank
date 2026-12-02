@@ -16,7 +16,7 @@ const HOST_TASKS = ['seat'] as const;
 /** Waiters leave fresh guests to the host for a few seconds. */
 const HOST_HEAD_START = 40;
 
-export const ROLE_NAMES: Record<StaffRole, string> = { waiter: 'Kellner', cook: 'Koch', host: 'Empfang' };
+export const ROLE_NAMES: Record<StaffRole, string> = { waiter: 'Kellner', cook: 'Koch', host: 'Empfang', bartender: 'Barkeeper' };
 
 export function fairWage(role: StaffRole, skill: number): number {
   const w = CONFIG.wages[role];
@@ -37,7 +37,10 @@ function rollSkill(state: SimState): number {
 /** Fresh applicants: two per role, regenerated every morning. */
 export function generateCandidates(state: SimState): void {
   state.candidates = [];
-  for (const role of ['waiter', 'cook', 'host'] as const) {
+  // Bartenders only apply once there is a bar.
+  const roles: StaffRole[] = ['waiter', 'cook', 'host'];
+  if (hasBar(state)) roles.push('bartender');
+  for (const role of roles) {
     for (let i = 0; i < 2; i++) {
       const skill = rollSkill(state);
       state.candidates.push({
@@ -141,8 +144,8 @@ function goToHostSpot(state: SimState, s: Staff): void {
  */
 function goToStation(state: SimState, s: Staff): void {
   if ((state.tick + s.id) % 10 !== 0) return; // no need to check every tick
-  const type = s.role === 'cook' ? 'stove' : 'counter';
-  const station = state.objects.find((o) => o.type === type) ?? state.objects.find((o) => o.type === 'stove');
+  const type = s.role === 'cook' ? 'stove' : s.role === 'bartender' ? 'bar' : 'counter';
+  const station = state.objects.find((o) => o.type === type && !o.locked) ?? state.objects.find((o) => o.type === 'stove');
   if (!station) return;
   const cells = approachCells(state, station.id);
   const x = Math.round(s.x);
@@ -196,6 +199,12 @@ export function stepStaff(state: SimState): void {
       // On break: no new tasks, mood recovers.
       s.breakTicks -= 1;
       s.morale = Math.min(1, s.morale + CONFIG.breakMorale / CONFIG.breakTicks);
+      moveWalker(state, s, walkSpeed(s));
+      continue;
+    }
+    if (s.role === 'bartender') {
+      // Behind the bar; no table tasks.
+      if (s.path.length === 0) goToStation(state, s);
       moveWalker(state, s, walkSpeed(s));
       continue;
     }
@@ -502,4 +511,14 @@ export function taskText(state: SimState, s: Staff): string {
       return names.length ? `🍳 kocht ${[...new Set(names)].join(', ')}` : '🍳 kocht';
     }
   }
+}
+
+/** An unlocked bar exists. */
+export function hasBar(state: SimState): boolean {
+  return state.objects.some((o) => o.type === 'bar' && !o.locked);
+}
+
+/** The bar is open: unlocked and a bartender in a working mood. */
+export function barOpen(state: SimState): boolean {
+  return hasBar(state) && state.staff.some((m) => m.role === 'bartender' && m.morale > 0.15 && m.breakTicks === 0);
 }

@@ -14,7 +14,7 @@ export interface StaffCardHandlers {
   onFollow(id: number): void;
 }
 
-const ROLE_ICON = { waiter: '🤵', cook: '👨‍🍳', host: '💁' } as const;
+const ROLE_ICON = { waiter: '🤵', cook: '👨‍🍳', host: '💁', bartender: '🍸' } as const;
 
 function moodText(m: number): string {
   return m >= 0.75 ? '😄 Super' : m >= 0.5 ? '🙂 Gut' : m >= 0.3 ? '😐 Mäßig' : '😠 Kurz vor der Kündigung';

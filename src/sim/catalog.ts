@@ -10,7 +10,8 @@ export type ObjectType =
   | 'aquarium'
   | 'fountain'
   | 'parasol'
-  | 'heater';
+  | 'heater'
+  | 'bar';
 
 export type Category = 'seating' | 'kitchen' | 'decor' | 'outdoor';
 export const CATEGORY_NAMES: Record<Category, string> = {
@@ -51,6 +52,7 @@ export const CATALOG: Readonly<Record<ObjectType, ObjectDef>> = {
   aquarium: { type: 'aquarium', category: 'decor', icon: '🐠', name: 'Aquarium', cost: 650, w: 2, d: 1, ambience: 10, hint: 'Ambiente +10' },
   parasol: { type: 'parasol', category: 'outdoor', icon: '⛱️', name: 'Sonnenschirm', cost: 90, w: 1, d: 1, ambience: 2, hint: 'Ambiente +2' },
   heater: { type: 'heater', category: 'outdoor', icon: '♨️', name: 'Heizpilz', cost: 350, w: 1, d: 1, hint: 'Draußen auch ab 3 °C' },
+  bar: { type: 'bar', category: 'kitchen', icon: '🍸', name: 'Bar', cost: 1200, w: 3, d: 1, ambience: 4, hint: 'Wartende trinken etwas – braucht Barkeeper' },
   fountain: { type: 'fountain', category: 'decor', icon: '⛲', name: 'Brunnen', cost: 1400, w: 2, d: 2, ambience: 18, hint: 'Ambiente +18' },
 };
 
@@ -67,3 +69,6 @@ export function footprint(type: ObjectType, rot: Rotation): { w: number; d: numb
   const def = CATALOG[type];
   return rot % 2 === 0 ? { w: def.w, d: def.d } : { w: def.d, d: def.w };
 }
+
+/** Pre-placed fixtures: they stand in fixed spots and are unlocked by buying them (not in the build menu). */
+export const FIXTURE_TYPES: readonly ObjectType[] = ['bar', 'fountain', 'aquarium', 'shelf'];

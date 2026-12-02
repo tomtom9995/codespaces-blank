@@ -1,3 +1,4 @@
+import { barOpen } from './staff';
 import { TICKS_PER_SECOND } from './clock';
 import { CONFIG } from './config';
 import { cellIndex, cellOf } from './grid';
@@ -500,6 +501,7 @@ export function startLeaving(state: SimState, group: Group, angry: boolean): voi
 }
 
 function updatePatience(state: SimState): void {
+  const bar = barOpen(state);
   for (const group of state.groups) {
     if (group.phase === 'eating') {
       group.timer -= 1;
@@ -511,6 +513,17 @@ function updatePatience(state: SimState): void {
     }
     if (group.patienceMax <= 0 && group.phase !== 'arriving') continue;
     if (group.phase === 'seating' || group.phase === 'leaving') continue;
+    if (group.phase === 'waiting' && bar) {
+      // Waiting guests have a drink at the bar: more patience, extra revenue.
+      if ((state.tick + group.id) % CONFIG.barDrinkEvery === 0) {
+        const amount = group.size * CONFIG.barDrinkPrice;
+        state.cash += amount - group.size * CONFIG.barDrinkCost;
+        state.dayStats.revenue += amount;
+        state.dayStats.barRevenue += amount;
+        state.dayStats.foodCost += group.size * CONFIG.barDrinkCost;
+      }
+      if (state.tick % 2 === 0) continue;
+    }
     group.patience -= 1;
     if (group.patience <= 0) startLeaving(state, group, true);
   }

@@ -178,6 +178,7 @@ export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame
       };
       const today = (): HTMLElement[] => [
         line('Umsatz', formatMoney(r.revenue), '', trendChip(history, 'revenue')),
+        ...((r.barRevenue ?? 0) > 0 ? [line('  davon Bar 🍸', formatMoney(r.barRevenue), 'sub-line')] : []),
         ...(r.tipsHouse > 0 ? [line('Trinkgeld (Haus)', formatSigned(r.tipsHouse))] : []),
         ...(r.annex !== 0 ? [line('Nebengeschäft', formatSigned(r.annex))] : []),
         ...(r.club !== 0 ? [line(`Keller-Club (${r.clubGuests} Gäste)`, formatSigned(r.club))] : []),

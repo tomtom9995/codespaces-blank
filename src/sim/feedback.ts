@@ -5,7 +5,7 @@ import type { Group, Metrics, SatisfactionScores, SimState } from './state';
 /** Ambience 0..1 from decoration, minus dirty tables. */
 export function ambienceScore(state: SimState): number {
   let sum = 0;
-  for (const o of state.objects) sum += CATALOG[o.type].ambience ?? 0;
+  for (const o of state.objects) if (!o.locked) sum += CATALOG[o.type].ambience ?? 0;
   const dirty = state.dirtyTables.length * 0.06;
   return Math.max(0, Math.min(1, sum / 40 - dirty));
 }
