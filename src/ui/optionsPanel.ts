@@ -62,7 +62,7 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
   });
   const gfxLabel = () => {
     const hint: Record<QualityPref, string> = {
-      auto: 'misst beim Start',
+      auto: 'passt sich laufend an',
       high: 'Glow, feine Schatten, Lampenlicht',
       medium: 'Schatten, kein Glow',
       low: 'Akku sparen',

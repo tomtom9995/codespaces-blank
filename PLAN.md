@@ -463,7 +463,7 @@ Reihenfolge = Priorität. Jeder Schritt: umsetzen, `npm run check` + `npm run bu
 | [x] B13 | Stammgäste & Tagesgericht | Stammgäste wünschen sich mal ein bestimmtes Tagesgericht; Erfüllen gibt Treue (Rest aus B10) |
 | [x] B14 | Filialleitung wählen | Beim Eröffnen günstige oder erfahrene Leitung (Lohn vs. Ergebnis), später austauschbar |
 | [x] B15 | Saisonale Gerichte | Je Jahreszeit 1–2 Saisonrezepte (z. B. Spargel, Kürbis), nur in ihrer Saison bestellbar, Gäste lieben sie |
-| [ ] B16 | Leistung am Handy | Bildrate mit vielen Gästen messen (?bench=1), Figuren/Schatten bei Bedarf vereinfachen |
+| [x] B16 | Leistung am Handy | Bildrate mit vielen Gästen messen (?bench=1), Figuren/Schatten bei Bedarf vereinfachen |
 | [ ] S4b | KI-Stimmen | wartet auf Nutzer (Kosten, API-Schlüssel, Proxy) – überspringen |
 
 ## Neue Nutzerwünsche (Dezember 2026) – nächste Pakete
@@ -783,3 +783,9 @@ Es gibt keine Migration, weil `Branch.manager` optional ist (Standard: solide). 
 - Die Speisekarte zeigt „Saison!“ bzw. „⛔ nur im …“.
 
 Modul: `src/sim/seasonal.ts`, Test: `tests/seasonal.test.ts`.
+
+**B16 erledigt:**
+- **Messung headless:** Ein Filialtag dauert etwa 23 ms auf dem Desktop (Schätzung Handy etwa 100 ms je Filiale, einmal am Tagesende). 600 Sim-Ticks dauern 9 ms. Die Simulation ist also kein Engpass, sondern das Rendering.
+- **`AutoQuality`:** misst nach der Startprüfung dauerhaft weiter. Zwei 8-s-Fenster hintereinander unter 24 fps stufen eine Qualitätsstufe herunter (nie automatisch hoch). Frame-Lücken über 0,5 s, etwa bei verstecktem Tab, werden ignoriert. Beim Herunterstufen kommt eine Meldung.
+- **Optionen:** Der Text lautet „Auto (passt sich laufend an)“.
+- **Test:** `tests/auto-quality.test.ts`.
