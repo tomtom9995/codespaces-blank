@@ -1,4 +1,4 @@
-import { inTraining } from './training';
+import { onDuty } from './shifts';
 /**
  * Delivery via a platform ("FoodFlitzer", a stand-in for the real apps):
  * sign up (from career level 2), hire a delivery manager, and orders come in
@@ -40,7 +40,7 @@ export function createDelivery(): DeliveryState {
 }
 
 export function deliveryManager(state: SimState) {
-  return state.staff.find((m) => m.role === 'delivery' && m.morale > 0.15 && m.breakTicks === 0 && !inTraining(m)) ?? null;
+  return state.staff.find((m) => m.role === 'delivery' && m.morale > 0.15 && m.breakTicks === 0 && onDuty(state, m)) ?? null;
 }
 
 export function deliveryRunning(state: SimState): boolean {

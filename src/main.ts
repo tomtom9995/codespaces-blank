@@ -183,6 +183,10 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
       staffCard.refresh(sim);
     },
     onFire: (id) => run({ type: 'fire', id }),
+    onShift: (id, shift) => {
+      run({ type: 'setShift', id, shift }, 'Schicht geändert');
+      staffCard.refresh(sim);
+    },
     onCourse: (id, course) => {
       run({ type: 'bookCourse', staffId: id, course }, '🎓 Kurs gebucht');
       staffCard.refresh(sim);
@@ -359,6 +363,9 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           break;
         case 'skillUp':
           toast(`${e.name} ist besser geworden: ${'★'.repeat(e.skill)}`);
+          break;
+        case 'staffSick':
+          toast(`🤒 ${e.name} hat sich heute krankgemeldet`);
           break;
         case 'moved':
           // New building: rebuild the scene.

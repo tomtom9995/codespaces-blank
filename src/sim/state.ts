@@ -47,7 +47,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 
 export interface PlacedObject {
   id: number;
@@ -186,6 +186,9 @@ export interface Staff extends Walker {
   /** Days of training left; pending = starts next morning. */
   trainingDays: number;
   trainingPending: boolean;
+  /** Work shift and today's sick note. */
+  shift: 'full' | 'early' | 'late';
+  sick: boolean;
 }
 
 export interface Order {
@@ -262,7 +265,8 @@ export type SimEvent =
   | { type: 'levelUp'; level: number; name: string }
   | { type: 'deliveryOut'; amount: number }
   | { type: 'trainingDone'; name: string; course: string }
-  | { type: 'moved'; title: string };
+  | { type: 'moved'; title: string }
+  | { type: 'staffSick'; name: string };
 
 export interface SimStats {
   guestsServed: number;
@@ -780,6 +784,14 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     save.premises = 'full';
     save.plannedMove = null;
     save.version = 17;
+  }
+  if (save.version === 17) {
+    // v17 → v18: shifts and sick days.
+    for (const m of (save.staff as Staff[]) ?? []) {
+      m.shift = 'full';
+      m.sick = false;
+    }
+    save.version = 18;
   }
   return save;
 }

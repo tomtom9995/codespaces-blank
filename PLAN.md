@@ -237,7 +237,7 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | [x] G5a | Zoom Übersicht → Nahaufnahme mit Winkelkurve, sanftes Nachgleiten, Tippen auf Gast = Kamera folgt | G5 |
 | [x] G5b | Performance-Budget messen und einhalten (Mittel ≥ 45 fps, < 200 Draw Calls, < 15 MB), `?bench=1` | G5 |
 | [x] S1a | Personal-Detailkarte (Infos, Stimmung mit Grund, aktuelle Aufgabe, Aktionen, Kamera folgt) | S1 |
-| [ ] S1b | optional: Schichtplan, Pausen, Krankmeldungen, Porträt | S1 |
+| [x] S1b | optional: Schichtplan, Pausen, Krankmeldungen, Porträt | S1 |
 | [ ] S2a | Story: Fußball-EM, Hochzeits-Großbuchung, Streik | S2 |
 | [ ] S2b | Story: Erbschaft/Investor, Lebensmittelpreise, Food-Truck-Festival | S2 |
 | [ ] S2c | Stammgäste mit Namen und Mini-Quests, Image-Kopplung an Zutaten und Preise | S2 |
@@ -654,3 +654,9 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Personal, Karte, Geld, Kredite, Verträge und Stufe ziehen mit; Küche und Tische werden neu aufgestellt, Deko verkauft, freigeschaltete Einbauten bleiben freigeschaltet. Der Ruf startet bei 80 %.
   - Standort-Geschichten: Altstadt (Weihnachtsmarkt, Reisebusse), Hafen (Kreuzfahrtschiff, Fischer-Fang, Hafengeburtstag).
   - Alte Spielstände behalten den vollen Raum. SAVE_VERSION 17.
+
+- **2026-12-02 · S1b erledigt (geplanter Lauf):**
+  - Schichten (`sim/shifts.ts`): ganzer Tag, Früh- oder Spätschicht; halbe Schichten kosten 60 % Lohn. Außerhalb der Schicht ist die Person nicht im Lokal (laufende Aufgabe geht zurück in die Queue).
+  - Krankmeldungen am Morgen (~1,5 %, mehr bei schlechter Stimmung; Lohn läuft weiter, Toast und Log).
+  - Porträt in der Personal-Karte (Rollenfarbe, Symbol, Initialen); Schichtwahl in der Karte. SAVE_VERSION 18.
+  - Nächster Schritt laut Tabelle: S2a.
