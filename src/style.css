@@ -1399,3 +1399,149 @@ body {
 .render-error .row-sub {
   word-break: break-word;
 }
+
+/* ---------- Finances & statistics ---------- */
+.top-bar button.chip {
+  pointer-events: auto;
+  border: 0;
+  font-family: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.top-bar button.chip.cash.negative {
+  color: #a5322a;
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+.stat-tile {
+  padding: 9px 10px;
+  border-radius: 14px;
+  background: rgba(74, 58, 50, 0.05);
+  min-width: 0;
+}
+.stat-label {
+  font-size: 12px;
+  color: #7a675c;
+}
+.stat-value {
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  margin: 2px 0;
+  overflow-wrap: anywhere;
+}
+.stat-tile .trend {
+  margin: 2px 0 0;
+  font-size: 11px;
+}
+.split-bar {
+  display: flex;
+  gap: 2px;
+  height: 18px;
+  margin: 6px 0 8px;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.split-bar i {
+  display: block;
+  min-width: 3px;
+}
+.split-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13.5px;
+}
+.split-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.split-val {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: #7a675c;
+}
+.best-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0;
+}
+.best-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  font-size: 14px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.best-row > span {
+  position: relative;
+  z-index: 1;
+}
+.best-fill {
+  position: absolute;
+  inset: 0;
+  background: rgba(74, 127, 181, 0.16);
+  transform-origin: left;
+}
+.best-rank {
+  width: 18px;
+  color: #7a675c;
+}
+.best-val {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: #5c4a40;
+}
+.loan-row,
+.offer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  margin: 6px 0;
+  border-radius: 14px;
+  background: rgba(74, 58, 50, 0.05);
+}
+.loan-row .btn,
+.offer-card .btn {
+  align-self: flex-start;
+  min-height: 44px;
+}
+.offer-card.shady,
+.loan-row.shady {
+  background: rgba(40, 30, 50, 0.1);
+  border: 1px dashed rgba(74, 58, 50, 0.35);
+}
+.offer-kicker {
+  font-weight: 700;
+  font-size: 14px;
+}
+.offer-pitch {
+  font-style: italic;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #5c4a40;
+}
+.offer-terms {
+  font-size: 13.5px;
+}
+.small-print {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.bad-text {
+  color: #a5322a;
+}

@@ -7,6 +7,7 @@ import { calendarTraffic, lastAdmissionTick, season, SEASON_INFO, TICKS_PER_HOUR
 import { isOutdoorZone, zoneAt } from './zones';
 import { heldTables, markReservationSeated, stepReservations } from './reservations';
 import { storySatisfaction, storyTraffic } from './story';
+import { dealSatisfaction } from './deals';
 import { ambienceScore, hasHost, recordAdmission, recordFeedback, recordMetrics } from './feedback';
 import { dishWeight, itemsForCourse, priceScore, recipeOf } from './menu';
 import { glideToward, moveWalker, pathTo, teleport } from './movement';
@@ -399,7 +400,7 @@ export function computeSatisfaction(state: SimState, group: Group): number {
   const card = group.wantsCard && !state.cardPayment ? -0.08 : 0;
   const table = objectById(state, group.tableId);
   const fresh = table && group.likesOutdoor && isOutdoorZone(zoneAt(table.x, table.z)) ? 0.05 : 0;
-  return Math.max(0, Math.min(1, sum + host + card + fresh + promotionSatisfaction(state) + storySatisfaction(state)));
+  return Math.max(0, Math.min(1, sum + host + card + fresh + promotionSatisfaction(state) + storySatisfaction(state) + dealSatisfaction(state)));
 }
 
 function recordGroupMetrics(state: SimState, group: Group): void {
@@ -418,6 +419,11 @@ export function groupPaid(state: SimState, group: Group): void {
   if (group.segment === 'gourmet' && group.satisfaction >= 0.8) state.stats.gourmetsDelighted += group.size;
   state.cash += group.bill;
   state.dayStats.revenue += group.bill;
+  group.dishes.forEach((id, i) => {
+    const ds = state.dayStats;
+    ds.dishes[id] = (ds.dishes[id] ?? 0) + 1;
+    ds.dishRevenue[id] = Math.round(((ds.dishRevenue[id] ?? 0) + (group.paid[i] ?? 0)) * 100) / 100;
+  });
   // Card payments cost a fee; cash-only annoys card payers.
   if (group.wantsCard && state.cardPayment) {
     const fee = Math.round(group.bill * 0.015 * 100) / 100;

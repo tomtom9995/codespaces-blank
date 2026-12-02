@@ -10,6 +10,15 @@ import { checkGoals } from './goals';
 import { generateReservations } from './reservations';
 import { storyDailyCost, storyEvening, storyMorning, storyRent } from './story';
 import { fairWage } from './staff';
+import { payLoans } from './bank';
+import { overdraftInterest, overdraftLimit, refreshOffers, settleDeals } from './deals';
+
+/** A line for tonight's report and the news log. */
+function note(state: SimState, icon: string, text: string): void {
+  state.dayStats.notes.push(`${icon} ${text}`);
+  state.story.log.unshift({ day: state.day, icon, text });
+  if (state.story.log.length > 30) state.story.log.length = 30;
+}
 
 /** Wages are agreed for 12 hours; longer opening hours cost more. */
 export function dailyWages(state: SimState): number {
@@ -121,15 +130,46 @@ export function endDay(state: SimState): DayReport {
   const rent = dailyRent(state);
   const marketing = dailyMarketing(state);
   state.cash -= wages + rent + marketing;
+  // Loan payments: only the interest is a cost, repayment just moves money.
+  payLoans(state);
+  for (const n of settleDeals(state)) note(state, n.icon, n.text);
+  // Overdraft (Dispo): interest on a negative balance.
+  const od = overdraftInterest(state);
+  if (od > 0) {
+    state.cash -= od;
+    ds.loanInterest += od;
+    note(state, '🏦', `Konto im Minus: ${od.toFixed(2).replace('.', ',')} € Dispozinsen`);
+  }
+  ds.loanInterest = round2(ds.loanInterest);
+  ds.loanRepay = round2(ds.loanRepay);
+  ds.contracts = round2(ds.contracts);
   const profit = round2(
-    ds.revenue + ds.tipsHouse + ds.annex + ds.club + ds.story - ds.foodCost - ds.cardFees - wages - rent - marketing,
+    ds.revenue +
+      ds.tipsHouse +
+      ds.annex +
+      ds.club +
+      ds.story -
+      ds.foodCost -
+      ds.cardFees -
+      wages -
+      rent -
+      marketing -
+      ds.loanInterest -
+      ds.contracts,
   );
+  // Far below the overdraft limit two nights running: the bank cancels the account.
+  const limit = overdraftLimit(state);
+  state.finance.overdraftNights = state.cash < -limit ? state.finance.overdraftNights + 1 : 0;
+  if (state.finance.overdraftNights === 1) note(state, '⚠️', `Über dem Dispo-Limit (−${limit} €)! Noch eine Nacht, dann kündigt die Bank.`);
   const dayRating = ds.satisfactionCount > 0 ? (ds.satisfactionSum / ds.satisfactionCount) * 5 : state.rating;
   state.rating = Math.round((state.rating * 0.5 + dayRating * 0.5) * 10) / 10;
   state.lossStreak = profit < 0 ? state.lossStreak + 1 : 0;
   const report: DayReport = {
     ...ds,
     complaints: { ...ds.complaints },
+    dishes: { ...ds.dishes },
+    notes: [...ds.notes],
+    dishRevenue: { ...ds.dishRevenue },
     revenue: round2(ds.revenue),
     foodCost: round2(ds.foodCost),
     day: state.day,
@@ -142,6 +182,14 @@ export function endDay(state: SimState): DayReport {
     cash: round2(state.cash),
   };
   state.reports.push(report);
+  const t = state.totals;
+  t.days += 1;
+  t.revenue = round2(t.revenue + report.revenue);
+  t.profit = round2(t.profit + profit);
+  t.served += report.served;
+  t.lost += report.lost;
+  t.tips = round2(t.tips + report.tips);
+  t.interest = round2(t.interest + report.loanInterest);
   if (state.reports.length > 30) state.reports.shift();
   updateMorale(state);
   // Overnight the staff tidies up and goes back to the door.
@@ -154,7 +202,9 @@ export function endDay(state: SimState): DayReport {
   }
   state.events.push({ type: 'dayEnded', day: state.day });
   checkGoals(state);
-  if (state.lossStreak >= CONFIG.lossDaysForGameOver) {
+  const insolvent = state.finance.overdraftNights >= 2;
+  if (state.lossStreak >= CONFIG.lossDaysForGameOver || insolvent) {
+    state.gameOverReason = insolvent ? 'insolvency' : 'loss';
     state.phase = 'gameOver';
     state.events.push({ type: 'gameOver' });
   } else {
@@ -173,6 +223,7 @@ export function startNextDay(state: SimState): boolean {
   state.hours = { ...state.nextHours };
   rollWeather(state);
   generateCandidates(state);
+  refreshOffers(state);
   generateReservations(state);
   storyMorning(state);
   return true;

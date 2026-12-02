@@ -25,6 +25,8 @@ export interface ChartSpec {
   format(v: number): string;
   /** Bars coloured by sign (positive / negative colour), e.g. profit. */
   polarity?: { pos: string; neg: string };
+  /** Tooltip label per column (default "Tag 5 · Mo"). */
+  tipLabel?: (i: number) => string;
   min?: number;
   max?: number;
 }
@@ -143,7 +145,7 @@ export function chart(spec: ChartSpec): HTMLElement {
     cursor.setAttribute('x2', String(cx(i)));
     cursor.setAttribute('visibility', 'visible');
     const lines = spec.series.map((s) => `${spec.series.length > 1 ? `${s.name}: ` : ''}${spec.format(s.values[i] ?? 0)}`);
-    tip.textContent = `Tag ${spec.days[i]} · ${spec.weekdays[i] ?? ''}: ${lines.join(' · ')}`;
+    tip.textContent = `${spec.tipLabel ? spec.tipLabel(i) : `Tag ${spec.days[i]} · ${spec.weekdays[i] ?? ''}`}: ${lines.join(' · ')}`;
     tip.hidden = false;
     const f = cx(i) / W;
     tip.style.left = `${f * 100}%`;

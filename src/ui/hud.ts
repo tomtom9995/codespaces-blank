@@ -11,6 +11,8 @@ export interface HudHandlers {
   onOptions(): void;
   onOperations(): void;
   onClock(): void;
+  /** Tap on the cash chip: finances, bank and statistics. */
+  onCash(): void;
   onCheck(): void;
   onMarketing(): void;
   onQueue(): void;
@@ -20,7 +22,8 @@ export interface HudHandlers {
 /** Top bar (cash, day/clock, rating, speed) and bottom action bar. */
 export function mountHud(root: HTMLElement, h: HudHandlers) {
   const top = el('div', 'top-bar');
-  const cash = el('div', 'chip cash');
+  const cash = button('chip cash', '', h.onCash);
+  cash.setAttribute('aria-label', 'Finanzen und Statistik');
   const clock = button('chip clock', '', h.onClock);
   const rating = el('div', 'chip rating');
   const queue = button('chip queue hidden', '', h.onQueue);

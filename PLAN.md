@@ -577,3 +577,12 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
 - **2026-12-02 · S1a erledigt:** Personal-Detailkarte (`ui/staffCard.ts`). Sie öffnet sich beim Antippen einer Personal-Figur oder des Namens in der Personalliste; Gäste antippen lässt weiterhin die Kamera folgen. Inhalt: Können mit Erfahrungsbalken, aktuelle Aufgabe live (`taskText`, Tische nummeriert über `tableNumber`), heute erledigte Aufgaben, Stimmung mit Gründen (`moraleForecast`, dieselben Zahlen wie das nächtliche Update), Lohn gegenüber fair. Aktionen: +12 % Lohn, Pause (einmal pro Tag, etwa eine halbe Spielstunde, Stimmung +8 %, ☕-Symbol), Kamera folgt, Entlassen mit Rückfrage. Sim: `doneToday`, `breakTicks`, `breakUsed`, Befehl `sendBreak`, SAVE_VERSION 9 mit Migration. Tests: `tests/staff-card.test.ts`. Nächster Schritt: S1b.
 
 - **2026-12-02 · Hotfix leere 3D-Ansicht (iPhone, WebGPU):** Nutzer sah nach dem Laden nur die Himmelsfarbe, das HUD lief. In headless WebGL2 nicht nachstellbar, auch nachts bei Regen nicht. Unter WebGPU melden sich GPU-Fehler asynchron (`uncapturederror`, `device.lost`) statt als Exception. Neu: Schlägt das Rendern wiederholt fehl oder geht das Gerät verloren, lädt das Spiel einmalig mit WebGL2 neu und merkt sich das (Pref `webglFallback`). Klappt auch das nicht, erscheint ein Hinweis mit der Fehlermeldung und dem Knopf „Grafik auf Niedrig“.
+
+- **2026-12-02 · Finanzen (Nutzerwunsch):**
+  - Hausbank (`sim/bank.ts`): drei Kredite (2.000 / 6.000 / 15.000 €) mit Annuität und Tageszins nach Bewertung und Verschuldung, Kreditrahmen aus Bewertung und Gewinn, vorzeitige Ablöse mit 1 % Gebühr.
+  - Dispo: Zinsen im Minus; zwei Nächte über dem Limit bedeuten Insolvenz (`gameOverReason`).
+  - Lieferanten- und Graumarkt-Deals (`sim/deals.ts`): Brauereidarlehen, Zapfanlage gegen Bierbindung, Werbekostenzuschuss, Siebträger gegen Bohnenbezug, „Getränke-Toni“ und Kredithai (nur bei knapper Kasse). Mit Mindestabnahme Getränke/Tag, Ausgleichszahlung, Einkaufspreis- und Qualitätseffekt, Vertragsstrafe, Kontrollen und Folgen verpasster Raten.
+  - Zinsen und Vertragskosten zählen in den Gewinn, die Tilgung nicht.
+  - Statistik: Bestseller pro Gericht (`dishes`/`dishRevenue`), Summen seit Eröffnung (`totals`). Finanzen-Panel (Kasse antippen) mit den Tabs Zahlen, Verlauf, Bank und Deals; Tagesbericht mit Zins-, Vertrags- und Tilgungszeilen sowie Nachtereignissen.
+  - SAVE_VERSION 10.
+  - Bugfixes: „Neues Spiel“ nach Pleite (visibilitychange speicherte den alten Stand zurück); Chips in der oberen Leiste waren nicht antippbar.
