@@ -30,6 +30,13 @@ export const GOALS: readonly GoalDef[] = [
   { id: 'team6', icon: '👥', title: 'Team mit 6 Leuten', check: (s) => s.staff.length >= 6 },
   { id: 'week', icon: '📅', title: 'Eine Woche durchhalten', check: (s) => s.reports.length >= 7 || s.day > 7 },
   { id: 'cash10k', icon: '🏦', title: '10.000 € in der Kasse', check: (s) => s.cash >= 10000 },
+  { id: 'level2', icon: '💬', title: 'Stufe „Geheimtipp“ erreichen', check: (s) => s.career.level >= 2 },
+  { id: 'regular5', icon: '❤️', title: 'Ein Stammgast mit voller Treue', check: (s) => s.regulars.some((r) => r.loyalty >= 5) },
+  { id: 'moved', icon: '🚚', title: 'In ein größeres Lokal umziehen', check: (s) => s.story.flags.some((f) => f.startsWith('moved_')) },
+  { id: 'delivery15', icon: '🛵', title: '15 Lieferungen an einem Tag', check: (s) => s.reports.some((r) => r.deliveryOrders >= 15) },
+  { id: 'master', icon: '🎓', title: 'Jemand im Team besteht den Meisterkurs', check: (s) => s.staff.some((m) => m.trainings.includes('meister')) },
+  { id: 'clubNight', icon: '🪩', title: 'Die erste Club-Nacht im Keller', check: (s) => s.reports.some((r) => r.clubGuests > 0) },
+  { id: 'level4', icon: '🏛️', title: 'Stufe „Institution“ erreichen', check: (s) => s.career.level >= 4 },
   { id: 'rating45', icon: '🏆', title: 'Bewertung 4,5 ★ erreichen', check: (s) => s.rating >= 4.5 },
 ];
 

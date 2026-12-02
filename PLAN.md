@@ -454,7 +454,7 @@ Reihenfolge = Priorität. Jeder Schritt: umsetzen, `npm run check` + `npm run bu
 | [x] B4 | Gäste weichen aus | Gäste, Personal und Passanten blockieren sich nicht mehr gegenseitig (Zellen-Reservierung beim Laufen) |
 | [x] B5 | Lieferanten-Ereignisse | Sonderangebote (Großmarkt-Rabatt), Engpässe (Gericht nicht lieferbar), Qualitätsschwankungen |
 | [x] B6 | Spielstand sichern | Export/Import des Spielstands als Text (Backup, Gerätewechsel) in den Optionen |
-| [ ] B7 | Erfolge für neue Systeme | Ziele für Umzug, Club-Nacht, Lieferdienst, Meisterkurs, Stammgast-Treue |
+| [x] B7 | Erfolge für neue Systeme | Ziele für Umzug, Club-Nacht, Lieferdienst, Meisterkurs, Stammgast-Treue |
 | [ ] B8 | Mehrere Filialen | Zweites Lokal eröffnen und zwischen Filialen wechseln (groß, ggf. aufteilen) |
 | [ ] S4b | KI-Stimmen | wartet auf Nutzer (Kosten, API-Schlüssel, Proxy) – überspringen |
 
@@ -728,3 +728,5 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
 **B5 erledigt:** Drei neue Lieferanten-Ereignisse: Großmarkt-Rabatt (300 € vorab → 6 Tage −20 % Zutatenkosten), Engpass (3 Tage +25 % Einkauf oder ein Hauptgericht pausieren – Gäste können es dann nicht bestellen) und schwankende Qualität (einen Tag weniger Andrang oder zwei Tage schlechtere Qualität). Neues Effekt-Feld `unavailable`, `storyUnavailable()` filtert die Bestellwahl. Test `tests/supplier.test.ts`.
 
 **B6 erledigt:** Optionen → „Spielstand-Code kopieren“ / „Spielstand-Code laden“. Der Code ist gzip-komprimiert und Base64-kodiert, beginnt mit `RSIMZ:` (ohne Kompression `RSIM:`) und ist bei einem typischen Stand nur wenige KB groß. Beim Laden durchläuft er `deserialize()` inklusive Migration, Fehler werden auf Deutsch gemeldet, pleite gegangene Stände werden abgelehnt. Der Code wird beim Öffnen vorberechnet, weil iOS die Zwischenablage nur direkt im Tipp beschreiben lässt. Neu: `src/app/saveCode.ts` und der Test `tests/save-code.test.ts`.
+
+**B7 erledigt:** Es gibt 7 neue Ziele (insgesamt jetzt 18): Stufe „Geheimtipp“, ein Stammgast mit voller Treue, Umzug, 15 Lieferungen an einem Tag, Meisterkurs bestanden, erste Club-Nacht und Stufe „Institution“. Die Ziele erscheinen automatisch im Restaurant-Check. Test: `tests/goals-b7.test.ts`.
