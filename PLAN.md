@@ -464,6 +464,10 @@ Reihenfolge = Priorität. Jeder Schritt: umsetzen, `npm run check` + `npm run bu
 | [x] B14 | Filialleitung wählen | Beim Eröffnen günstige oder erfahrene Leitung (Lohn vs. Ergebnis), später austauschbar |
 | [x] B15 | Saisonale Gerichte | Je Jahreszeit 1–2 Saisonrezepte (z. B. Spargel, Kürbis), nur in ihrer Saison bestellbar, Gäste lieben sie |
 | [x] B16 | Leistung am Handy | Bildrate mit vielen Gästen messen (?bench=1), Figuren/Schatten bei Bedarf vereinfachen |
+| [ ] B17 | Bestseller & Ladenhüter | Speisekarte zeigt Verkäufe der letzten 7 Tage je Gericht, Marge und Tipp (rauswerfen/Preis anpassen) |
+| [ ] B18 | Wochen-Herausforderungen | Jede Woche eine kleine Aufgabe (z. B. 0 verlorene Gäste an einem Tag) mit Belohnung (Geld/Ruf) |
+| [ ] B19 | Geführter Start | Die ersten 3 Tage als kleine Missionskette (Tisch stellen, Preis anpassen, Tagesgericht …) mit Häkchen |
+| [ ] B20 | Lesbarkeit | Option „Große Schrift“ und kontrastreichere Texte für kleine Handys |
 | [ ] S4b | KI-Stimmen | wartet auf Nutzer (Kosten, API-Schlüssel, Proxy) – überspringen |
 
 ## Neue Nutzerwünsche (Dezember 2026) – nächste Pakete
