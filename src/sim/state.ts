@@ -49,7 +49,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 23;
+export const SAVE_VERSION = 24;
 
 export interface PlacedObject {
   id: number;
@@ -394,6 +394,7 @@ export type AnnexKind = 'backroom' | 'sublet' | 'cafe';
 export type Premises = 'small' | 'full';
 export type ClubNights = 'sat' | 'weekend' | 'thuSat' | 'daily';
 export type ClubDj = 'none' | 'booked' | 'resident';
+export type ClubConcept = 'pub' | 'dance' | 'event';
 
 export interface Expansions {
   /** 0 = none, 1 = two rows, 2 = three rows. */
@@ -411,11 +412,8 @@ export interface Expansions {
     club: boolean;
     level: number;
     nights: ClubNights;
-    entry: number;
-    /** Crew per club night and the DJ. */
-    barStaff: number;
-    security: number;
-    dj: ClubDj;
+    /** The club's concept (sets entry, crew, DJ). */
+    concept: ClubConcept;
   };
 }
 
@@ -645,7 +643,7 @@ export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SE
       terrace: { level: 0, permitUntil: 0 },
       garden: { level: 0 },
       annex: { kind: null, level: 0 },
-      cellar: { dug: false, club: false, level: 1, nights: 'weekend', entry: 8, barStaff: 2, security: 1, dj: 'booked' },
+      cellar: { dug: false, club: false, level: 1, nights: 'weekend', concept: 'dance' },
     },
     story: createStory(),
     phase: 'running',
@@ -740,7 +738,7 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
       terrace: { level: 0, permitUntil: 0 },
       garden: { level: 0 },
       annex: { kind: null, level: 0 },
-      cellar: { dug: false, club: false, level: 1, nights: 'weekend', entry: 8, barStaff: 2, security: 1, dj: 'booked' },
+      cellar: { dug: false, club: false, level: 1, nights: 'weekend', concept: 'dance' },
     };
     save.version = 6;
   }
@@ -842,7 +840,7 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
   if (save.version === 15) {
     // v15 → v16: club crew (the old flat costs matched 2 bar staff, 1 security, a booked DJ).
     const e = save.expansions as Expansions;
-    e.cellar = { ...{ barStaff: 2, security: 1, dj: 'booked' as const }, ...(e.cellar as object) } as Expansions['cellar'];
+    e.cellar = { ...{ barStaff: 2, security: 1, dj: 'booked' as const }, ...(e.cellar as object) } as unknown as Expansions['cellar'];
     save.version = 16;
   }
   if (save.version === 16) {
@@ -892,6 +890,15 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     const story = save.story as { flags?: string[] } | undefined;
     if (on && story?.flags && !story.flags.includes('paymentAsked')) story.flags.push('paymentAsked');
     save.version = 23;
+  }
+  if (save.version === 23) {
+    // v23 → v24: club concepts replace entry, crew and DJ.
+    const c = (save.expansions as { cellar?: Record<string, unknown> } | undefined)?.cellar;
+    if (c) {
+      c.concept = c.dj === 'none' || (c.entry as number) <= 3 ? 'pub' : c.dj === 'booked' && (c.entry as number) >= 12 ? 'event' : 'dance';
+      for (const k of ['entry', 'barStaff', 'security', 'dj']) delete c[k];
+    }
+    save.version = 24;
   }
   // Branches carry full game states of their own: upgrade them too.
   if (Array.isArray(save.branches))

@@ -21,7 +21,7 @@ import {
 } from './expansion';
 import { MAX_PRICE, MIN_PRICE, addToMenu, learnRecipe, removeFromMenu, type MenuError } from './menu';
 import { fireStaff, hireCandidate, hireStaff, raiseWage, sendOnBreak, talkTo, type TalkAction } from './staff';
-import type { AnnexKind, ClubDj, ClubNights, LoanProductId, PaymentMode, SimState, TipPolicy } from './state';
+import type { AnnexKind, ClubConcept, ClubNights, LoanProductId, PaymentMode, SimState, TipPolicy } from './state';
 import { repayLoan, takeLoan, type LoanError } from './bank';
 import { acceptDeal, cancelContract, type DealError } from './deals';
 import { startLeaving } from './guests';
@@ -92,7 +92,7 @@ export type Command =
   | { type: 'cafeWorker'; id: number | null }
   | { type: 'digCellar' }
   | { type: 'buildClub' }
-  | { type: 'setClub'; nights: ClubNights; entry: number; barStaff?: number; security?: number; dj?: ClubDj }
+  | { type: 'setClub'; nights: ClubNights; concept?: ClubConcept }
   | { type: 'decide'; option: number }
   | { type: 'startDay' }
   | { type: 'setSpecial'; recipeId: string | null }
@@ -273,7 +273,7 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
     case 'buildClub':
       return done(buildClub(state));
     case 'setClub':
-      return done(setClub(state, cmd.nights, cmd.entry, { barStaff: cmd.barStaff, security: cmd.security, dj: cmd.dj }));
+      return done(setClub(state, cmd.nights, cmd.concept));
     case 'decide':
       return decide(state, cmd.option) ? { ok: true } : fail('noCash');
     case 'startDay':

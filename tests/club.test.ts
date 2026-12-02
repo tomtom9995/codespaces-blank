@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { applyCommand } from '../src/sim/commands';
-import { clubPopularity, runClub } from '../src/sim/business';
+import { CLUB_CLOSED_COST, clubPopularity, runClub } from '../src/sim/business';
 import { createDemoState } from '../src/sim/scenarios';
-import type { SimState } from '../src/sim/state';
+import { deserialize, serialize, type ClubConcept, type SimState } from '../src/sim/state';
 
 function clubState(): SimState {
   const s = createDemoState(7);
@@ -10,38 +10,73 @@ function clubState(): SimState {
   s.cash = 1e5;
   applyCommand(s, { type: 'digCellar' });
   applyCommand(s, { type: 'buildClub' });
-  // Saturday.
-  s.calendar.startWeekday = (5 - (s.day - 1) + 70) % 7;
   return s;
 }
 
-describe('club crew and nights', () => {
-  it('a booked DJ fills the club more than none', () => {
+/** 0 = Monday. */
+function setWeekday(s: SimState, wd: number): void {
+  s.calendar.startWeekday = (wd - (s.day - 1) + 70) % 7;
+}
+
+function avgProfit(s: SimState, concept: ClubConcept, wd: number): number {
+  let sum = 0;
+  for (let i = 0; i < 40; i++) {
+    const t = structuredClone(s);
+    t.rng = { s: (t.rng.s + i * 7919) >>> 0 };
+    applyCommand(t, { type: 'setClub', nights: 'daily', concept });
+    setWeekday(t, wd);
+    sum += runClub(t).profit;
+  }
+  return sum / 40;
+}
+
+describe('club concepts (P0c-3)', () => {
+  it('the pub night wins on a Tuesday, dance and events on Saturday', () => {
     const s = clubState();
-    applyCommand(s, { type: 'setClub', nights: 'weekend', entry: 8, dj: 'booked' });
-    const booked = clubPopularity(s);
-    applyCommand(s, { type: 'setClub', nights: 'weekend', entry: 8, dj: 'none' });
-    expect(clubPopularity(s)).toBeLessThan(booked);
+    expect(avgProfit(s, 'pub', 1)).toBeGreaterThan(avgProfit(s, 'dance', 1));
+    expect(avgProfit(s, 'pub', 1)).toBeGreaterThan(avgProfit(s, 'event', 1));
+    expect(avgProfit(s, 'dance', 5)).toBeGreaterThan(avgProfit(s, 'pub', 5));
+    expect(avgProfit(s, 'event', 5)).toBeGreaterThan(avgProfit(s, 'pub', 5));
+    // An event on a weekday loses money.
+    expect(avgProfit(s, 'event', 1)).toBeLessThan(0);
   });
 
-  it('without bar staff no drinks are sold; without security fights happen', () => {
+  it('events draw more people than a pub night on Saturday', () => {
     const s = clubState();
-    applyCommand(s, { type: 'setClub', nights: 'sat', entry: 8, barStaff: 0, security: 0, dj: 'booked' });
-    let fights = 0;
-    let lowBar = 0;
-    for (let i = 0; i < 20; i++) {
-      const r = runClub(s);
-      if (r.note?.includes('Schlägerei')) fights++;
-      if (r.note?.includes('Bar überlastet')) lowBar++;
-    }
-    expect(fights).toBeGreaterThan(0);
-    expect(fights + lowBar).toBe(20);
+    setWeekday(s, 5);
+    applyCommand(s, { type: 'setClub', nights: 'sat', concept: 'pub' });
+    const pub = clubPopularity(s);
+    applyCommand(s, { type: 'setClub', nights: 'sat', concept: 'event' });
+    expect(clubPopularity(s)).toBeGreaterThan(pub);
   });
 
-  it('closed nights cost little, a resident DJ is paid every day', () => {
+  it('a half-empty event costs reputation', () => {
     const s = clubState();
-    applyCommand(s, { type: 'setClub', nights: 'sat', entry: 8, dj: 'resident' });
-    s.calendar.startWeekday = (1 - (s.day - 1) + 70) % 7; // Tuesday
-    expect(runClub(s).profit).toBe(-15 - 70);
+    applyCommand(s, { type: 'setClub', nights: 'daily', concept: 'event' });
+    setWeekday(s, 0);
+    const before = s.story.reputation;
+    const r = runClub(s);
+    expect(r.note).toMatch(/Halbleer/);
+    expect(s.story.reputation).toBeLessThan(before);
+  });
+
+  it('closed nights cost a little', () => {
+    const s = clubState();
+    applyCommand(s, { type: 'setClub', nights: 'sat', concept: 'dance' });
+    setWeekday(s, 1);
+    expect(runClub(s).profit).toBe(-CLUB_CLOSED_COST);
+  });
+
+  it('old saves get a concept from their settings', () => {
+    const s = clubState();
+    const raw = JSON.parse(serialize(s));
+    raw.version = 23;
+    delete raw.expansions.cellar.concept;
+    Object.assign(raw.expansions.cellar, { entry: 15, barStaff: 2, security: 1, dj: 'booked' });
+    expect(deserialize(JSON.stringify(raw)).expansions.cellar.concept).toBe('event');
+    Object.assign(raw.expansions.cellar, { entry: 0, dj: 'none' });
+    const l = deserialize(JSON.stringify(raw));
+    expect(l.expansions.cellar.concept).toBe('pub');
+    expect((l.expansions.cellar as Record<string, unknown>).dj).toBeUndefined();
   });
 });
