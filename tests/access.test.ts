@@ -71,3 +71,22 @@ describe('reservations', () => {
     expect(s.reservations.find((r) => r.id === 999)!.status).toBe('left');
   });
 });
+
+describe('foyer', () => {
+  it('is kept free and old furniture there is refunded on load', async () => {
+    const { serialize, deserialize, foyerCells, FOYER } = await import('../src/sim/state');
+    const s = createDemoState(7);
+    expect(canPlace(s, 'plant', FOYER.x, FOYER.z, 0)).toBe('reserved');
+    // An old save with a plant in the foyer.
+    const raw = JSON.parse(serialize(s));
+    raw.version = 10;
+    const id = 77777;
+    raw.objects.push({ id, type: 'plant', x: FOYER.x, z: FOYER.z, rot: 0 });
+    raw.occupancy[FOYER.z * s.grid.width + FOYER.x] = id;
+    const cash = raw.cash;
+    const l = deserialize(JSON.stringify(raw));
+    expect(l.objects.some((o) => o.id === id)).toBe(false);
+    expect(l.cash).toBe(cash + 30);
+    expect(foyerCells(l.grid.width).every((c) => l.occupancy[c] === 0)).toBe(true);
+  });
+});

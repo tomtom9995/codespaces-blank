@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeStatic } from './merge';
+import { buildCellarEntrance, buildFoyer, buildRestrooms } from './foyer';
 import { LAYOUTS } from '../sim/content';
 import { DOOR_X, MAIN_D, MAIN_W, type SimState } from '../sim/state';
 import { GARDEN_COLS, GARDEN_DOOR_Z, TERRACE_ROWS, outdoorOpen } from '../sim/zones';
@@ -40,7 +41,7 @@ export class LotLayer {
 
   update(sim: SimState): void {
     const e = sim.expansions;
-    const key = `${sim.layout}|${sim.setup.theme}|${e.terrace.level}|${e.garden.level}|${outdoorOpen(sim, 'terrace')}|${outdoorOpen(sim, 'garden')}`;
+    const key = `${sim.layout}|${sim.setup.theme}|${e.terrace.level}|${e.garden.level}|${outdoorOpen(sim, 'terrace')}|${outdoorOpen(sim, 'garden')}|${e.cellar.dug}|${e.cellar.club}`;
     if (key === this.key) return;
     this.key = key;
     this.group.clear();
@@ -120,6 +121,9 @@ export class LotLayer {
     this.plane(width - MAIN_W, depth - MAIN_D, MAIN_W, MAIN_D, pavers(), (width - MAIN_W) / 2, (depth - MAIN_D) / 2, 0.005);
 
     this.buildWalls(sim);
+    buildFoyer(g);
+    const leftWall = this.walls.find((w) => w.side === 'left');
+    if (leftWall) buildRestrooms(leftWall.group);
     this.buildStructure(sim);
     // Fake AO: darker floor along the inside of the walls.
     g.add(
@@ -132,6 +136,7 @@ export class LotLayer {
     this.buildSurroundings(sim);
     this.addSign(sim, 'garden', MAIN_W + gCols);
     this.addSign(sim, 'terrace', 0);
+    buildCellarEntrance(g, sim.expansions.cellar.dug, sim.expansions.cellar.club);
     // Static scenery → one mesh per material; walls merge on their own (they animate).
     const wallGroups = new Set<THREE.Object3D>(this.walls.map((w) => w.group));
     mergeStatic(g, wallGroups);

@@ -372,29 +372,29 @@ _(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.
 **Ausgangslage:** Der Screenshot zeigt flaches Licht und eine leere Umgebung, die Kamera ist zu weit weg.
 
 ### V1 Licht & Kamera
-- [ ] Directional Light als Sonne mit weichen, klar sichtbaren Schatten von Möbeln, Figuren und Wänden. PCFSoft, Shadow-Frustum eng ums Restaurant.
-- [ ] Hemisphere- und Umgebungslicht reduzieren für mehr Kontrast: warmes Sonnenlicht, kühlere Schatten.
-- [ ] Fake-AO:
+- [x] Directional Light als Sonne mit weichen, klar sichtbaren Schatten von Möbeln, Figuren und Wänden. PCFSoft, Shadow-Frustum eng ums Restaurant.
+- [x] Hemisphere- und Umgebungslicht reduzieren für mehr Kontrast: warmes Sonnenlicht, kühlere Schatten.
+- [x] Fake-AO:
   - dunkle Kontaktschatten-Decals unter Tischen, Stühlen, Figuren und Säulen
   - Abdunklung in den Wandecken
-- [ ] Stehlampen mit emissiven Schirmen und PointLight (nur Qualität Hoch). Abends dominieren sie das Licht.
-- [ ] Start-Zoom näher, sodass das Restaurant etwa 80 % der Breite füllt. Beim Reinzoomen wird der Blickwinkel flacher.
-- [ ] „+X €“-Text: größer, mit dunkler Kontur und kurzem Pop-Effekt.
+- [x] Stehlampen mit emissiven Schirmen und PointLight (nur Qualität Hoch). Abends dominieren sie das Licht.
+- [x] Start-Zoom näher, sodass das Restaurant etwa 80 % der Breite füllt. Beim Reinzoomen wird der Blickwinkel flacher.
+- [x] „+X €“-Text: größer, mit dunkler Kontur und kurzem Pop-Effekt.
 
 ### V2 Umgebung
-- [ ] Die Szene endet nicht im Leeren: Gehweg, Straße mit prozedural fahrenden Autos, Bäume und Hecken, 2–3 Nachbarfassaden als Kulisse, Laternen.
-- [ ] Passanten auf dem Gehweg (aus dem vorhandenen Figuren-Code). Einige biegen als Gäste ab; das ist rein visuell gekoppelt an `groupArrived`.
-- [ ] Rand-Fade: Nebel bzw. Farbverlauf zum Hintergrund, Himmelsfarbe nach Tageszeit.
-- [ ] Rasenfläche: Außenterrasse mit Sonnenschirmen oder Beeten statt leerer Fläche.
+- [x] Die Szene endet nicht im Leeren: Gehweg, Straße mit prozedural fahrenden Autos, Bäume und Hecken, 2–3 Nachbarfassaden als Kulisse, Laternen.
+- [x] Passanten auf dem Gehweg (aus dem vorhandenen Figuren-Code). Einige biegen als Gäste ab; das ist rein visuell gekoppelt an `groupArrived`.
+- [x] Rand-Fade: Nebel bzw. Farbverlauf zum Hintergrund, Himmelsfarbe nach Tageszeit.
+- [x] Rasenfläche: Außenterrasse mit Sonnenschirmen oder Beeten statt leerer Fläche.
 
 ### V3 Details & Leben
-- [ ] Tische mit Tellern, Gläsern und Besteck. Das Essen erscheint beim Servieren.
-- [ ] Küche: Töpfe und Pfannen, Dampf-Partikel beim Kochen.
-- [ ] Säulen schlanker.
-- [ ] Boden mit leichter Fliesen-Variation.
-- [ ] Wände mit Sockelleiste bzw. Holzpaneel.
-- [ ] Größere Fenster mit Lichteinfall.
-- [ ] Figuren: angedeutetes Gesicht, Arme schwingen, eigene Sitz- und Esspose.
+- [x] Tische mit Tellern, Gläsern und Besteck. Das Essen erscheint beim Servieren.
+- [x] Küche: Töpfe und Pfannen, Dampf-Partikel beim Kochen.
+- [x] Säulen schlanker.
+- [x] Boden mit leichter Fliesen-Variation.
+- [x] Wände mit Sockelleiste bzw. Holzpaneel.
+- [x] Größere Fenster mit Lichteinfall.
+- [x] Figuren: angedeutetes Gesicht, Arme schwingen, eigene Sitz- und Esspose.
 
 **Prüfung V1–V3:**
 - `npm run shot` vorher und nachher mit gleicher Kamera und `?scenario=demo`, nebeneinander in den PR.
@@ -403,32 +403,32 @@ _(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.
 ## Grafik-Upgrade G1–G5 („Anno-Look“: Wimmel-Diorama, warmes Licht, Miniatur-Unschärfe)
 
 ### G1 Renderer & Asset-Pipeline
-- [ ] Umstieg auf `WebGPURenderer` (`three/webgpu`) mit WebGL2-Fallback.
+- [x] Umstieg auf `WebGPURenderer` (`three/webgpu`) mit WebGL2-Fallback.
   - Im `?debug=1`-Overlay: Backend, Draw Calls, Dreiecke, FPS.
   - Achtung: Der aktuelle `EffectComposer` und `UnrealBloomPass` sind nur für WebGL. Unter WebGPU muss das auf die TSL-Postprocessing-Pipeline (`PostProcessing`) umgestellt werden.
-- [ ] Qualitätsstufen Niedrig / Mittel / Hoch:
+- [x] Qualitätsstufen Niedrig / Mittel / Hoch:
   - automatische Wahl per FPS-Messung beim Start
   - manuell umschaltbar und in localStorage gemerkt
   - ersetzt die heutige Option „Schön/Schnell“ (`getPref('quality')`)
-- [ ] GLB-Modelle unter `public/models/`, dazu eine Registry Objekttyp → Modell. Fehlt ein Modell, werden weiter die prozeduralen Grundformen aus `meshes.ts` genutzt.
-- [ ] `npm run assets`: Kompression mit gltf-transform (Meshopt, KTX2/WebP). Loader passend konfigurieren (MeshoptDecoder, KTX2Loader mit Transcoder unter `public/`).
-- [ ] Fehlen Modelle, kommen passende CC0-Quellen mit Zielpfaden in die PR-Beschreibung, zum Beispiel:
+- [x] GLB-Modelle unter `public/models/`, dazu eine Registry Objekttyp → Modell. Fehlt ein Modell, werden weiter die prozeduralen Grundformen aus `meshes.ts` genutzt.
+- [x] `npm run assets`: Kompression mit gltf-transform (Meshopt, KTX2/WebP). Loader passend konfigurieren (MeshoptDecoder, KTX2Loader mit Transcoder unter `public/`).
+- [x] Fehlen Modelle, kommen passende CC0-Quellen mit Zielpfaden in die PR-Beschreibung, zum Beispiel:
   - Kenney „Furniture Kit“ → `public/models/furniture/*.glb`
   - Kenney „Food Kit“ → `public/models/food/*.glb`
   - Quaternius „Ultimate Animated Character Pack“ → `public/models/people/*.glb`
   - Poly Haven HDRI (1k) → `public/hdri/*.hdr`
 
 ### G2 Licht & Atmosphäre
-- [ ] HDRI-Umgebungslicht (≤ 1k), der Sonnenstand folgt der Spielzeit. Abends warme Innenlampen und Fensterlicht.
-- [ ] Weiche Schatten, Kontaktschatten unter Möbeln und Figuren.
+- [x] HDRI-Umgebungslicht (≤ 1k), der Sonnenstand folgt der Spielzeit. Abends warme Innenlampen und Fensterlicht.
+- [x] Weiche Schatten, Kontaktschatten unter Möbeln und Figuren.
 
 ### G3 Post-Processing (Hoch, teils Mittel)
-- [ ] GTAO, Bloom für Lampen, Tilt-Shift-Unschärfe abhängig vom Zoom, warme Farbkorrektur, Vignette, FXAA/SMAA.
-- [ ] Jeder Effekt ist einzeln per Debug-Schalter abschaltbar.
+- [x] GTAO, Bloom für Lampen, Tilt-Shift-Unschärfe abhängig vom Zoom, warme Farbkorrektur, Vignette, FXAA/SMAA.
+- [x] Jeder Effekt ist einzeln per Debug-Schalter abschaltbar.
 
 ### G4 Leben
-- [ ] Animierte GLB-Figuren (Gehen, Stehen, Sitzen, Essen) über `AnimationMixer`. Nur sichtbare Figuren werden animiert.
-- [ ] Partikel: Dampf über den Herden, Münzen beim Bezahlen. Außenbereich mit Straße und Passanten (baut auf V2 auf).
+- [x] Animierte GLB-Figuren (Gehen, Stehen, Sitzen, Essen) über `AnimationMixer`. Nur sichtbare Figuren werden animiert.
+- [x] Partikel: Dampf über den Herden, Münzen beim Bezahlen. Außenbereich mit Straße und Passanten (baut auf V2 auf).
 
 ### G5 Kamera & Performance
 - [x] Zoom von der Übersicht bis zur Nahaufnahme, nah mit flacherem Winkel und sanftem Nachgleiten.
@@ -442,11 +442,25 @@ _(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.
 - `npm run shot` für jede Qualitätsstufe.
 - Headless-Chrome hat eventuell kein WebGPU. Dann prüfen die Screenshots den WebGL-Fallback, WebGPU testet der Nutzer am Handy.
 
+## Neue Nutzerwünsche (Dezember 2026) – nächste Pakete
+
+Reihenfolge nach Wirkung aufs Spielgefühl:
+
+| Status | Schritt | Inhalt |
+|---|---|---|
+| [x] N1 | Unschärfe nur am Rand; Foyer mit Teppich, Empfangspult und Garderobe (nicht bebaubar); WC-Türen; Kellereingang mit Club-Schild |
+| [ ] N2 | Karriere: klein starten (max. ~5 Tische), klares Ziel je Stufe, Ausbauten erst ab Stufe, Fixkosten-Vorschau vor jedem Kauf |
+| [ ] N3 | Umzug: mittleres Lokal (Innenstadt) oder großes Lokal (Hafen), je mit eigenen Story-Strängen |
+| [ ] N4 | Deko-Plätze vorplatziert (Brunnen, Regale …), ausgegraut, per Kauf freischalten |
+| [ ] N5 | Bar ab Stufe 2 (vorplatziert, ausgegraut): puffert wartende Gäste, braucht Barkeeper |
+| [ ] N6 | Bildungspyramide: Schulungen für das Personal (Grundlagen → Fach → Meister), kosten Geld und Zeit |
+| [ ] N7 | Keller-Club ausbauen: Barpersonal, Security, DJs buchen oder fest anstellen, Club-Nächte wählbar |
+
 ## Offene Spielwünsche (nach den Grafik-Paketen, `src/sim` erlaubt)
 - [ ] Passanten und Gäste weichen einander aus, statt durcheinander zu laufen (Kollision bzw. Reservierung von Zellen).
 - [ ] Weitere Story-Stränge, zum Beispiel Fußball-EM mit Public Viewing, Erbschaft oder Filialangebot, Gewerkschaft und Streik, Lebensmittelpreise, Hochzeitsfeier als Großbuchung.
 - [ ] Image-Ebene vertiefen: Speisekarte bzw. Zutaten verschieben das Image automatisch (Billigzutaten → Imbiss, Premium → Feinschmecker).
-- [ ] Personal antippen → Detailkarte (Name, Können, Stimmung, aktuelle Aufgabe), Schichten und Pausen.
+- [x] Personal antippen → Detailkarte (Name, Können, Stimmung, aktuelle Aufgabe), Pausen (S1a). Schichten offen (S1b).
 
 ### Ideen für später
 - [ ] Mehrere Restaurants / Filialen, Standortwechsel
@@ -465,41 +479,41 @@ Hier darf `src/sim` geändert werden. Bei jeder Formatänderung `SAVE_VERSION` e
   - aktuelle Aufgabe („nimmt Bestellung an Tisch 4 auf“)
   - heute erledigte Aufgaben, Lohn
 - [x] Aktionen direkt auf der Karte: Lohn erhöhen, Pause schicken, Entlassen, Kamera folgt.
-- [ ] Optional: Schichtplan (Früh/Spät), Pausen und Krankmeldungen.
-- [ ] Zur Figur ein kleines Porträt, gezeichnet aus Hemdfarbe und Outfit.
+- [x] Optional: Schichtplan (Früh/Spät), Pausen und Krankmeldungen.
+- [x] Zur Figur ein kleines Porträt, gezeichnet aus Hemdfarbe und Outfit.
 
 ### S2 Weitere Story-Stränge
 Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Einträge ergänzt, mehrstufige Stränge über `schedule()`.
-- [ ] **Fußball-EM:**
+- [x] **Fußball-EM:**
   - Fernseher kaufen? Public Viewing an Spieltagen bringt Andrang bei Getränken, das Essen leidet.
   - Finale mit Ausgang per Würfel.
-- [ ] **Hochzeits-Großbuchung:** ein Abend exklusiv mit Festpreis-Menü. Absage riskiert Ruf, Annahme bedeutet Stress für Küche und Personal.
-- [ ] **Streik bzw. Gewerkschaft:** Team fordert mehr Lohn – nachgeben, verhandeln oder aussitzen (Kündigungen).
-- [ ] **Erbschaft bzw. Investor:** Geldspritze gegen Gewinnbeteiligung oder Auflagen.
-- [ ] **Lebensmittelpreise steigen:** Einsatz +X % für Wochen – Preise anheben oder Marge opfern.
-- [ ] **Food-Truck-Festival:** eigenen Truck mieten (Nebengeschäft auf Zeit).
-- [ ] **Stammgast-Geschichten:** wiederkehrende Gäste mit Namen, eigenen Wünschen und Mini-Quests.
-- [ ] **Image-Kopplung:** Billigzutaten bzw. Premium verschieben das Image automatisch ein wenig, ebenso Preise.
+- [x] **Hochzeits-Großbuchung:** ein Abend exklusiv mit Festpreis-Menü. Absage riskiert Ruf, Annahme bedeutet Stress für Küche und Personal.
+- [x] **Streik bzw. Gewerkschaft:** Team fordert mehr Lohn – nachgeben, verhandeln oder aussitzen (Kündigungen).
+- [x] **Erbschaft bzw. Investor:** Geldspritze gegen Gewinnbeteiligung oder Auflagen.
+- [x] **Lebensmittelpreise steigen:** Einsatz +X % für Wochen – Preise anheben oder Marge opfern.
+- [x] **Food-Truck-Festival:** eigenen Truck mieten (Nebengeschäft auf Zeit).
+- [x] **Stammgast-Geschichten:** wiederkehrende Gäste mit Namen, eigenen Wünschen und Mini-Quests.
+- [x] **Image-Kopplung:** Billigzutaten bzw. Premium verschieben das Image automatisch ein wenig, ebenso Preise.
 
 ### S3 Musik
-- [ ] Ruhige, prozedurale Hintergrundmusik über WebAudio, ohne Dateien. Alternativ CC0-Loops unter `public/audio/` (nur nach Rückfrage).
-- [ ] Die Stimmung folgt dem Spiel:
+- [x] Ruhige, prozedurale Hintergrundmusik über WebAudio, ohne Dateien. Alternativ CC0-Loops unter `public/audio/` (nur nach Rückfrage).
+- [x] Die Stimmung folgt dem Spiel:
   - Tempo und Instrumente nach Tageszeit: morgens leicht, abends jazzig
   - voller Laden = dichter
   - Story-Ereignis = kurzer Stinger
   - Club-Nacht = Beat
-- [ ] Eigene Lautstärke für Musik und Effekte im Optionsmenü, gemerkt in localStorage. Musik startet erst nach der ersten Berührung (iOS).
+- [x] Eigene Lautstärke für Musik und Effekte im Optionsmenü, gemerkt in localStorage. Musik startet erst nach der ersten Berührung (iOS).
 
 ### S4 KI-Stimmen
-- [ ] **Erste Stufe, ohne Kosten und ohne Server:** Web Speech API (`speechSynthesis`) mit deutscher Stimme des Geräts.
+- [x] **Erste Stufe, ohne Kosten und ohne Server:** Web Speech API (`speechSynthesis`) mit deutscher Stimme des Geräts.
   - Story-Ereignisse vorlesen (Nachrichtensprecher-Stil)
   - Gäste-Zitate und Begrüßungen des Oberkellners kurz einsprechen
   - Abschaltbar, eigene Lautstärke, nicht mehr als eine Stimme gleichzeitig
-- [ ] **Zweite Stufe, optional:** natürliche KI-Stimmen (TTS-Dienst) für die Story-Texte.
+- [x] **Zweite Stufe, optional:** natürliche KI-Stimmen (TTS-Dienst) für die Story-Texte.
   - Erst klären: Kosten, API-Key und Datenschutz.
   - Der Key darf nie im Client-Code oder Repo landen. Dafür ist ein kleiner Proxy bzw. eine Serverless-Funktion nötig, weil GitHub Pages nur statische Dateien ausliefert.
   - Alternative: Story-Texte vorab einmalig vertonen und als komprimierte Audiodateien unter `public/audio/voice/` ablegen.
-- [ ] Untertitel bleiben immer sichtbar, Stimmen sind nur Zusatz.
+- [x] Untertitel bleiben immer sichtbar, Stimmen sind nur Zusatz.
 
 **Prüfung S1–S4:**
 - Tests für neue Sim-Logik (Story-Ereignisse, Personal-Aktionen).
@@ -598,3 +612,5 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Bugfix Pflanzen als Schatten: Komprimierte GLB-Modelle (Int16-Koordinaten) wurden beim Zusammenfassen bzw. Skinning auf ±1 abgeschnitten. Neu: `render/floatGeometry.ts` wandelt vorher in Float32 um. Das betraf auch die Figuren.
   - Baumenü nur noch mit Tisch-Sets (keine Einzeltische und -stühle).
   - Drag & Drop zum Aufräumen: Ein Tisch nimmt beim Verschieben oder Drehen seine Stühle mit (`moveGroup`, `planGroupMove`); die Vorschau zeigt das ganze Set; Hinweis „gedrückt halten & ziehen“ in der Auswahlkarte.
+
+- **2026-12-02 · N1 erledigt:** Tilt-Shift nur noch an den äußeren 20 % oben und unten und schwächer. Foyer 3×3 hinter der Tür (`FOYER`, reserviert) mit Teppich, Empfangspult und Garderobe (`FOYER_FURNITURE` als Einbauten) sowie Schild „Bitte warten“. Alte Möbel dort werden beim Laden voll erstattet (SAVE_VERSION 11). Zwei WC-Türen an der linken Wand. Kellereingang an der Straßenecke: vernagelte Luke, offene Treppe bzw. Neon-Schild „CLUB“.

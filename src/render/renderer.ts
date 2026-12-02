@@ -269,7 +269,7 @@ export async function createView(
       envLight.update(daylight.hour, daylight.sun.intensity);
       lot.setDaylight(daylight.lamps, daylight.sun.intensity);
       // Tilt-shift: strong in the overview, fading out when zooming in.
-      post.setTiltShift((rig.distance - 14) / 20);
+      post.setTiltShift(Math.min(0.55, (rig.distance - 18) / 30));
       if (QUALITY_SETTINGS[q].post) post.render();
       else renderer.render(scene, rig.camera);
     },
