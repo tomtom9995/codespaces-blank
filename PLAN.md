@@ -471,7 +471,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P0b-2 | Level 1: Platz und Limit | Grundfläche passend zum Tischlimit (Platz-Test im Balancing), Meldung „zu klein“ nur mit konkretem Weg (noch X ★ / Y Gäste), optional Hinterzimmer als Zwischenschritt |
 | [x] P0b-3 | Terrasse in Ausbaustufen | Automatisch bestückt; Stufen Einfach / Gemütlich (Heizpilze) / Wetterfest / Premium mit Plätzen, Öffnungstagen, Zufriedenheit und Energiekosten |
 | [x] P0b-4 | Theke raus | Ausgabe und Kassieren über Küchenpass und Kellner; Bar bleibt als freischaltbares Element |
-| [ ] P0b-5 | Auslastung sichtbar (1) | HUD: Tische belegt/gesamt, Wartende, offene Bestellungen; Auslastung je Mitarbeiter mit Ampel (Liste und Figur); Engpass im Klartext |
+| [x] P0b-5 | Auslastung sichtbar (1) | HUD: Tische belegt/gesamt, Wartende, offene Bestellungen; Auslastung je Mitarbeiter mit Ampel (Liste und Figur); Engpass im Klartext |
 | [ ] P0b-6 | Auslastung sichtbar (2) | Heatmap (beliebte/gemiedene Tische, Laufwege), Tagesverlauf der Auslastung als Diagramm im Bericht |
 | [ ] P0b-7 | Wochen-Schichtplan | Raster Mitarbeiter × Tage, „wie letzte Woche“, Bedarf je Schicht mit Warnung, Folgen für die Stimmung, „Plan vorschlagen“ |
 | [ ] P0c | Audit-Maßnahmen | Maßnahmen aus `docs/design-audit.md` umsetzen (ggf. mehrere PRs, z. B. Kartenzahlung als Ereignis) |
@@ -1042,3 +1042,13 @@ Danach (bestehender Backlog)
 - **Bar:** bleibt freischaltbar wie bisher.
 - **Spielstände:** keine Formatänderung. Vorhandene Theken gelten als Pass.
 - **Tests:** `tests/pass.test.ts`.
+
+**P0b-5 erledigt:** Die Auslastung ist live sichtbar (`src/sim/load.ts`).
+- **Je Person:** geglättete Auslastung `Staff.load` (etwa eine halbe Spielstunde, `trackLoad` je Tick).
+  - Ampel: 🔵 unterfordert unter 30 %, 🟢 gut, 🔴 überlastet ab 85 %.
+  - Steht in der Personalliste. Überlastete Figuren zeigen 🥵.
+- **HUD-Chip unter dem Tempo:** „🍽 belegt/Tische · 🧾 offene Bestellungen“, dazu ein Engpass-Symbol.
+  - Farbe: gelb bei vollen Tischen, rot bei Küchen- oder Service-Engpass.
+  - Antippen zeigt die Details: Tische, Eingang, Bestellungen je Station, wartende Tische, Team-Auslastung.
+- **Engpass im Klartext** (`liveLoad().bottleneck`): Küche, Service oder Plätze, mit Zahlen und einem Tipp, z. B. „Die Küche ist der Engpass – 4 Bestellungen warten, Gäste warten im Schnitt 6 Min aufs Essen“.
+- **Tests:** `tests/load.test.ts`.

@@ -57,6 +57,13 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
   const need = button('need-chip hidden', '', h.onCheck);
   root.appendChild(need);
 
+  // Live load: tables in use and open orders; tap for details and the bottleneck.
+  const load = button('load-chip hidden', '', () => pop.classList.toggle('hidden'));
+  load.setAttribute('aria-label', 'Auslastung');
+  const pop = el('div', 'load-pop hidden');
+  pop.addEventListener('click', () => pop.classList.add('hidden'));
+  root.append(load, pop);
+
   const bottom = el('div', 'bottom-bar');
   bottom.append(
     button('btn big', '🔨', h.onBuild),
@@ -105,8 +112,24 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
       need.classList.toggle('severe', severe);
       if (text && need.textContent !== text) need.textContent = text;
     },
+    /** Live load chip; `lines` fill the details shown on tap. */
+    setLoad(view: { text: string; level: 'ok' | 'warn' | 'bad'; title: string; lines: string[] } | null) {
+      load.classList.toggle('hidden', !view);
+      if (!view) {
+        pop.classList.add('hidden');
+        return;
+      }
+      load.dataset.level = view.level;
+      if (load.textContent !== view.text) load.textContent = view.text;
+      const key = [view.title, ...view.lines].join('|');
+      if (pop.dataset.key !== key) {
+        pop.dataset.key = key;
+        pop.replaceChildren(el('div', 'load-pop-title', view.title), ...view.lines.map((l) => el('div', 'load-pop-line', l)));
+      }
+    },
     setMode(mode: Mode) {
       bottom.classList.toggle('hidden', mode === 'build');
+      load.classList.toggle('in-build', mode === 'build');
     },
   };
 }

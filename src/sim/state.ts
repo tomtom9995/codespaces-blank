@@ -199,6 +199,8 @@ export interface Staff extends Walker {
   offDay?: number;
   /** Last day you talked to them (one talk per day). */
   talkedDay?: number;
+  /** Smoothed live load 0..1 (see load.ts). Optional: older saves. */
+  load?: number;
 }
 
 export interface Order {

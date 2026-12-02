@@ -1809,3 +1809,40 @@ body {
 .stage-row.done { opacity: 0.75; }
 .stage-row.next { border-color: var(--good, #3f9d5d); background: rgba(63, 157, 93, 0.08); }
 .stage-row.later { opacity: 0.55; }
+
+/* Live load chip (below the speed bar) and its details */
+.load-chip {
+  position: absolute;
+  top: calc(var(--safe-top) + 106px);
+  right: calc(var(--safe-right) + 8px);
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(74, 58, 50, 0.15);
+  font: 700 14px/1.2 inherit;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.load-chip[data-level='warn'] { background: #fff3cf; color: #7a5310; }
+.load-chip[data-level='bad'] { background: #ffdcd6; color: #a5322a; }
+.load-chip.in-build { display: none; }
+.load-pop {
+  position: absolute;
+  top: calc(var(--safe-top) + 156px);
+  right: calc(var(--safe-right) + 8px);
+  width: min(300px, calc(100% - 16px - var(--safe-left) - var(--safe-right)));
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 4px 16px rgba(74, 58, 50, 0.2);
+  font-size: 14px;
+  line-height: 1.35;
+  z-index: 5;
+}
+.load-pop-title { font-weight: 700; margin-bottom: 4px; }
+.load-pop-line { margin-top: 3px; }
+.load-line { font-size: 13px; margin-top: 4px; opacity: 0.85; }
+.load-line.load-busy { color: #a5322a; opacity: 1; font-weight: 600; }

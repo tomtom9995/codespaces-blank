@@ -1,3 +1,4 @@
+import { loadLevel } from '../sim/load';
 import { onDuty } from '../sim/shifts';
 import { QUIT, wantsToQuit } from '../sim/staff';
 import type { PersonView } from '../render/people';
@@ -64,6 +65,8 @@ export function toPersonViews(sim: SimState): PersonView[] {
     // Thinking about quitting: visible above the head whenever no task icon shows.
     const unhappy = wantsToQuit(s);
     if (!icon && unhappy) icon = '😤';
+    // Overloaded right now (smoothed load in the red band).
+    if (!icon && loadLevel(s.load ?? 0) === 'busy') icon = '🥵';
     out.push({
       id: s.id,
       x: s.x,
