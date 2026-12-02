@@ -230,8 +230,8 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | [x] G1d | `npm run assets` (gltf-transform: Meshopt, KTX2/WebP), Loader konfiguriert | G1 |
 | [x] G2a | HDRI-Umgebungslicht ≤ 1k, Sonnenstand nach Spielzeit, warme Innenlampen und Fensterlicht am Abend | G2 |
 | [x] G2b | weiche Schatten und Kontaktschatten unter Möbeln und Figuren (auf V1b aufbauend) | G2 |
-| [~] G3a | GTAO + Bloom + FXAA/SMAA, Debug-Schalter je Effekt | G3 |
-| [ ] G3b | Tilt-Shift nach Zoom, warme Farbkorrektur, Vignette, Zuordnung zu Hoch/Mittel | G3 |
+| [x] G3a | GTAO + Bloom + FXAA/SMAA, Debug-Schalter je Effekt | G3 |
+| [~] G3b | Tilt-Shift nach Zoom, warme Farbkorrektur, Vignette, Zuordnung zu Hoch/Mittel | G3 |
 | [ ] G4a | animierte GLB-Figuren (Gehen/Stehen/Sitzen/Essen) mit `AnimationMixer`, nur sichtbare animieren | G4 |
 | [ ] G4b | Partikel: Dampf, Münzen beim Bezahlen; Passanten auf die neuen Figuren umstellen | G4 |
 | [ ] G5a | Zoom Übersicht → Nahaufnahme mit Winkelkurve, sanftes Nachgleiten, Tippen auf Gast = Kamera folgt | G5 |
@@ -342,6 +342,12 @@ _(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.
   - Mittel bleibt bei PCFSoft 1024, Niedrig ohne Schattenwurf.
   - Kontaktschatten unter Möbeln und Figuren gibt es seit V1b auf allen Stufen, also auch bei Niedrig ohne Shadow-Map.
   - **G2 komplett.**
+- 2026-12-02 · **G3a erledigt:**
+  - `src/render/post.ts` (`PostPipeline`, TSL): GTAO in halber Auflösung, Normalen als 8-bit-MRT, mit Denoise.
+  - Danach Bloom, Tonemapping (`renderOutput`) und FXAA.
+  - In `?debug=1` lassen sich GTAO, Bloom und FXAA einzeln schalten (`setPost`).
+  - Aktiv nur auf Stufe Hoch; Mittel rendert weiter direkt mit MSAA.
+  - Draw Calls im Demo bei Hoch: ca. 300.
 
 ## Visuelles Upgrade V1–V3 (ohne externe Assets, vor G1)
 

@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import { PMREMGenerator, PostProcessing, WebGPURenderer } from 'three/webgpu';
-import { pass } from 'three/tsl';
-import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
+import { PMREMGenerator, WebGPURenderer } from 'three/webgpu';
+import { PostPipeline, type PostFlags } from './post';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EnvironmentLight } from './environment';
 import { CameraRig } from './cameraRig';
@@ -55,6 +54,9 @@ export interface View {
   /** Id of the object under a screen point (raycast on meshes), or 0. */
   pickObject(x: number, y: number): number;
   setQuality(q: Quality): void;
+  /** Debug: switch single post effects on/off. */
+  setPost(flags: Partial<PostFlags>): void;
+  readonly postFlags: PostFlags;
   readonly quality: Quality;
   resize(): void;
   render(dt: number): void;
@@ -118,12 +120,8 @@ export async function createView(
   const bounds = new THREE.Box2(new THREE.Vector2(-2, -2), new THREE.Vector2(gridWidth + 1, gridDepth + 4));
   const rig = new CameraRig(center, bounds);
 
-  // Post-processing (TSL, works on WebGPU and WebGL2): bloom makes lamps and windows glow.
-  const post = new PostProcessing(renderer);
-  const scenePass = pass(scene, rig.camera);
-  const sceneColor = scenePass.getTextureNode('output');
-  const bloomPass = bloom(sceneColor, 0.35, 0.5, 0.93);
-  post.outputNode = sceneColor.add(bloomPass);
+  // Post-processing (TSL, WebGPU and WebGL2): GTAO, bloom, FXAA – switchable in ?debug=1.
+  const post = new PostPipeline(renderer, scene, rig.camera);
   let q: Quality = quality;
 
   const setQuality = (next: Quality) => {
@@ -181,6 +179,10 @@ export async function createView(
       return (o?.userData.objectId as number | undefined) ?? 0;
     },
     setQuality,
+    setPost: (f) => post.set(f),
+    get postFlags() {
+      return post.flags;
+    },
     get quality() {
       return q;
     },
@@ -196,7 +198,7 @@ export async function createView(
         fog.far = rig.distance + 55;
       }
       // TSL bloom is a bit softer than the old UnrealBloomPass: scale up to match.
-      bloomPass.strength.value = daylight.bloom * 1.5;
+      post.setBloomStrength(daylight.bloom * 1.5);
       objects.updateLamps(daylight.lamps);
       envLight.update(daylight.hour, daylight.sun.intensity);
       lot.setDaylight(daylight.lamps, daylight.sun.intensity);

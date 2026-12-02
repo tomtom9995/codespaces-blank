@@ -1175,3 +1175,25 @@ body {
   background: #fde3e0;
   color: #a5322a;
 }
+
+.debug-toggles {
+  position: absolute;
+  left: calc(var(--safe-left) + 8px);
+  top: calc(var(--safe-top) + 228px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(30, 24, 20, 0.72);
+  color: #e9fbe0;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.debug-toggles:empty {
+  display: none;
+}
+.debug-toggles input {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}

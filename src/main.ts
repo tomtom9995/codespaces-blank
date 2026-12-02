@@ -204,6 +204,11 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   });
   mountBuildInfo(uiRoot);
   const debug = params.debug ? mountDebug(uiRoot) : null;
+  debug?.addToggles([
+    { label: 'GTAO (Umgebungsverdeckung)', get: () => view.postFlags.ao, set: (on) => view.setPost({ ao: on }) },
+    { label: 'Bloom', get: () => view.postFlags.bloom, set: (on) => view.setPost({ bloom: on }) },
+    { label: 'FXAA', get: () => view.postFlags.aa, set: (on) => view.setPost({ aa: on }) },
+  ]);
   setSpeed(1);
 
   // A loaded save may be sitting on a finished day.
