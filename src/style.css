@@ -1593,3 +1593,8 @@ body {
   border-top: 1px solid rgba(74, 58, 50, 0.12);
   padding-top: 4px;
 }
+.report-line.sub-line {
+  font-size: 13px;
+  color: #7a675c;
+  padding: 0 0 2px 12px;
+}

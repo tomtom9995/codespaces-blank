@@ -7,6 +7,7 @@ import type { Candidate } from './state';
 import { approachCells, moveWalker, pathNextTo, pathTo, teleport } from './movement';
 import type { Order, SimState, Staff, Task } from './state';
 import { createTask, nextOpenTask, removeTask } from './tasks';
+import { handOver } from './delivery';
 import { tableNumberOf } from './tables';
 import { computeSeating, objectById } from './world';
 
@@ -16,7 +17,7 @@ const HOST_TASKS = ['seat'] as const;
 /** Waiters leave fresh guests to the host for a few seconds. */
 const HOST_HEAD_START = 40;
 
-export const ROLE_NAMES: Record<StaffRole, string> = { waiter: 'Kellner', cook: 'Koch', host: 'Empfang', bartender: 'Barkeeper' };
+export const ROLE_NAMES: Record<StaffRole, string> = { waiter: 'Kellner', cook: 'Koch', host: 'Empfang', bartender: 'Barkeeper', delivery: 'Liefer-Manager' };
 
 export function fairWage(role: StaffRole, skill: number): number {
   const w = CONFIG.wages[role];
@@ -40,6 +41,7 @@ export function generateCandidates(state: SimState): void {
   // Bartenders only apply once there is a bar.
   const roles: StaffRole[] = ['waiter', 'cook', 'host'];
   if (hasBar(state)) roles.push('bartender');
+  if (state.delivery.signed) roles.push('delivery');
   for (const role of roles) {
     for (let i = 0; i < 2; i++) {
       const skill = rollSkill(state);
@@ -202,7 +204,7 @@ export function stepStaff(state: SimState): void {
       moveWalker(state, s, walkSpeed(s));
       continue;
     }
-    if (s.role === 'bartender') {
+    if (s.role === 'bartender' || s.role === 'delivery') {
       // Behind the bar; no table tasks.
       if (s.path.length === 0) goToStation(state, s);
       moveWalker(state, s, walkSpeed(s));
@@ -403,8 +405,10 @@ function finishStage(state: SimState, s: Staff, t: Task): void {
         }
         o.pickupId = s.targetId;
       }
-      o.state = 'ready';
       removeTask(state, t.id);
+      // Delivery orders go out with the rider instead of to a table.
+      if (o.delivery) return handOver(state, o);
+      o.state = 'ready';
       createTask(state, 'serve', o.id);
       return;
     }

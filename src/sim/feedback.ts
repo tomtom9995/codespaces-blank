@@ -39,7 +39,7 @@ const COMPLAINTS: Record<keyof SatisfactionScores, string[]> = {
   variety: ['Kaum Auswahl auf der Karte.', 'Wir hätten gern ein Dessert gehabt.', 'Die Karte ist sehr dünn.'],
 };
 const PRAISE = ['Fantastisch, wir kommen wieder!', 'Bestes Essen seit Langem!', 'Toller Service, sehr gemütlich.', 'Preis-Leistung top!'];
-export const COMPLAINT_LABELS: Record<keyof SatisfactionScores | 'angry' | 'seats' | 'kitchen' | 'payment', string> = {
+export const COMPLAINT_LABELS: Record<keyof SatisfactionScores | 'angry' | 'seats' | 'kitchen' | 'payment' | 'delivery', string> = {
   service: 'Service zu langsam',
   kitchen: 'Küche zu langsam',
   payment: 'Keine Kartenzahlung',
@@ -49,6 +49,7 @@ export const COMPLAINT_LABELS: Record<keyof SatisfactionScores | 'angry' | 'seat
   variety: 'Auswahl',
   angry: 'Verärgert gegangen',
   seats: 'Kein Platz frei',
+  delivery: 'Lieferung zu spät',
 };
 
 function pick<T>(list: readonly T[], seed: number): T {

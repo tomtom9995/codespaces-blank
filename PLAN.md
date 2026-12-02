@@ -455,7 +455,7 @@ Reihenfolge nach Wirkung aufs Spielgefühl:
 | [x] N5 | Bar ab Stufe 2 (vorplatziert, ausgegraut): puffert wartende Gäste, braucht Barkeeper |
 | [ ] N6 | Bildungspyramide: Schulungen für das Personal (Grundlagen → Fach → Meister), kosten Geld und Zeit |
 | [ ] N7 | Keller-Club ausbauen: Barpersonal, Security, DJs buchen oder fest anstellen, Club-Nächte wählbar |
-| [ ] N8 | Lieferdienst (à la Lieferando): eigener Liefer-Manager und Fahrer, Plattformgebühr, Bestellungen nebenher |
+| [x] N8 | Lieferdienst (à la Lieferando): eigener Liefer-Manager und Fahrer, Plattformgebühr, Bestellungen nebenher |
 
 ## Offene Spielwünsche (nach den Grafik-Paketen, `src/sim` erlaubt)
 - [ ] Passanten und Gäste weichen einander aus, statt durcheinander zu laufen (Kollision bzw. Reservierung von Zellen).
@@ -625,3 +625,10 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
 - **2026-12-02 · Licht & Terrasse:** Feste Raumbeleuchtung (4 warme Deckenlichter, abends und an grauen Tagen an) plus Wandleuchten; das Lokal ist nachts auch ohne Stehlampen hell. Terrasse: Pflanzkästen außerhalb der Tischfelder, Holzgeländer zur Straße mit Lücke an der Tür.
 
 - **2026-12-02 · N4 + N5 erledigt:** Einbauten (`sim/fixtures.ts`): Bar (ab Stufe 2), Brunnen (Stufe 3), Aquarium (Stufe 2) und zwei Bücherregale stehen ausgegraut mit 🔒 an festen Plätzen (erster freier Kandidat; Wege bleiben frei). Antippen → „Freischalten“. Sie lassen sich nicht verkaufen oder verschieben, solange sie gesperrt sind, und bringen erst danach Ambiente. Brunnen, Aquarium und Regale sind nicht mehr im Baumenü. Bar: neue Rolle Barkeeper (Bewerber erst, wenn eine Bar steht). Mit offener Bar bestellen wartende Gruppen alle 20 s eine Runde (4 € pro Person) und ihre Geduld sinkt halb so schnell. Der Bericht zeigt „davon Bar“. SAVE_VERSION 13 (Einbauten werden in alten Ständen ergänzt, wo Platz ist).
+
+- **2026-12-02 · N8 erledigt:** Lieferdienst (`sim/delivery.ts`):
+  - Vertrag mit der fiktiven Plattform „FoodFlitzer“ ab Stufe 2: 30 % Provision, 15 € pro Tag, 0,60 € Verpackung je Gericht. Lässt sich pausieren oder kündigen.
+  - Neue Rolle Liefer-Manager (Bewerber erst mit Vertrag). Ohne Manager gibt es keine Bestellungen; seine Fähigkeit erhöht Rate und Kapazität.
+  - Bestellungen kommen nach der Andrangskurve × Bewertung, die eigenen Köche kochen sie (Konkurrenz zum Saal). Fertige Bestellungen holt der Fahrer an der Theke ab (Münzen, „🛵 +x €“).
+  - Zu spät (>75 Spielminuten) gibt schlechte Online-Bewertungen und die Beschwerde „Lieferung zu spät“.
+  - Bericht: „davon Lieferdienst“ und „Liefer-App (Provision, Verpackung)“. SAVE_VERSION 14.
