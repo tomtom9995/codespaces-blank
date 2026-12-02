@@ -119,7 +119,7 @@ describe('tips and card payment', () => {
   it('card payment costs fees but card payers are happier', () => {
     const cash = rich();
     const card = rich();
-    applyCommand(card, { type: 'setCardPayment', on: true });
+    applyCommand(card, { type: 'setPayment', mode: 'terminal' });
     serve(cash);
     serve(card);
     expect(card.dayStats.cardFees).toBeGreaterThan(0);
@@ -233,7 +233,7 @@ describe('save migration v5 → v6', () => {
     // Fake a v5 save: 12×16 grid, no calendar etc.
     const occ = (s.occupancy as number[]).filter((_, i) => i % 20 < 12 && Math.floor(i / 20) < 16);
     Object.assign(save, { version: 5, grid: { width: 12, depth: 16 }, occupancy: occ });
-    for (const k of ['hours', 'nextHours', 'calendar', 'tipPolicy', 'cardPayment', 'expansions']) delete save[k];
+    for (const k of ['hours', 'nextHours', 'calendar', 'tipPolicy', 'payment', 'expansions']) delete save[k];
     const loaded = deserialize(JSON.stringify(save));
     expect(loaded.version).toBe(SAVE_VERSION);
     expect(loaded.grid).toEqual({ width: 20, depth: 19 });

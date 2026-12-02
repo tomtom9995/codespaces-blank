@@ -31,6 +31,37 @@ function trendChip(history: readonly DayReport[], m: Metric, lowerIsBetter = fal
 }
 
 /** History tab: insights, charts, optional table. */
+/** What campaigns and promotions brought (expected values, so "ca."). */
+function marketingLines(r: DayReport): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  const a = r.ads;
+  // Margin after ingredients, from today's figures.
+  const margin = r.revenue > 0 ? Math.max(0, 1 - r.foodCost / r.revenue) : 0.7;
+  if (a && a.guests >= 0.5) {
+    const net = a.revenue * margin - r.marketing;
+    out.push(
+      el(
+        'div',
+        `report-sub ${net >= 0 ? 'good' : 'bad'}`,
+        `📣 Werbung brachte ca. ${Math.round(a.guests)} Gäste und ${formatMoney(a.revenue)} Umsatz${r.marketing > 0 ? ` – nach Wareneinsatz ${net >= 0 ? `${formatMoney(net)} mehr, als sie kostet` : `${formatMoney(-net)} weniger, als sie kostet`}` : ''}.`,
+      ),
+    );
+    if (a.lost >= 1) out.push(el('div', 'report-sub bad', `  Davon gingen ca. ${Math.round(a.lost)} wieder – die Tische waren voll oder es dauerte zu lange. Mehr Werbung hilft dann nicht.`));
+  }
+  const p = r.promos;
+  if (p && (p.guests >= 0.5 || p.discount > 0)) {
+    out.push(
+      el(
+        'div',
+        `report-sub ${p.revenue * margin - p.discount >= 0 ? 'good' : 'bad'}`,
+        `🏷️ Aktionen: ca. ${Math.round(p.guests)} Gäste extra, ${formatMoney(p.revenue)} Umsatz, Rabatt ${formatMoney(p.discount)}.`,
+      ),
+    );
+    if (p.lost >= 1) out.push(el('div', 'report-sub bad', `  Ca. ${Math.round(p.lost)} Aktionsgäste fanden keinen Platz – zur Stoßzeit verpufft der Rabatt.`));
+  }
+  return out;
+}
+
 /** How full tables and team were over the day (half-hour samples). */
 function loadChart(r: DayReport): HTMLElement[] {
   const tables = r.loadCurve ?? [];
@@ -263,6 +294,7 @@ export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame
         line('Löhne', formatSigned(-r.wages)),
         line('Miete', formatSigned(-r.rent)),
         ...(r.marketing > 0 ? [line('Werbung', formatSigned(-r.marketing))] : []),
+        ...marketingLines(r),
         ...(r.cardFees > 0 ? [line('Kartenzahlung', formatSigned(-r.cardFees))] : []),
         ...(r.story !== 0 ? [line('Sonstiges (Story, Aktionen)', formatSigned(r.story))] : []),
         ...((r.loanInterest ?? 0) > 0 ? [line('Zinsen (Kredit, Dispo)', formatSigned(-r.loanInterest))] : []),

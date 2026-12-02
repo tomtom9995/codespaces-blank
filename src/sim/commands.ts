@@ -1,3 +1,4 @@
+import { setPayment } from './payment';
 import { CATALOG, type ObjectType, type Rotation } from './catalog';
 import type { StaffRole } from './config';
 import { CAMPAIGNS, INGREDIENTS, PROMOTIONS, type CampaignId, type LocationId, type PromotionId } from './content';
@@ -20,7 +21,7 @@ import {
 } from './expansion';
 import { MAX_PRICE, MIN_PRICE, addToMenu, learnRecipe, removeFromMenu, type MenuError } from './menu';
 import { fireStaff, hireCandidate, hireStaff, raiseWage, sendOnBreak, talkTo, type TalkAction } from './staff';
-import type { AnnexKind, ClubDj, ClubNights, LoanProductId, SimState, TipPolicy } from './state';
+import type { AnnexKind, ClubDj, ClubNights, LoanProductId, PaymentMode, SimState, TipPolicy } from './state';
 import { repayLoan, takeLoan, type LoanError } from './bank';
 import { acceptDeal, cancelContract, type DealError } from './deals';
 import { startLeaving } from './guests';
@@ -83,7 +84,7 @@ export type Command =
   | { type: 'togglePromotion'; id: PromotionId }
   | { type: 'setHours'; open: number; close: number }
   | { type: 'setTipPolicy'; policy: TipPolicy }
-  | { type: 'setCardPayment'; on: boolean }
+  | { type: 'setPayment'; mode: PaymentMode }
   | { type: 'buildTerrace' }
   | { type: 'buildGarden' }
   | { type: 'openAnnex'; kind: AnnexKind }
@@ -253,9 +254,10 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
     case 'setTipPolicy':
       setTipPolicy(state, cmd.policy);
       return { ok: true };
-    case 'setCardPayment':
-      state.cardPayment = cmd.on;
-      return { ok: true };
+    case 'setPayment': {
+      const r = setPayment(state, cmd.mode);
+      return r === true ? { ok: true } : fail(r);
+    }
     case 'buildTerrace':
       return done(buildTerrace(state));
     case 'buildGarden':

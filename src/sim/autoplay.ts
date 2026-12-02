@@ -71,7 +71,7 @@ function morning(s: SimState): void {
   }
   // Card payment once guests ask for it.
   const last = s.reports.at(-1);
-  if (!s.cardPayment && last && (last.complaints.payment ?? 0) >= 2) applyCommand(s, { type: 'setCardPayment', on: true });
+  if (s.payment === 'cash' && !s.story.flags.includes('paymentAsked') && last && (last.complaints.payment ?? 0) >= 2) applyCommand(s, { type: 'setPayment', mode: 'terminal' });
   // Ambience: unlock fixtures and add plants/lamps while it is low.
   if (ambienceScore(s) < 0.6) {
     for (const o of s.objects) if (o.locked && s.cash > reserve + 1500) applyCommand(s, { type: 'unlockFixture', id: o.id });

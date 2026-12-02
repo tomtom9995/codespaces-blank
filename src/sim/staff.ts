@@ -1,3 +1,4 @@
+import { PAYMENT } from './payment';
 import { CONFIG, type StaffRole } from './config';
 import { FIRST_NAMES, LAST_NAMES } from './content';
 import { foodServed, groupPaid, orderTaken, seatGroup } from './guests';
@@ -438,7 +439,7 @@ function baseDuration(state: SimState, t: Task, stage: Staff['stage']): number {
     case 'takeOrder':
       return CONFIG.takeOrderTicks;
     case 'collect':
-      return CONFIG.collectTicks;
+      return Math.round(CONFIG.collectTicks * PAYMENT[state.payment].collect);
     case 'clean':
       return stage === 'work' ? CONFIG.cleanTicks : CONFIG.pickupTicks;
     case 'seat':
