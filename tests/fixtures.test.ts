@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { applyCommand } from '../src/sim/commands';
+import { ambienceScore } from '../src/sim/feedback';
+import { createNewGame } from '../src/sim/scenarios';
+import { runTicks } from '../src/sim/sim';
+import { hireStaff } from '../src/sim/staff';
+import { blockedObjects } from '../src/sim/world';
+
+describe('pre-placed fixtures and the bar', () => {
+  it('a new game has greyed-out fixtures that do nothing until unlocked', () => {
+    const s = createNewGame(5);
+    const fixtures = s.objects.filter((o) => o.locked);
+    expect(fixtures.map((o) => o.type).sort()).toEqual(['aquarium', 'bar', 'fountain', 'shelf', 'shelf']);
+    expect(blockedObjects(s)).toEqual([]);
+    const before = ambienceScore(s);
+    const shelf = fixtures.find((o) => o.type === 'shelf')!;
+    expect(applyCommand(s, { type: 'sell', id: shelf.id }).ok).toBe(false);
+    expect(applyCommand(s, { type: 'unlockFixture', id: shelf.id }).ok).toBe(true);
+    expect(ambienceScore(s)).toBeGreaterThan(before);
+    // The bar needs level 2.
+    const bar = fixtures.find((o) => o.type === 'bar')!;
+    expect(applyCommand(s, { type: 'unlockFixture', id: bar.id }).ok).toBe(false);
+  });
+
+  it('an open bar earns money from waiting guests and keeps them longer', () => {
+    const run = (withBar: boolean) => {
+      const s = createNewGame(5);
+      s.career.level = 2;
+      s.cash = 1e5;
+      const bar = s.objects.find((o) => o.type === 'bar')!;
+      if (withBar) {
+        applyCommand(s, { type: 'unlockFixture', id: bar.id });
+        hireStaff(s, 'bartender');
+      }
+      runTicks(s, 2000);
+      return s;
+    };
+    const without = run(false);
+    const withBar = run(true);
+    expect(withBar.dayStats.barRevenue).toBeGreaterThan(0);
+    expect(without.dayStats.barRevenue).toBe(0);
+    expect(withBar.dayStats.lost).toBeLessThanOrEqual(without.dayStats.lost);
+  });
+});

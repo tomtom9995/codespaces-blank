@@ -451,8 +451,8 @@ Reihenfolge nach Wirkung aufs Spielgefühl:
 | [x] N1 | Unschärfe nur am Rand; Foyer mit Teppich, Empfangspult und Garderobe (nicht bebaubar); WC-Türen; Kellereingang mit Club-Schild |
 | [x] N2 | Karriere: klein starten (max. ~5 Tische), klares Ziel je Stufe, Ausbauten erst ab Stufe, Fixkosten-Vorschau vor jedem Kauf |
 | [ ] N3 | Umzug: mittleres Lokal (Innenstadt) oder großes Lokal (Hafen), je mit eigenen Story-Strängen |
-| [ ] N4 | Deko-Plätze vorplatziert (Brunnen, Regale …), ausgegraut, per Kauf freischalten |
-| [ ] N5 | Bar ab Stufe 2 (vorplatziert, ausgegraut): puffert wartende Gäste, braucht Barkeeper |
+| [x] N4 | Deko-Plätze vorplatziert (Brunnen, Regale …), ausgegraut, per Kauf freischalten |
+| [x] N5 | Bar ab Stufe 2 (vorplatziert, ausgegraut): puffert wartende Gäste, braucht Barkeeper |
 | [ ] N6 | Bildungspyramide: Schulungen für das Personal (Grundlagen → Fach → Meister), kosten Geld und Zeit |
 | [ ] N7 | Keller-Club ausbauen: Barpersonal, Security, DJs buchen oder fest anstellen, Club-Nächte wählbar |
 | [ ] N8 | Lieferdienst (à la Lieferando): eigener Liefer-Manager und Fahrer, Plattformgebühr, Bestellungen nebenher |
@@ -623,3 +623,5 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Gesperrte Ausbauten zeigen „🔒 Ab Stufe X“; der Großkredit ist erst ab Stufe 3 verfügbar.
   - Alte Spielstände und die Demo bekommen die Stufe, die zu ihrem Ausbau passt (SAVE_VERSION 12).
 - **2026-12-02 · Licht & Terrasse:** Feste Raumbeleuchtung (4 warme Deckenlichter, abends und an grauen Tagen an) plus Wandleuchten; das Lokal ist nachts auch ohne Stehlampen hell. Terrasse: Pflanzkästen außerhalb der Tischfelder, Holzgeländer zur Straße mit Lücke an der Tür.
+
+- **2026-12-02 · N4 + N5 erledigt:** Einbauten (`sim/fixtures.ts`): Bar (ab Stufe 2), Brunnen (Stufe 3), Aquarium (Stufe 2) und zwei Bücherregale stehen ausgegraut mit 🔒 an festen Plätzen (erster freier Kandidat; Wege bleiben frei). Antippen → „Freischalten“. Sie lassen sich nicht verkaufen oder verschieben, solange sie gesperrt sind, und bringen erst danach Ambiente. Brunnen, Aquarium und Regale sind nicht mehr im Baumenü. Bar: neue Rolle Barkeeper (Bewerber erst, wenn eine Bar steht). Mit offener Bar bestellen wartende Gruppen alle 20 s eine Runde (4 € pro Person) und ihre Geduld sinkt halb so schnell. Der Bericht zeigt „davon Bar“. SAVE_VERSION 13 (Einbauten werden in alten Ständen ergänzt, wo Platz ist).

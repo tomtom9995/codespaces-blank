@@ -1,3 +1,4 @@
+import { placeFixtures } from './fixtures';
 import { levelFor } from './career';
 import { createFinance, type FinanceState } from './deals';
 import { CATALOG, footprint, type ObjectType, type Rotation } from './catalog';
@@ -42,7 +43,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 export interface PlacedObject {
   id: number;
@@ -51,6 +52,8 @@ export interface PlacedObject {
   x: number;
   z: number;
   rot: Rotation;
+  /** Pre-placed fixture not bought yet (greyed out, no effect). */
+  locked?: boolean;
 }
 
 /** Anything that walks the grid. Positions in cell coordinates (integer = cell centre). */
@@ -286,6 +289,8 @@ export interface DayStats {
   contracts: number;
   /** What happened with money tonight (contracts, overdraft), German lines with icon. */
   notes: string[];
+  /** Drinks sold at the bar to waiting guests. */
+  barRevenue: number;
 }
 
 export type LoanProductId = 'small' | 'invest' | 'big';
@@ -449,6 +454,7 @@ export function emptyDayStats(): DayStats {
     loanRepay: 0,
     contracts: 0,
     notes: [],
+    barRevenue: 0,
   };
 }
 
@@ -689,6 +695,12 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     const lvl = levelFor(save as unknown as SimState);
     save.career = { level: lvl, history: [{ level: lvl, day: (save.day as number) ?? 1 }] };
     save.version = 12;
+  }
+  if (save.version === 12) {
+    // v12 → v13: bar and pre-placed fixtures (added where there is room).
+    save.dayStats = { ...emptyDayStats(), ...(save.dayStats as DayStats) };
+    placeFixtures(save as unknown as SimState);
+    save.version = 13;
   }
   return save;
 }

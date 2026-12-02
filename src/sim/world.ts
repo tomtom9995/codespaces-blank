@@ -7,7 +7,7 @@ import { levelInfo, tableCount } from './career';
 import { cellBuildable, cellOpen, edgeOpen, reservedCells } from './zones';
 
 export type PlaceError = 'outOfBounds' | 'occupied' | 'reserved' | 'noCash' | 'locked' | 'blocksPath' | 'tableLimit';
-export type SellError = 'notFound' | 'inUse';
+export type SellError = 'notFound' | 'inUse' | 'fixtureLocked';
 export type Result<E> = { ok: true; id: number } | { ok: false; error: E };
 
 /** Flat cell indices covered by an object at the given placement. */
@@ -158,6 +158,7 @@ export function sellObject(state: SimState, id: number): Result<SellError> {
   const idx = state.objects.findIndex((o) => o.id === id);
   const obj = state.objects[idx];
   if (!obj) return { ok: false, error: 'notFound' };
+  if (obj.locked) return { ok: false, error: 'fixtureLocked' };
   if (objectBusy(state, id)) {
     return { ok: false, error: 'inUse' };
   }
@@ -446,6 +447,7 @@ export function planGroupMove(state: SimState, id: number, x: number, z: number,
 
 /** Validates a group move as if the group were not there. */
 export function canMoveGroup(state: SimState, parts: readonly MovePart[]): PlaceError | SellError | null {
+  if (parts.some((p) => objectById(state, p.id)?.locked)) return 'fixtureLocked';
   if (parts.some((p) => objectBusy(state, p.id))) return 'inUse';
   const saved: [number, number][] = [];
   state.occupancy.forEach((v, i) => {

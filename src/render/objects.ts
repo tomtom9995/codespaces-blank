@@ -15,7 +15,8 @@ export const PICK_LAYER = 1;
 /** Moves an object's meshes to the pick layer; lights stay drawn. */
 function toPickLayer(root: THREE.Object3D): void {
   root.traverse((o) => {
-    if (!(o as THREE.Light).isLight) o.layers.set(PICK_LAYER);
+    // Lights and sprites (lock icons) stay drawn; meshes are drawn via the batch.
+    if (!(o as THREE.Light).isLight && !(o as THREE.Sprite).isSprite) o.layers.set(PICK_LAYER);
   });
 }
 
@@ -98,9 +99,13 @@ export class ObjectLayer {
     const seen = new Set<number>();
     for (const o of objects) {
       seen.add(o.id);
-      const key = `${o.x},${o.z},${o.rot}`;
+      const key = `${o.x},${o.z},${o.rot},${o.locked ? 1 : 0}`;
       const existing = this.meshes.get(o.id);
-      if (existing) {
+      // Unlocking a fixture rebuilds its mesh in full colour.
+      if (existing && (existing.userData.locked ? 1 : 0) !== (o.locked ? 1 : 0)) {
+        this.pickRoot.remove(existing);
+        this.meshes.delete(o.id);
+      } else if (existing) {
         if (this.placed.get(o.id) !== key) {
           placeMesh(existing, o);
           this.placed.set(o.id, key);
@@ -111,9 +116,25 @@ export class ObjectLayer {
       this.placed.set(o.id, key);
       const mesh = createObjectMesh(o.type);
       mesh.userData.objectId = o.id;
-      addContactShadow(mesh, o.type);
-      if (o.type === 'lamp' && this.lampLights) addLampLight(mesh);
-      this.swapInModel(mesh, o.type);
+      mesh.userData.locked = !!o.locked;
+      if (o.locked) {
+        // Not bought yet: a pale, see-through placeholder with a lock.
+        mesh.traverse((c) => {
+          if ((c as THREE.Mesh).isMesh) {
+            (c as THREE.Mesh).material = LOCKED_MAT;
+            c.castShadow = false;
+          }
+        });
+        const lock = new THREE.Sprite(lockMaterial());
+        lock.position.y = 1.6;
+        lock.scale.set(0.5, 0.5, 0.5);
+        lock.userData.noPick = true;
+        mesh.add(lock);
+      } else {
+        addContactShadow(mesh, o.type);
+        if (o.type === 'lamp' && this.lampLights) addLampLight(mesh);
+        this.swapInModel(mesh, o.type);
+      }
       placeMesh(mesh, o);
       this.meshes.set(o.id, mesh);
       toPickLayer(mesh);
@@ -266,4 +287,29 @@ function addLampLight(mesh: THREE.Group): void {
   light.addEventListener('removed', () => {
     lampLightCount--;
   });
+}
+
+/** Shared look of fixtures that are not bought yet. */
+const LOCKED_MAT = new THREE.MeshStandardMaterial({ color: 0xd9d2c8, transparent: true, opacity: 0.45, roughness: 0.9, depthWrite: false });
+
+let lockMat: THREE.SpriteMaterial | null = null;
+function lockMaterial(): THREE.SpriteMaterial {
+  if (lockMat) return lockMat;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = 'rgba(255,250,242,0.95)';
+    ctx.beginPath();
+    ctx.arc(32, 32, 29, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = '34px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🔒', 32, 35);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  lockMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  return lockMat;
 }

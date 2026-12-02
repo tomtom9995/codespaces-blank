@@ -27,6 +27,7 @@ export const CONFIG = {
     waiter: { base: 22, perSkill: 7 },
     cook: { base: 26, perSkill: 9 },
     host: { base: 20, perSkill: 5 },
+    bartender: { base: 20, perSkill: 6 },
   } as const,
   maxStaffPerRole: 6,
   /** Consecutive loss days that end the game. */
@@ -57,6 +58,10 @@ export const CONFIG = {
   /** A break: about half an hour of game time, lifts the mood. */
   breakTicks: 10 * S,
   breakMorale: 0.08,
+  /** Bar: a waiting group orders a round every … ticks (price and cost per person). */
+  barDrinkEvery: 20 * S,
+  barDrinkPrice: 4,
+  barDrinkCost: 1,
 } as const;
 
 export type StaffRole = keyof typeof CONFIG.wages;

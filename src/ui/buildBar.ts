@@ -1,3 +1,4 @@
+import { FIXTURE_TYPES } from '../sim/catalog';
 import { CATALOG, CATEGORY_NAMES, OBJECT_TYPES, type Category, type ObjectType } from '../sim/catalog';
 import { SETS, setCost, type SetId } from '../sim/world';
 import { button, el } from './dom';
@@ -65,7 +66,7 @@ export function mountBuildBar(root: HTMLElement, h: BuildBarHandlers) {
     const list: BuildItem[] = [];
     if (category === 'seating') list.push({ kind: 'set', id: 'set4' }, { kind: 'set', id: 'set2' });
     // Tables and chairs only come as sets (table with matching chairs).
-    const setOnly = new Set<string>(['table2', 'table4', 'chair']);
+    const setOnly = new Set<string>(['table2', 'table4', 'chair', ...FIXTURE_TYPES]);
     for (const t of OBJECT_TYPES) if (CATALOG[t].category === category && !setOnly.has(t)) list.push({ kind: 'object', type: t });
     for (const it of list) {
       const btn = makeItem(it);

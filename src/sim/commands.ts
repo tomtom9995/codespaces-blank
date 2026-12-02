@@ -22,6 +22,7 @@ import type { AnnexKind, LoanProductId, SimState, TipPolicy } from './state';
 import { repayLoan, takeLoan, type LoanError } from './bank';
 import { acceptDeal, cancelContract, type DealError } from './deals';
 import { startLeaving } from './guests';
+import { unlockFixture, type FixtureError } from './fixtures';
 import {
   blockedObjects,
   moveGroup,
@@ -50,6 +51,7 @@ export type Command =
   | { type: 'takeLoan'; product: LoanProductId }
   | { type: 'repayLoan'; id: number }
   | { type: 'acceptDeal'; id: number }
+  | { type: 'unlockFixture'; id: number }
   | { type: 'cancelDeal'; id: number }
   | { type: 'setPrice'; dish: string; price: number }
   | { type: 'learnRecipe'; id: string }
@@ -72,7 +74,7 @@ export type Command =
   | { type: 'decide'; option: number }
   | { type: 'startDay' };
 
-export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid' | 'breakUsed' | LoanError | DealError;
+export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid' | 'breakUsed' | LoanError | DealError | FixtureError;
 export type CommandResult = { ok: true; id?: number; ids?: number[] } | { ok: false; error: CommandError };
 
 const fail = (error: CommandError): CommandResult => ({ ok: false, error });
@@ -111,6 +113,10 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
     }
     case 'repayLoan': {
       const r = repayLoan(state, cmd.id);
+      return r === true ? { ok: true } : fail(r);
+    }
+    case 'unlockFixture': {
+      const r = unlockFixture(state, cmd.id);
       return r === true ? { ok: true } : fail(r);
     }
     case 'acceptDeal': {
@@ -197,6 +203,7 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   creditLimit: 'Die Bank gibt dir gerade nicht mehr Kredit',
   maxLoans: 'Erst einen Kredit abbezahlen',
   dealRunning: 'Du hast schon einen Bezugsvertrag bei diesem Partner',
+  fixtureLocked: 'Erst freischalten – Einbauten bleiben an ihrem Platz',
   blocksPath: 'Versperrt den Weg – Kellner und Gäste kämen nicht mehr durch',
   tableLimit: 'Mehr Tische passen in dieser Stufe nicht – steig auf (Ziele unter ★)',
   levelLocked: 'Noch gesperrt – erst in einer höheren Stufe (Ziele unter ★)',

@@ -172,6 +172,19 @@ export function createObjectMesh(type: ObjectType): THREE.Group {
       g.add(box(W - 0.15, 0.05, D - 0.3, PALETTE.woodDark, 0, 1.3));
       break;
     }
+    case 'bar': {
+      // Long bar: dark wood front, light top, taps, a back shelf with bottles, two stools.
+      g.add(box(W - 0.1, 1.0, D - 0.35, PALETTE.woodDark, 0, 0, 0.05));
+      g.add(box(W, 0.07, D - 0.25, PALETTE.counterTop, 0, 1.0, 0.05));
+      for (const x of [-0.5, -0.3]) g.add(box(0.05, 0.28, 0.05, 0xb08a3e, x, 1.07, -0.1));
+      g.add(box(W - 0.3, 0.05, 0.18, PALETTE.wood, 0, 1.45, -0.38));
+      [0x2f8a4c, 0x8e3b46, 0xc9a24a, 0x4a7fb5, 0xd0654f, 0x2f8a4c].forEach((c, i) => g.add(box(0.08, 0.24, 0.08, c, -1.05 + i * 0.42, 1.5, -0.38)));
+      for (const x of [-0.8, 0.8]) {
+        g.add(cyl(0.16, 0.16, 0.05, PALETTE.seat, x, 0.68, 0.42, 10));
+        g.add(cyl(0.03, 0.03, 0.68, PALETTE.woodDark, x, 0, 0.42, 6));
+      }
+      break;
+    }
     case 'fountain': {
       g.add(cyl(0.85, 0.9, 0.35, PALETTE.stone, 0, 0, 0, 12));
       const pool = cyl(0.75, 0.75, 0.05, PALETTE.water, 0, 0.32, 0, 12);

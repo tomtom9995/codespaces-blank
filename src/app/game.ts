@@ -2,6 +2,7 @@ import { CATALOG, footprint, isTable, type ObjectType, type Rotation } from '../
 import { ERROR_TEXT, applyCommand, type Command, type CommandResult } from '../sim/commands';
 import { DIRS, cellOf } from '../sim/grid';
 import type { SimState } from '../sim/state';
+import { FIXTURE_LEVEL } from '../sim/fixtures';
 import { canMoveGroup, canPlace, canPlaceSet, moveGroupOf, objectAt, objectById, planGroupMove, setParts, type SetPart } from '../sim/world';
 import type { View } from '../render/renderer';
 import { itemCost, itemName, type BuildBar, type BuildItem } from '../ui/buildBar';
@@ -323,6 +324,13 @@ export class GameController {
     this.view.outline.show(o.x, o.z, w, d);
     const refund = Math.floor(def.cost / 2);
     const base = def.seats ? `${def.seats} Plätze` : def.ambience ? `Ambiente +${def.ambience}` : `Wert ${formatMoney(def.cost)}`;
+    if (o.locked) {
+      const lvl = FIXTURE_LEVEL[o.type] ?? 1;
+      const ready = this.sim.career.level >= lvl;
+      const info = `${def.hint ?? base} · ${ready ? 'fest eingebaut, nur noch freischalten' : `🔒 ab Stufe ${lvl}`}`;
+      this.ui.selection.show(`🔒 ${def.icon} ${def.name}`, info, ready ? `Freischalten ${formatMoney(def.cost)}` : `Ab Stufe ${lvl}`);
+      return;
+    }
     // Drag & drop hint: hold to pick up; a table takes its chairs along.
     const info = `${base} · gedrückt halten & ziehen zum Verschieben${isTable(o.type) ? ' (mit Stühlen)' : ''}`;
     this.ui.selection.show(`${def.icon} ${def.name}`, info, `Verkaufen +${formatMoney(refund)}`);
@@ -337,6 +345,18 @@ export class GameController {
 
   sellSelected(): void {
     if (!this.selectedId) return;
+    const o = objectById(this.sim, this.selectedId);
+    if (o?.locked) {
+      // Fixture: the button unlocks it.
+      const r = this.command({ type: 'unlockFixture', id: o.id });
+      if (r.ok) {
+        this.ui.play?.('place');
+        this.ui.toast(`${CATALOG[o.type].icon} ${CATALOG[o.type].name} freigeschaltet`);
+        this.view.objects.sync(this.sim.objects);
+        this.select(o.id);
+      }
+      return;
+    }
     const r = this.command({ type: 'sell', id: this.selectedId });
     if (r.ok) {
       this.ui.play?.('sell');

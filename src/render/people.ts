@@ -15,7 +15,7 @@ export interface PersonView {
   pz: number;
   shirt: number;
   /** Optional accessory. */
-  outfit: 'guest' | 'waiter' | 'cook' | 'host';
+  outfit: 'guest' | 'waiter' | 'cook' | 'host' | 'bartender';
   /** Sitting on a chair; `faceRot` gives the direction (0:+z,1:+x,2:-z,3:-x). */
   sitting: boolean;
   faceRot: number;
@@ -181,7 +181,7 @@ export class PeopleLayer {
 
   private create(p: PersonView): Actor {
     const shirt =
-      p.outfit === 'cook' ? 0xfdfbf7 : p.outfit === 'waiter' ? 0x3d4452 : p.outfit === 'host' ? 0x8e3b46 : p.shirt;
+      p.outfit === 'cook' ? 0xfdfbf7 : p.outfit === 'waiter' ? 0x3d4452 : p.outfit === 'host' ? 0x8e3b46 : p.outfit === 'bartender' ? 0x1f2a24 : p.shirt;
     if (this.character) return this.createAnimated(p, shirt, this.character);
     const root = new THREE.Group();
     // Body parts live in `figure`, which becomes one skinned mesh (pivots stay animatable).
