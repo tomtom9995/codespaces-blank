@@ -1,4 +1,5 @@
 import { recipeOf } from './menu';
+import { ROLE_NAMES, fireStaff, raiseWage } from './staff';
 import { hygieneTrained } from './training';
 /**
  * Story layer: city reputation, restaurant image, timed modifiers and
@@ -13,6 +14,9 @@ import { nextFloat } from './rng';
 import type { SimState } from './state';
 
 // ------------------------------------------------------------------ state
+
+/** Name of the rival restaurant (B11). */
+const RIVAL = 'Goldener Löffel';
 
 export interface Modifier {
   id: string;
@@ -909,6 +913,168 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
       },
     ],
   },
+  // ---------------------------------------------------- B11: rival restaurant
+  rival_opens: {
+    id: 'rival_opens',
+    icon: '🥄',
+    kicker: 'Konkurrenz',
+    title: `Der „${RIVAL}“ eröffnet gegenüber`,
+    text: () =>
+      `Schräg gegenüber hat der „${RIVAL}“ aufgemacht: frisch renoviert, Eröffnungsrabatt, Luftballons an der Tür. Die ersten deiner Gäste schauen neugierig rüber.`,
+    when: (s) => s.day >= 12 && s.rating >= 3 && !activeModifiers(s).some((m) => m.id === 'competitor'),
+    once: true,
+    weight: 2,
+    options: () => [
+      {
+        label: 'Gelassen bleiben',
+        hint: '5 Tage −12 % Gäste',
+        apply: (s) => {
+          addModifier(s, { id: 'rival', label: `${RIVAL} lockt Gäste`, icon: '🥄', traffic: 0.88 }, 5);
+          startRival(s);
+          result(s, 'Abwarten', 'Die Neugier auf den Neuen kostet dich ein paar Tage lang Gäste.', '🥄');
+        },
+      },
+      {
+        label: 'Konter: Probiertage',
+        hint: '−400 € · 5 Tage nur −3 % Gäste',
+        cost: 400,
+        apply: (s) => {
+          s.cash -= 400;
+          s.dayStats.story -= 400;
+          addModifier(s, { id: 'rival', label: 'Probiertage gegen die Konkurrenz', icon: '🍽️', traffic: 0.97 }, 5);
+          startRival(s);
+          result(s, 'Probiertage', 'Kleine Gratis-Häppchen vor der Tür – die Leute bleiben dir treu.', '🍽️');
+        },
+      },
+      {
+        label: 'Auf Qualität setzen',
+        hint: '5 Tage −8 % Gäste, zufriedenere Gäste',
+        apply: (s) => {
+          addModifier(s, { id: 'rival', label: 'Qualität statt Rabatt', icon: '👨‍🍳', traffic: 0.92, satisfaction: 0.04 }, 5);
+          startRival(s);
+          rep(s, 2);
+          result(s, 'Qualität zählt', 'Wer bleibt, merkt den Unterschied – und erzählt davon.', '👨‍🍳');
+        },
+      },
+    ],
+  },
+  rival_poach: {
+    id: 'rival_poach',
+    icon: '🕴️',
+    kicker: 'Konkurrenz',
+    title: `Der „${RIVAL}“ will dein Personal`,
+    text: (s) => {
+      const m = poachTarget(s);
+      return m
+        ? `${m.name} (${ROLE_NAMES[m.role]}) hat ein Angebot vom „${RIVAL}“ bekommen – mehr Geld, bessere Schichten. ${m.name} fragt, was du dazu sagst.`
+        : `Der „${RIVAL}“ hat versucht, dein Team abzuwerben – aber niemand wollte wechseln.`;
+    },
+    options: (s) => {
+      const m = poachTarget(s);
+      if (!m) return [{ label: 'Gut so', hint: 'Das Team hält zusammen', apply: (st) => result(st, 'Treues Team', 'Niemand geht.', '🤝') }];
+      return [
+        {
+          label: 'Gehalt erhöhen',
+          hint: `+12 % Lohn für ${m.name} · bleibt motiviert`,
+          apply: (st) => {
+            raiseWage(st, m.id);
+            result(st, `${m.name} bleibt`, 'Mehr Lohn – und das gute Gefühl, gebraucht zu werden.', '🤝');
+          },
+        },
+        {
+          label: 'Einmaliger Bonus',
+          hint: '−300 € · Stimmung +',
+          cost: 300,
+          apply: (st) => {
+            st.cash -= 300;
+            st.dayStats.story -= 300;
+            const x = st.staff.find((y) => y.id === m.id);
+            if (x) x.morale = Math.min(1, x.morale + 0.25);
+            result(st, `${m.name} bleibt`, 'Der Bonus überzeugt – fürs Erste.', '💶');
+          },
+        },
+        {
+          label: 'Ziehen lassen',
+          hint: `${m.name} geht zum Rivalen`,
+          apply: (st) => {
+            fireStaff(st, m.id);
+            result(st, `${m.name} wechselt`, 'Eine Lücke im Team – unter 👥 findest du Bewerber.', '👋');
+          },
+        },
+      ];
+    },
+  },
+  rival_pricewar: {
+    id: 'rival_pricewar',
+    icon: '🏷️',
+    kicker: 'Preiskampf',
+    title: `Der „${RIVAL}“ senkt die Preise`,
+    text: () => `Neue Tafel vor dem „${RIVAL}“: „Alles 20 % billiger!“ Deine Stammgäste fragen schon, ob du mitziehst.`,
+    options: () => [
+      {
+        label: 'Mitziehen',
+        hint: 'Ganze Karte dauerhaft 10 % billiger',
+        apply: (s) => {
+          for (const m of s.menu) m.price = Math.max(1, Math.round(m.price * 0.9 * 2) / 2);
+          result(s, 'Preise gesenkt', 'Die Gäste bleiben – die Marge schrumpft. Unter 📋 kannst du später wieder anpassen.', '🏷️');
+        },
+      },
+      {
+        label: 'Nicht mitmachen',
+        hint: '4 Tage −12 % Gäste',
+        apply: (s) => {
+          addModifier(s, { id: 'pricewar', label: 'Preiskampf nebenan', icon: '🏷️', traffic: 0.88 }, 4);
+          result(s, 'Du bleibst bei deinen Preisen', 'Ein paar Schnäppchenjäger gehen rüber – die meisten kommen wieder.', '🏷️');
+        },
+      },
+      {
+        label: 'Tagesgericht bewerben',
+        hint: '−200 € · 4 Tage nur −4 % Gäste',
+        cost: 200,
+        apply: (s) => {
+          s.cash -= 200;
+          s.dayStats.story -= 200;
+          addModifier(s, { id: 'pricewar', label: 'Tagesgericht-Plakate', icon: '⭐', traffic: 0.96 }, 4);
+          result(s, 'Plakate hängen', 'Dein Tagesgericht hält mit, ohne die ganze Karte zu verramschen. Tipp: unter 📋 ein Tagesgericht wählen.', '⭐');
+        },
+      },
+    ],
+  },
+  rival_end: {
+    id: 'rival_end',
+    icon: '🥄',
+    kicker: 'Konkurrenz',
+    title: `Wie läuft es beim „${RIVAL}“?`,
+    text: (s) =>
+      s.rating >= 3.7
+        ? `Der „${RIVAL}“ hat gegen dich keine Chance: Heute hängt ein Schild an der Tür – „Wir schließen“. Seine Gäste suchen ein neues Lieblingslokal.`
+        : `Der „${RIVAL}“ hat sich festgesetzt und nimmt dir weiter Gäste weg. Mit besserer Bewertung (ab 3,7 ★) hättest du ihn abgehängt.`,
+    options: (s) =>
+      s.rating >= 3.7
+        ? [
+            {
+              label: 'Die Gäste willkommen heißen',
+              hint: '4 Tage +10 % Gäste',
+              apply: (st) => {
+                addModifier(st, { id: 'rivalGone', label: `Gäste vom ${RIVAL}`, icon: '🎉', traffic: 1.1 }, 4);
+                st.story.flags = st.story.flags.filter((f) => f !== 'rival');
+                rep(st, 4);
+                result(st, 'Konkurrenz besiegt', 'Das Viertel gehört wieder dir.', '🎉');
+              },
+            },
+          ]
+        : [
+            {
+              label: 'Dranbleiben',
+              hint: '2 Wochen −5 % Gäste, dann nächste Runde',
+              apply: (st) => {
+                addModifier(st, { id: 'rival', label: `${RIVAL} nebenan`, icon: '🥄', traffic: 0.95 }, 14);
+                schedule(st, 'rival_end', 14);
+                result(st, 'Der Kampf geht weiter', 'Bessere Bewertungen sind die beste Waffe.', '🥄');
+              },
+            },
+          ],
+  },
   // ---------------------------------------------------- location storylines
   old_christmas: {
     id: 'old_christmas',
@@ -1344,4 +1510,20 @@ function shortageDish(s: SimState): string | null {
 function shortageDishName(s: SimState): string {
   const id = shortageDish(s);
   return (id && recipeOf(s, id)?.name) || 'ein Hauptgericht';
+}
+
+
+/** The rival storyline: poaching, price war and the showdown follow. */
+function startRival(s: SimState): void {
+  flag(s, 'rival');
+  schedule(s, 'rival_poach', 4, 11);
+  schedule(s, 'rival_pricewar', 8);
+  schedule(s, 'rival_end', 14);
+}
+
+/** The rival wants your best person (waiter or cook). */
+function poachTarget(s: SimState): SimState['staff'][number] | null {
+  const pool = s.staff.filter((m) => m.role === 'waiter' || m.role === 'cook');
+  if (pool.length < 2) return null;
+  return [...pool].sort((a, b) => b.skill - a.skill || a.id - b.id)[0] ?? null;
 }
