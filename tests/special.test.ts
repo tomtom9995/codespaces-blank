@@ -39,3 +39,33 @@ describe('daily special', () => {
     if (drink) expect(applyCommand(s, { type: 'setSpecial', recipeId: drink.recipeId }).ok).toBe(false);
   });
 });
+
+describe('regulars and the daily special', () => {
+  it('a special wish is fulfilled by choosing that dish as special', async () => {
+    const { regularsEvening } = await import('../src/sim/regulars');
+    const s = createDemoState(4);
+    const r = s.regulars[0]!;
+    const id = mains(s)[0]!;
+    r.wish = { kind: 'special', recipe: id, since: s.day };
+    const before = r.loyalty;
+    regularsEvening(s);
+    expect(r.wish).not.toBeNull(); // not yet
+    applyCommand(s, { type: 'setSpecial', recipeId: id });
+    regularsEvening(s);
+    expect(r.wish).toBeNull();
+    expect(r.loyalty).toBe(Math.min(5, before + 1));
+  });
+
+  it('special wishes do come up over time', async () => {
+    const { regularsMorning } = await import('../src/sim/regulars');
+    const s = createDemoState(4);
+    let seen = false;
+    for (let d = 1; d < 80 && !seen; d++) {
+      s.day = d;
+      for (const r of s.regulars) r.wish = null;
+      regularsMorning(s);
+      seen = s.regulars.some((r) => r.wish?.kind === 'special');
+    }
+    expect(seen).toBe(true);
+  });
+});

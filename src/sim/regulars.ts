@@ -10,10 +10,15 @@
 import { CUISINES, FIRST_NAMES, LAST_NAMES } from './content';
 import { ambienceScore } from './feedback';
 import { recipeOf } from './menu';
+import { activeSpecial } from './special';
 import type { SimState } from './state';
 import { addStoryModifier } from './story';
 
-export type Wish = { kind: 'dish'; recipe: string; since: number } | { kind: 'ambience'; since: number };
+export type Wish =
+  | { kind: 'dish'; recipe: string; since: number }
+  | { kind: 'ambience'; since: number }
+  /** A dish already on the menu as the daily special (B13). */
+  | { kind: 'special'; recipe: string; since: number };
 
 export interface Regular {
   id: number;
@@ -54,16 +59,27 @@ function missingDishes(state: SimState): string[] {
   return CUISINES[state.setup.cuisine].recipes.filter((r) => r.course !== 'drink' && !onMenu.has(r.id)).map((r) => r.id);
 }
 
+/** Dishes on the menu that could become the daily special (not drinks, not the current one). */
+function specialCandidates(state: SimState): string[] {
+  const current = activeSpecial(state);
+  return state.menu.map((m) => m.recipeId).filter((id) => id !== current && recipeOf(state, id)?.course !== 'drink');
+}
+
 export function wishText(state: SimState, r: Regular): string {
   if (!r.wish) return 'Zufrieden – kommt gern wieder';
   const w = r.wish;
   if (w.kind === 'ambience') return 'Wünscht sich ein gemütlicheres Lokal (Ambiente 60 %)';
+  if (w.kind === 'special') {
+    const sp = recipeOf(state, w.recipe);
+    return `Hätte gern ${sp ? `${sp.icon} ${sp.name}` : 'ein bestimmtes Gericht'} als ⭐ Tagesgericht`;
+  }
   const rec = recipeOf(state, w.recipe) ?? CUISINES[state.setup.cuisine].recipes.find((x) => x.id === w.recipe);
   return `Wünscht sich ${rec ? `${rec.icon} ${rec.name}` : 'ein neues Gericht'} auf der Karte`;
 }
 
 function fulfilled(state: SimState, w: Wish): boolean {
   if (w.kind === 'ambience') return ambienceScore(state) >= 0.6;
+  if (w.kind === 'special') return activeSpecial(state) === w.recipe;
   return state.menu.some((m) => m.recipeId === w.recipe);
 }
 
@@ -77,7 +93,10 @@ export function regularsMorning(state: SimState): void {
   for (const r of state.regulars) {
     if (r.wish || rand(state, r.id) > 0.25) continue;
     const dishes = missingDishes(state);
-    if (dishes.length > 0 && rand(state, r.id + 1) < 0.7) {
+    const specials = specialCandidates(state);
+    if (specials.length > 0 && rand(state, r.id + 3) < 0.3) {
+      r.wish = { kind: 'special', recipe: specials[Math.floor(rand(state, r.id + 4) * specials.length)]!, since: state.day };
+    } else if (dishes.length > 0 && rand(state, r.id + 1) < 0.7) {
       r.wish = { kind: 'dish', recipe: dishes[Math.floor(rand(state, r.id + 2) * dishes.length)]!, since: state.day };
     } else if (ambienceScore(state) < 0.6) {
       r.wish = { kind: 'ambience', since: state.day };
