@@ -50,7 +50,7 @@ async function initialState(root: HTMLElement): Promise<SimState> {
   return createNewGame(params.seed ?? Math.floor(Math.random() * 1e9), setup);
 }
 
-function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement): void {
+async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement): Promise<void> {
   applyTheme(sim.setup.theme);
   document.body.style.background = themeBackground(sim.setup.theme);
   document.title = `${sim.setup.name} – Restaurant-Simulator`;
@@ -62,7 +62,9 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
 
   const clock = createClock(1);
   const quality = getPref('quality') === 'fast' ? 'fast' : 'high';
-  const view = createView(canvas, sim.grid.width, sim.grid.depth, cellOf(sim.grid, sim.entrance), quality);
+  // ?webgl=1 forces the WebGL2 backend (for comparisons / troubleshooting).
+  const forceWebGL = new URLSearchParams(location.search).get('webgl') === '1';
+  const view = await createView(canvas, sim.grid.width, sim.grid.depth, cellOf(sim.grid, sim.entrance), quality, forceWebGL);
   view.objects.sync(sim.objects);
   view.lot.update(sim);
 
@@ -352,6 +354,7 @@ function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement
         served: sim.stats.guestsServed,
         lost: sim.stats.guestsLost,
         zoom: view.rig.zoom,
+      backend: view.backend,
         drawCalls: info.calls,
         triangles: info.triangles,
         pixelRatio: view.renderer.getPixelRatio(),

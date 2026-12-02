@@ -15,6 +15,11 @@ function commitSha(): string {
 
 export default defineConfig({
   base: './',
+  resolve: {
+    // One three.js instance for everything: core + WebGPU renderer (with WebGL2 fallback).
+    // Examples under three/examples/jsm import 'three', so they share it too.
+    alias: [{ find: /^three$/, replacement: 'three/webgpu' }],
+  },
   define: {
     __BUILD_SHA__: JSON.stringify(commitSha()),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),

@@ -10,6 +10,7 @@ export interface DebugInfo {
   drawCalls: number;
   triangles: number;
   pixelRatio: number;
+  backend: string;
 }
 
 /** FPS + sim info overlay, and the eruda console (loaded lazily, debug only). */
@@ -21,7 +22,7 @@ export function mountDebug(root: HTMLElement): { update(info: DebugInfo): void }
   return {
     update: (i) => {
       el.textContent =
-        `FPS  ${i.fps.toFixed(0)}\n` +
+        `${i.backend}  FPS ${i.fps.toFixed(0)}\n` +
         `Tick ${i.tick}  Obj ${i.objects}\n` +
         `Gäste ${i.guests} (${i.groups} Gr.)\n` +
         `Bedient ${i.served}  Verloren ${i.lost}\n` +

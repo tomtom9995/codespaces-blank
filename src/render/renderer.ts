@@ -1,8 +1,7 @@
 import * as THREE from 'three';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { PMREMGenerator, PostProcessing, WebGPURenderer } from 'three/webgpu';
+import { pass } from 'three/tsl';
+import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { CameraRig } from './cameraRig';
 import { DayLight } from './daylight';
@@ -22,7 +21,9 @@ export const MAX_PIXEL_RATIO = 2;
 export type Quality = 'high' | 'fast';
 
 export interface View {
-  renderer: THREE.WebGLRenderer;
+  renderer: WebGPURenderer;
+  /** 'WebGPU' or 'WebGL2' (fallback when the browser has no WebGPU). */
+  backend: 'WebGPU' | 'WebGL2';
   scene: THREE.Scene;
   rig: CameraRig;
   marker: THREE.Mesh;
@@ -46,14 +47,18 @@ export interface View {
   render(dt: number): void;
 }
 
-export function createView(
+export async function createView(
   canvas: HTMLCanvasElement,
   gridWidth: number,
   gridDepth: number,
   entrance: { x: number; z: number },
   quality: Quality = 'high',
-): View {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  forceWebGL = false,
+): Promise<View> {
+  // WebGPU where available, otherwise the renderer falls back to WebGL2 by itself.
+  const renderer = new WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance', forceWebGL });
+  await renderer.init();
+  const backend: View['backend'] = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -64,7 +69,7 @@ export function createView(
 
   const scene = new THREE.Scene();
   // Soft image-based lighting for nicer shading of every material.
-  const pmrem = new THREE.PMREMGenerator(renderer);
+  const pmrem = new PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   // Little ambient IBL: shading comes mostly from the sun → more contrast.
   scene.environmentIntensity = 0.12;
@@ -97,12 +102,12 @@ export function createView(
   const bounds = new THREE.Box2(new THREE.Vector2(-2, -2), new THREE.Vector2(gridWidth + 1, gridDepth + 4));
   const rig = new CameraRig(center, bounds);
 
-  // Post-processing: bloom makes lamps, windows and neon glow at night.
-  const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, rig.camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.35, 0.5, 0.93);
-  composer.addPass(bloom);
-  composer.addPass(new OutputPass());
+  // Post-processing (TSL, works on WebGPU and WebGL2): bloom makes lamps and windows glow.
+  const post = new PostProcessing(renderer);
+  const scenePass = pass(scene, rig.camera);
+  const sceneColor = scenePass.getTextureNode('output');
+  const bloomPass = bloom(sceneColor, 0.35, 0.5, 0.93);
+  post.outputNode = sceneColor.add(bloomPass);
   let q: Quality = quality;
 
   const setQuality = (next: Quality) => {
@@ -120,16 +125,13 @@ export function createView(
     const dpr = Math.min(window.devicePixelRatio || 1, q === 'high' ? MAX_PIXEL_RATIO : 1.5);
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
-    composer.setPixelRatio(dpr);
-    composer.setSize(w, h);
-    // Bloom at reduced resolution keeps phones fast.
-    bloom.resolution.set(w / 2, h / 2);
     rig.resize(w, h);
   };
   setQuality(quality);
 
   return {
     renderer,
+    backend,
     scene,
     rig,
     marker,
@@ -166,10 +168,11 @@ export function createView(
         fog.near = rig.distance + 10;
         fog.far = rig.distance + 55;
       }
-      bloom.strength = daylight.bloom;
+      // TSL bloom is a bit softer than the old UnrealBloomPass: scale up to match.
+      bloomPass.strength.value = daylight.bloom * 1.5;
       objects.updateLamps(daylight.lamps);
       lot.setDaylight(daylight.lamps, daylight.sun.intensity);
-      if (q === 'high') composer.render(dt);
+      if (q === 'high') post.render();
       else renderer.render(scene, rig.camera);
     },
   };
