@@ -42,6 +42,7 @@ import { mountModal } from './ui/sheet';
 import { BenchRecorder, budgetLines, pageBytes } from './app/bench';
 import { mountOperationsPanel } from './ui/operationsPanel';
 import { mountOptionsPanel } from './ui/optionsPanel';
+import { mountHelpPanel } from './ui/helpPanel';
 import { SEASON_INFO, WEATHER_INFO, daysLeftInSeason, hourOfDay, season, weekdayName } from './sim/calendar';
 import { mountReport } from './ui/report';
 import { mountSelectionPanel } from './ui/selectionPanel';
@@ -234,7 +235,9 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
       toast('🎥 Kamera folgt – zum Beenden wischen');
     },
   });
+  const helpPanel = mountHelpPanel(uiRoot);
   const careerPanel = mountCareerPanel(uiRoot, {
+    onHelp: () => helpPanel.open(0),
     onMove: (id) => {
       run({ type: 'relocate', to: id }, id ? '🚚 Umzug geplant – heute Nacht geht es los' : 'Umzug abgesagt');
       careerPanel.refresh(sim);
@@ -298,6 +301,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onToggleTidy: () => setPref('tidy', getPref('tidy') === 'spread' ? 'compact' : 'spread'),
     tidyLabel: () => (getPref('tidy') === 'spread' ? '🧹 Aufräumen: gleichmäßig verteilt' : '🧹 Aufräumen: kompakt (mehr Platz)'),
     voiceLabel: () => voice.label,
+    onHelp: () => helpPanel.open(0),
     onExport: () => encodeSave(sim),
     onImport: async (code) => {
       try {

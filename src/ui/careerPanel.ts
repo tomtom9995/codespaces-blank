@@ -8,7 +8,7 @@ import { mountSheet } from './sheet';
 import { meter } from './tabs';
 
 /** Career: current level, goals for the next one, what unlocks, fixed costs and break-even. */
-export function mountCareerPanel(root: HTMLElement, h: { onMove(id: MoveId | null): void }) {
+export function mountCareerPanel(root: HTMLElement, h: { onMove(id: MoveId | null): void; onHelp(): void }) {
   const sheet = mountSheet(root, '🎯 Dein Weg');
   let lastKey = '';
 
@@ -123,6 +123,12 @@ export function mountCareerPanel(root: HTMLElement, h: { onMove(id: MoveId | nul
       ),
     );
     out.push(fix);
+    out.push(
+      button('btn wide', '❓ Wie funktioniert das Spiel?', () => {
+        sheet.close();
+        h.onHelp();
+      }),
+    );
     sheet.body.replaceChildren(...out);
   };
 

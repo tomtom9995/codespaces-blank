@@ -16,6 +16,7 @@ export interface OptionsHandlers {
   onToggleTidy(): void;
   tidyLabel(): string;
   /** Current game as a save code. */
+  onHelp(): void;
   onExport(): Promise<string>;
   /** Loads a save code; returns an error text or null (the page then reloads). */
   onImport(code: string): Promise<string | null>;
@@ -125,7 +126,12 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
     area.focus();
     codeBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   });
+  const help = button('btn wide', '❓ Wie funktioniert …?', () => {
+    sheet.close();
+    h.onHelp();
+  });
   sheet.body.append(
+    help,
     music,
     voice,
     tidy,

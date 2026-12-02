@@ -1753,3 +1753,23 @@ body {
 .special-chips .btn.small {
   min-height: 44px;
 }
+
+.help-topic {
+  background: #fffaf4;
+  border-radius: 12px;
+  margin-bottom: 8px;
+  padding: 0 12px;
+}
+.help-topic summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+.help-topic p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #4a3a30;
+}
