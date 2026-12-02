@@ -246,7 +246,7 @@ export function startNextDay(state: SimState): boolean {
   runPlannedMove(state);
   if (state.plannedTidy) {
     state.plannedTidy = false;
-    autoArrange(state);
+    autoArrange(state, state.tidyStyle ?? 'compact');
   }
   state.phase = 'running';
   state.day += 1;

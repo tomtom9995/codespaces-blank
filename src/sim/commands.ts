@@ -25,7 +25,7 @@ import { startLeaving } from './guests';
 import { unlockFixture, type FixtureError } from './fixtures';
 import { cancelDelivery, setDeliveryPaused, signDelivery } from './delivery';
 import { bookCourse } from './training';
-import { autoArrange } from './arrange';
+import { autoArrange, type ArrangeStyle } from './arrange';
 import { setShift, type Shift } from './shifts';
 import { planMove, type MoveId } from './relocation';
 import {
@@ -58,7 +58,7 @@ export type Command =
   | { type: 'acceptDeal'; id: number }
   | { type: 'unlockFixture'; id: number }
   | { type: 'signDelivery' }
-  | { type: 'autoArrange' }
+  | { type: 'autoArrange'; style?: ArrangeStyle }
   | { type: 'setShift'; id: number; shift: Shift }
   | { type: 'relocate'; to: MoveId | null }
   | { type: 'bookCourse'; staffId: number; course: string }
@@ -138,10 +138,11 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
       return r === true ? { ok: true } : fail(r);
     }
     case 'autoArrange': {
-      const r = autoArrange(state);
+      const r = autoArrange(state, cmd.style ?? 'compact');
       if (r === 'busy') {
         // Guests at the tables: tidy up tonight instead.
         state.plannedTidy = true;
+        state.tidyStyle = cmd.style ?? 'compact';
         return { ok: true, id: -1 };
       }
       if (r === 'noSpace') return fail('arrangeNoGain');

@@ -46,3 +46,24 @@ describe('auto tidy', () => {
     expect(arrivalsPerMinute(s)).toBeGreaterThan(day1);
   });
 });
+
+describe('tidy styles', () => {
+  it('spread keeps every table reachable and spaces them out', () => {
+    const s = createDemoState(7);
+    const tables = tableCount(s);
+    const r = autoArrange(s, 'spread');
+    expect(typeof r).toBe('object');
+    expect(tableCount(s)).toBe(tables);
+    expect(blockedObjects(s)).toEqual([]);
+    const t = s.objects.filter((o) => o.type === 'table2' || o.type === 'table4');
+    const minGap = Math.min(...t.flatMap((a, i) => t.slice(i + 1).map((b) => Math.abs(a.x - b.x) + Math.abs(a.z - b.z))));
+    expect(minGap).toBeGreaterThanOrEqual(3);
+  });
+
+  it('is fast enough for a phone (well under a second headless)', () => {
+    const s = createDemoState(7);
+    const t = performance.now();
+    autoArrange(s, 'compact');
+    expect(performance.now() - t).toBeLessThan(600);
+  });
+});
