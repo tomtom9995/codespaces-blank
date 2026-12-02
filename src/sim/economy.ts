@@ -125,6 +125,7 @@ export function endDay(state: SimState): DayReport {
   const club = runClub(state);
   ds.club = club.profit;
   ds.clubGuests = club.guests;
+  if (club.note) ds.notes.push(club.note);
   const card = state.cardPayment ? CARD_TERMINAL_PER_DAY : 0;
   ds.cardFees = round2(ds.cardFees + card);
   state.cash -= card;

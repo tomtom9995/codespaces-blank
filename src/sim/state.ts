@@ -44,7 +44,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 
 export interface PlacedObject {
   id: number;
@@ -341,6 +341,8 @@ export interface Totals {
 
 export type TipPolicy = 'staff' | 'pool' | 'house';
 export type AnnexKind = 'kiosk' | 'cafe' | 'imbiss';
+export type ClubNights = 'sat' | 'weekend' | 'thuSat' | 'daily';
+export type ClubDj = 'none' | 'booked' | 'resident';
 
 export interface Expansions {
   /** 0 = none, 1 = two rows, 2 = three rows. */
@@ -348,7 +350,17 @@ export interface Expansions {
   /** 0 = none, 1 = half, 2 = full garden. */
   garden: { level: number };
   annex: { kind: AnnexKind | null; level: number };
-  cellar: { dug: boolean; club: boolean; level: number; nights: 'weekend' | 'daily'; entry: number };
+  cellar: {
+    dug: boolean;
+    club: boolean;
+    level: number;
+    nights: ClubNights;
+    entry: number;
+    /** Crew per club night and the DJ. */
+    barStaff: number;
+    security: number;
+    dj: ClubDj;
+  };
 }
 
 export interface CalendarState {
@@ -553,7 +565,7 @@ export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SE
       terrace: { level: 0, permitUntil: 0 },
       garden: { level: 0 },
       annex: { kind: null, level: 0 },
-      cellar: { dug: false, club: false, level: 1, nights: 'weekend', entry: 8 },
+      cellar: { dug: false, club: false, level: 1, nights: 'weekend', entry: 8, barStaff: 2, security: 1, dj: 'booked' },
     },
     story: createStory(),
     phase: 'running',
@@ -646,7 +658,7 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
       terrace: { level: 0, permitUntil: 0 },
       garden: { level: 0 },
       annex: { kind: null, level: 0 },
-      cellar: { dug: false, club: false, level: 1, nights: 'weekend', entry: 8 },
+      cellar: { dug: false, club: false, level: 1, nights: 'weekend', entry: 8, barStaff: 2, security: 1, dj: 'booked' },
     };
     save.version = 6;
   }
@@ -744,6 +756,12 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     }
     save.dayStats = { ...emptyDayStats(), ...(save.dayStats as DayStats) };
     save.version = 15;
+  }
+  if (save.version === 15) {
+    // v15 → v16: club crew (the old flat costs matched 2 bar staff, 1 security, a booked DJ).
+    const e = save.expansions as Expansions;
+    e.cellar = { ...{ barStaff: 2, security: 1, dj: 'booked' as const }, ...(e.cellar as object) } as Expansions['cellar'];
+    save.version = 16;
   }
   return save;
 }

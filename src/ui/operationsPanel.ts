@@ -1,3 +1,5 @@
+import { CLUB_CREW, CLUB_NIGHTS, DJ_INFO, clubNightCosts } from '../sim/business';
+import type { ClubDj, ClubNights } from '../sim/state';
 import { DELIVERY, deliveryManager, deliveryRate, openDeliveries } from '../sim/delivery';
 import { LEVELS, isUnlocked, unlockLevel, type Feature } from '../sim/career';
 import {
@@ -298,19 +300,43 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
           `Stufe ${c.level}/${MAX_CLUB_LEVEL} · ${clubCapacity(c.level)} Plätze · Auslastung heute ca. ${Math.round(clubPopularity(s) * 100)} %${last ? ` · letzte Nacht ${last.clubGuests} Gäste, ${formatMoney(last.club)}` : ''}`,
         ),
       );
+      // Club nights, crew and DJ.
+      const set = (patch: { nights?: ClubNights; entry?: number; barStaff?: number; security?: number; dj?: ClubDj }) =>
+        run({ type: 'setClub', nights: c.nights, entry: c.entry, barStaff: c.barStaff, security: c.security, dj: c.dj, ...patch });
+      cBox.append(el('div', 'section-title', 'Club-Nächte'));
       const nights = el('div', 'select-actions');
-      for (const [n, label] of [
-        ['weekend', 'Nur Fr + Sa'],
-        ['daily', 'Jede Nacht'],
-      ] as const) {
-        const b = button(`btn small ${c.nights === n ? 'active' : ''}`, label, () => run({ type: 'setClub', nights: n, entry: c.entry }));
-        nights.append(b);
+      for (const n of Object.keys(CLUB_NIGHTS) as ClubNights[]) {
+        nights.append(button(`btn small ${c.nights === n ? 'active' : ''}`, CLUB_NIGHTS[n].label, () => set({ nights: n })));
       }
-      cBox.append(nights);
+      cBox.append(nights, el('div', 'choice-desc', 'Samstag ist die große Nacht, unter der Woche kommen deutlich weniger.'));
+      cBox.append(el('div', 'section-title', 'Crew pro Club-Nacht'));
       cBox.append(
-        stepper(`Eintritt (fair ${formatMoney(CLUB_FAIR_ENTRY)})`, formatMoney(c.entry), () =>
-          run({ type: 'setClub', nights: c.nights, entry: c.entry - 1 }),
-        () => run({ type: 'setClub', nights: c.nights, entry: c.entry + 1 }),
+        stepper(
+          `🍸 Barpersonal (je ${formatMoney(CLUB_CREW.barPerNight)}, ~${CLUB_CREW.guestsPerBar} Gäste)`,
+          String(c.barStaff),
+          () => set({ barStaff: c.barStaff - 1 }),
+          () => set({ barStaff: c.barStaff + 1 }),
+        ),
+        stepper(
+          `🛡️ Security (je ${formatMoney(CLUB_CREW.securityPerNight)}, ~1 pro ${CLUB_CREW.guestsPerSecurity} Gäste)`,
+          String(c.security),
+          () => set({ security: c.security - 1 }),
+          () => set({ security: c.security + 1 }),
+        ),
+      );
+      cBox.append(el('div', 'section-title', 'DJ'));
+      for (const d of Object.keys(DJ_INFO) as ClubDj[]) {
+        const b = button(`choice ${c.dj === d ? 'active' : ''}`, '', () => set({ dj: d }));
+        b.append(el('div', 'choice-title', `${c.dj === d ? '✅ ' : ''}🎧 ${DJ_INFO[d].label}`), el('div', 'choice-desc', DJ_INFO[d].hint));
+        cBox.append(b);
+      }
+      cBox.append(el('div', 'choice-desc', `Kosten pro Club-Nacht: ${formatMoney(clubNightCosts(s))}${c.dj === 'resident' ? ` + Resident-DJ ${formatMoney(CLUB_CREW.djResidentPerDay)} pro Tag` : ''}`));
+      cBox.append(
+        stepper(
+          `Eintritt (fair ${formatMoney(CLUB_FAIR_ENTRY)})`,
+          formatMoney(c.entry),
+          () => set({ entry: c.entry - 1 }),
+          () => set({ entry: c.entry + 1 }),
         ),
       );
       if (c.level < MAX_CLUB_LEVEL) {
