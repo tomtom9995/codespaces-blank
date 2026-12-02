@@ -1,6 +1,7 @@
 import { COURSES, COURSE_NAMES, INGREDIENTS, type Recipe } from '../sim/content';
 import { MAX_MENU_ITEMS, portionCost, priceFactor, recipeOf } from '../sim/menu';
 import type { SimState } from '../sim/state';
+import { SEASON_INFO, season } from '../sim/calendar';
 import { SPECIAL, activeSpecial, specialFreshness } from '../sim/special';
 import { CUISINES } from '../sim/content';
 import { button, el } from './dom';
@@ -20,6 +21,13 @@ export interface MenuHandlers {
 type Tab = 'menu' | 'recipes' | 'ingredients';
 
 /** Speisekarte: current menu with prices, recipe book, ingredient quality. */
+/** Seasonal dishes: in season or when they come back. */
+function seasonTag(s: SimState, r: Recipe): string {
+  if (!r.season) return '';
+  const info = SEASON_INFO[r.season];
+  return r.season === season(s) ? ` · ${info.icon} Saison!` : ` · ⛔ nur im ${info.name}`;
+}
+
 export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
   const sheet = mountSheet(root, '📋 Speisekarte');
   let tab: Tab = 'menu';
@@ -48,7 +56,7 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
       el(
         'div',
         'row-sub',
-        `${r.course === 'drink' ? 'Getränk' : `Schwierigkeit ${skillStars(r.difficulty)}`} · Einsatz ${formatMoneyExact(portionCost(s, r.id))}`,
+        `${r.course === 'drink' ? 'Getränk' : `Schwierigkeit ${skillStars(r.difficulty)}`} · Einsatz ${formatMoneyExact(portionCost(s, r.id))}${seasonTag(s, r)}`,
       ),
     );
     row.append(main, ...right);
@@ -102,8 +110,8 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
         const row = el('div', 'row dish-row');
         const main = el('div', 'row-main');
         const mood = f > 1.3 ? 'Zu teuer' : f > 1.08 ? 'Etwas teuer' : f < 0.85 ? 'Sehr günstig' : 'Fair';
-        const sub = el('div', 'row-sub', `Fair ${formatMoney(r.basePrice)} · ${mood}`);
-        sub.dataset.mood = f > 1.3 ? 'bad' : f > 1.08 ? 'warn' : 'ok';
+        const sub = el('div', 'row-sub', `Fair ${formatMoney(r.basePrice)} · ${mood}${seasonTag(s, r)}`);
+        sub.dataset.mood = r.season && r.season !== season(s) ? 'warn' : f > 1.3 ? 'bad' : f > 1.08 ? 'warn' : 'ok';
         main.append(el('div', 'row-title', `${activeSpecial(s) === r.id ? '⭐ ' : ''}${r.icon} ${r.name}`), sub);
         const minus = button('btn round small-round', '−', () => h.onPrice(r.id, m.price - 0.5));
         const plus = button('btn round small-round', '+', () => h.onPrice(r.id, m.price + 0.5));

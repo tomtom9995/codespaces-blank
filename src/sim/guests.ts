@@ -1,3 +1,4 @@
+import { orderable, seasonalTraffic, seasonalWeight } from './seasonal';
 import { specialPrice, specialTraffic, specialWeight } from './special';
 import { barOpen } from './staff';
 import { TICKS_PER_SECOND } from './clock';
@@ -92,6 +93,7 @@ export function arrivalsPerMinute(state: SimState): number {
     calendarTraffic(state) *
     storyTraffic(state) *
     specialTraffic(state) *
+    seasonalTraffic(state) *
     (0.4 + 0.2 * state.rating) *
     openingRamp(state)
   );
@@ -325,9 +327,9 @@ export function seatGroup(state: SimState, group: Group): boolean {
 function pickItem(state: SimState, course: Course, sensitivity: number): string | null {
   // Dishes out of stock (supplier shortage) cannot be ordered.
   const out = storyUnavailable(state);
-  const items = itemsForCourse(state, course).filter((m) => !out.has(m.recipeId));
+  const items = itemsForCourse(state, course).filter((m) => !out.has(m.recipeId) && orderable(state, recipeOf(state, m.recipeId)));
   if (items.length === 0) return null;
-  const weights = items.map((m) => dishWeight(state, m, sensitivity) * specialWeight(state, m.recipeId));
+  const weights = items.map((m) => dishWeight(state, m, sensitivity) * specialWeight(state, m.recipeId) * seasonalWeight(state, m.recipeId));
   const total = weights.reduce((a, b) => a + b, 0);
   let r = nextFloat(state.rng) * total;
   for (let k = 0; k < items.length; k++) {
