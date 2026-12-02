@@ -19,6 +19,7 @@ import { Traffic } from './traffic';
 import { Passersby } from './passersby';
 import { SteamLayer } from './steam';
 import { CoinBursts } from './coins';
+import { BlockedMarkers } from './blocked';
 
 export type Quality = 'low' | 'medium' | 'high';
 
@@ -68,6 +69,7 @@ export interface View {
   passersby: Passersby;
   steam: SteamLayer;
   coins: CoinBursts;
+  blocked: BlockedMarkers;
   /** Id of the object under a screen point (raycast on meshes), or 0. */
   pickObject(x: number, y: number): number;
   /** Id of the person (guest/staff) under a screen point, or 0. */
@@ -144,7 +146,8 @@ export async function createView(
   const passersby = new Passersby(gridDepth + 6.6);
   const steam = new SteamLayer();
   const coins = new CoinBursts();
-  scene.add(traffic.group, passersby.group, steam.group, coins.group);
+  const blocked = new BlockedMarkers();
+  scene.add(traffic.group, passersby.group, steam.group, coins.group, blocked.group);
   const raycaster = new THREE.Raycaster();
   raycaster.layers.enable(PICK_LAYER);
   const ndc = new THREE.Vector2();
@@ -214,6 +217,7 @@ export async function createView(
     passersby,
     steam,
     coins,
+    blocked,
     pickObject: (x, y) => {
       ndc.set((x / canvas.clientWidth) * 2 - 1, -(y / canvas.clientHeight) * 2 + 1);
       raycaster.setFromCamera(ndc, rig.camera);
@@ -251,6 +255,7 @@ export async function createView(
       traffic.update(dt);
       passersby.update(dt, performance.now() / 1000);
       coins.update(dt);
+      blocked.update(performance.now() / 1000);
       // Fog starts behind the restaurant, whatever the zoom: only the far edges fade.
       const fog = scene.fog as THREE.Fog | null;
       if (fog) {

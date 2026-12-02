@@ -30,6 +30,7 @@ import { runOnboarding } from './ui/onboarding';
 import { loadingScreen } from './ui/loading';
 import { mountStaffCard } from './ui/staffCard';
 import { mountFinancePanel } from './ui/financePanel';
+import { blockedObjects } from './sim/world';
 import { button, el } from './ui/dom';
 import { mountModal } from './ui/sheet';
 import { BenchRecorder, budgetLines, pageBytes } from './app/bench';
@@ -497,6 +498,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     benchFrame(dt);
     // Live staff card (task and mood change while it is open).
     if (frameNo % 15 === 0) {
+      view.blocked.set(blockedObjects(sim));
       staffCard.refresh(sim);
       financePanel.refresh(sim);
     }

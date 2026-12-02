@@ -3,7 +3,8 @@ import { LOCATIONS } from './content';
 import { ambienceScore } from './feedback';
 import { itemsForCourse, menuVariety } from './menu';
 import type { SimState } from './state';
-import { computeSeating } from './world';
+import { blockedObjects, computeSeating } from './world';
+import { tableNumberOf } from './tables';
 
 export type NeedId =
   | 'seats'
@@ -14,7 +15,8 @@ export type NeedId =
   | 'variety'
   | 'ambience'
   | 'staff'
-  | 'clean';
+  | 'clean'
+  | 'access';
 
 export interface Need {
   id: NeedId;
@@ -46,6 +48,27 @@ export function computeNeeds(state: SimState): Need[] {
 
   const needs: Need[] = [];
 
+  // Walkways: furniture nobody can reach (blocked by other furniture).
+  const blocked = blockedObjects(state);
+  if (blocked.length > 0) {
+    const tables = blocked.filter((o) => o.type === 'table2' || o.type === 'table4').map((o) => tableNumberOf(state, o.id));
+    const kitchen = blocked.some((o) => o.type === 'stove' || o.type === 'counter');
+    const what = [
+      tables.length ? `Tisch ${tables.join(', ')}` : '',
+      kitchen ? 'Küche/Theke' : '',
+      blocked.length > tables.length && !kitchen ? 'Stühle' : '',
+    ]
+      .filter(Boolean)
+      .join(' und ');
+    needs.push({
+      id: 'access',
+      icon: '🚧',
+      label: 'Wege',
+      value: 0,
+      advice: `${what}: Niemand kommt hin – Möbel versperren den Weg von der Tür. Möbel verschieben oder verkaufen, bis ein Gang frei ist.`,
+    });
+  }
+
   // Seats: groups turned away or waiting long for a table.
   {
     let value = clamp(Math.min(m.admitted, m.tableWait) * (seats > 0 ? 1 : 0));
@@ -55,6 +78,8 @@ export function computeNeeds(state: SimState): Need[] {
       advice = 'Ein Tisch hat keine Stühle – Stühle direkt daneben stellen.';
       value = Math.min(value, 0.6);
     }
+    // Blocked walkways make every seat useless – more tables would only make it worse.
+    if (blocked.length > 0) advice = 'Erst die Wege freiräumen (siehe 🚧 Wege) – mehr Tische helfen gerade nicht.';
     needs.push({ id: 'seats', icon: '🪑', label: 'Plätze', value, advice });
   }
 

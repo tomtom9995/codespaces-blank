@@ -7,6 +7,7 @@ import type { Candidate } from './state';
 import { approachCells, moveWalker, pathNextTo, pathTo, teleport } from './movement';
 import type { Order, SimState, Staff, Task } from './state';
 import { createTask, nextOpenTask, removeTask } from './tasks';
+import { tableNumberOf } from './tables';
 import { computeSeating, objectById } from './world';
 
 const WAITER_TASKS = ['serve', 'seat', 'collect', 'takeOrder', 'clean'] as const;
@@ -467,10 +468,7 @@ export function isCarrying(state: SimState, s: Staff): boolean {
 }
 
 /** "Tisch 3": tables numbered in placement order. */
-export function tableNumber(state: SimState, id: number): number {
-  const tables = state.objects.filter((o) => o.type === 'table2' || o.type === 'table4');
-  return tables.findIndex((o) => o.id === id) + 1;
-}
+export const tableNumber = tableNumberOf;
 
 /** What the staff member is doing right now, in German. */
 export function taskText(state: SimState, s: Staff): string {

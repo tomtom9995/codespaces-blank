@@ -5,7 +5,7 @@ import { findPath } from './pathfinding';
 import type { PlacedObject, SimState } from './state';
 import { cellBuildable, cellOpen, edgeOpen, reservedCells } from './zones';
 
-export type PlaceError = 'outOfBounds' | 'occupied' | 'reserved' | 'noCash' | 'locked';
+export type PlaceError = 'outOfBounds' | 'occupied' | 'reserved' | 'noCash' | 'locked' | 'blocksPath';
 export type SellError = 'notFound' | 'inUse';
 export type Result<E> = { ok: true; id: number } | { ok: false; error: E };
 
@@ -35,6 +35,7 @@ export function canPlace(
   x: number,
   z: number,
   rot: Rotation,
+  checkAccess = true,
 ): PlaceError | null {
   const cells = footprintCells(state, type, x, z, rot);
   if (!cells) return 'outOfBounds';
@@ -42,8 +43,96 @@ export function canPlace(
   if (cells.some((c) => reserved.includes(c))) return 'reserved';
   if (cells.some((c) => !cellBuildable(state, c % state.grid.width, Math.floor(c / state.grid.width)))) return 'locked';
   if (cells.some((c) => state.occupancy[c] !== 0)) return 'occupied';
+  if (checkAccess && blocksAccess(state, [{ type, cells }])) return 'blocksPath';
   if (state.cash < CATALOG[type].cost) return 'noCash';
   return null;
+}
+
+// ------------------------------------------------------------------ access
+
+/** Furniture people must be able to walk up to. */
+function needsAccess(type: ObjectType): boolean {
+  return isTable(type) || type === 'chair' || type === 'stove' || type === 'counter';
+}
+
+/**
+ * Walkable cells reachable on foot from the waiting spot inside the door.
+ * `assumeOpen`: treat built areas that are closed today (terrace without
+ * permit, bad weather) as open – for checking a layout while building.
+ */
+export function reachableCells(state: SimState, assumeOpen = false): Uint8Array {
+  const n = state.grid.width * state.grid.depth;
+  const seen = new Uint8Array(n);
+  const start = state.waitCell;
+  const w0 = state.grid.width;
+  const walk = assumeOpen
+    ? (i: number) => state.occupancy[i] === 0 && (cellOpen(state, i % w0, Math.floor(i / w0)) || cellBuildable(state, i % w0, Math.floor(i / w0)))
+    : (i: number) => isWalkable(state, i);
+  if (!walk(start)) return seen;
+  const queue = [start];
+  seen[start] = 1;
+  const w = state.grid.width;
+  while (queue.length > 0) {
+    const c = queue.pop()!;
+    const x = c % w;
+    const z = Math.floor(c / w);
+    for (const { x: dx, z: dz } of DIRS) {
+      if (!inBounds(state.grid, x + dx, z + dz)) continue;
+      const nb = cellIndex(state.grid, x + dx, z + dz);
+      if (seen[nb] || !walk(nb) || !edgeOpen(state, c, nb)) continue;
+      seen[nb] = 1;
+      queue.push(nb);
+    }
+  }
+  return seen;
+}
+
+/** Is any cell next to these cells reachable (through an open edge)? */
+function touches(state: SimState, cells: readonly number[], reach: Uint8Array): boolean {
+  const w = state.grid.width;
+  for (const c of cells) {
+    const x = c % w;
+    const z = Math.floor(c / w);
+    for (const { x: dx, z: dz } of DIRS) {
+      if (!inBounds(state.grid, x + dx, z + dz)) continue;
+      const nb = cellIndex(state.grid, x + dx, z + dz);
+      if (reach[nb] && edgeOpen(state, c, nb)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Objects nobody can walk up to (from the door): tables, chairs, stoves,
+ * counters. Furniture on cells closed today (terrace in winter) is skipped.
+ */
+export function blockedObjects(state: SimState, reach = reachableCells(state), assumeOpen = false): PlacedObject[] {
+  const w = state.grid.width;
+  return state.objects.filter((o) => {
+    if (!needsAccess(o.type)) return false;
+    const cells = footprintCells(state, o.type, o.x, o.z, o.rot) ?? [];
+    if (!assumeOpen && cells.some((c) => !cellOpen(state, c % w, Math.floor(c / w)))) return false;
+    return !touches(state, cells, reach);
+  });
+}
+
+/**
+ * Would occupying these cells cut someone off? True if a piece that is
+ * reachable now becomes unreachable, or a new table/stove/counter could not be reached.
+ */
+export function blocksAccess(state: SimState, parts: readonly { type: ObjectType; cells: readonly number[] }[]): boolean {
+  if (!parts.some((p) => p.cells.length > 0)) return false;
+  const before = new Set(blockedObjects(state, reachableCells(state, true), true).map((o) => o.id));
+  const saved = parts.flatMap((p) => p.cells.map((c) => [c, state.occupancy[c] ?? 0] as const));
+  for (const [c] of saved) state.occupancy[c] = -1;
+  try {
+    const reach = reachableCells(state, true);
+    if (blockedObjects(state, reach, true).some((o) => !before.has(o.id))) return true;
+    // The new table / stove / counter itself must be reachable (a chair may lean on its table).
+    return parts.some((p) => needsAccess(p.type) && p.type !== 'chair' && !touches(state, p.cells, reach));
+  } finally {
+    for (const [c, v] of saved) state.occupancy[c] = v;
+  }
 }
 
 export function placeObject(
@@ -52,8 +141,9 @@ export function placeObject(
   x: number,
   z: number,
   rot: Rotation = 0,
+  checkAccess = true,
 ): Result<PlaceError> {
-  const err = canPlace(state, type, x, z, rot);
+  const err = canPlace(state, type, x, z, rot, checkAccess);
   if (err) return { ok: false, error: err };
   const id = state.nextId++;
   state.objects.push({ id, type, x, z, rot });
@@ -222,13 +312,15 @@ export function canPlaceSet(state: SimState, id: SetId, x: number, z: number, ro
   const parts = setParts(id, x, z, rot);
   const seen = new Set<number>();
   for (const p of parts) {
-    const err = canPlace(state, p.type, p.x, p.z, p.rot);
+    const err = canPlace(state, p.type, p.x, p.z, p.rot, false);
     if (err && err !== 'noCash') return err;
     for (const c of footprintCells(state, p.type, p.x, p.z, p.rot) ?? []) {
       if (seen.has(c)) return 'occupied';
       seen.add(c);
     }
   }
+  const cells = parts.map((p) => ({ type: p.type, cells: footprintCells(state, p.type, p.x, p.z, p.rot) ?? [] }));
+  if (blocksAccess(state, cells)) return 'blocksPath';
   if (state.cash < setCost(id)) return 'noCash';
   return null;
 }
@@ -245,7 +337,7 @@ export function placeSet(
   if (err) return { ok: false, error: err };
   const ids: number[] = [];
   for (const p of setParts(id, x, z, rot)) {
-    const r = placeObject(state, p.type, p.x, p.z, p.rot);
+    const r = placeObject(state, p.type, p.x, p.z, p.rot, false);
     if (r.ok) ids.push(r.id);
   }
   return { ok: true, ids };
