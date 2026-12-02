@@ -30,12 +30,14 @@ import { gardenCost, permitCost, terraceCost } from '../sim/expansion';
 import type { Command } from '../sim/commands';
 import type { SimState, TipPolicy } from '../sim/state';
 import { outdoorOpen } from '../sim/zones';
+import { BRANCH, companyCash, freeLocations } from '../sim/branches';
+import { LOCATIONS } from '../sim/content';
 import { button, el } from './dom';
 import { formatMoney } from './format';
 import { mountSheet } from './sheet';
 import { tabs } from './tabs';
 
-type Tab = 'hours' | 'cash' | 'expand';
+type Tab = 'hours' | 'cash' | 'expand' | 'branches';
 
 const TIP_POLICIES: [TipPolicy, string, string][] = [
   ['staff', '🤵 Kellner behalten ihr Trinkgeld', 'Beste Stimmung bei den Kellnern.'],
@@ -54,6 +56,7 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
       ['hours', 'Zeiten'],
       ['cash', 'Kasse'],
       ['expand', 'Ausbau'],
+      ['branches', 'Filialen'],
     ],
     (t) => {
       tab = t;
@@ -354,22 +357,84 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
     );
   };
 
+  let armedSwitch = 0;
+  const renderBranches = (s: SimState) => {
+    content.append(
+      el('div', 'choice-desc', `🏢 Firmenkasse gesamt: ${formatMoney(companyCash(s))} · Du führst gerade ${LOCATIONS[s.setup.location].icon} ${s.setup.name}.`),
+    );
+    if (s.career.level < BRANCH.minLevel) {
+      content.append(
+        card(
+          '🏬 Filialen',
+          `🔒 Ab Stufe ${BRANCH.minLevel} (${LEVELS[BRANCH.minLevel - 1]!.name})`,
+          el('div', 'choice-desc', 'Eröffne weitere Lokale in anderen Vierteln. Eine Filialleitung führt sie, während du woanders bist – du kannst jederzeit selbst übernehmen.'),
+        ),
+      );
+      return;
+    }
+    for (const b of s.branches) {
+      const st = b.state;
+      const box = el('div', 'tab-content');
+      box.append(
+        el('div', 'choice-desc', `Tag ${st.day} · Kasse ${formatMoney(st.cash)} · ${st.rating.toFixed(1).replace('.', ',')} ★ · Stufe ${st.career.level}`),
+        el('div', 'choice-desc', `Letzter Tag: ${b.lastServed} Gäste, ${b.lastProfit >= 0 ? 'Gewinn' : 'Verlust'} ${formatMoney(Math.abs(b.lastProfit))} (inkl. Filialleitung ${formatMoney(BRANCH.managerWage)})`),
+      );
+      const money = el('div', 'select-actions');
+      const give = button('btn small', '➡️ 1.000 € hin', () => run({ type: 'branchTransfer', id: b.id, amount: 1000 }, `1.000 € an ${b.name}`));
+      give.disabled = s.cash < 1000;
+      const take = button('btn small', '⬅️ 1.000 € zurück', () => run({ type: 'branchTransfer', id: b.id, amount: -1000 }, `1.000 € von ${b.name}`));
+      take.disabled = st.cash < 1000;
+      money.append(give, take);
+      const sw = button('btn good wide', armedSwitch === b.id ? 'Wirklich wechseln? Hier übernimmt die Filialleitung' : '👉 Selbst übernehmen', () => {
+        if (armedSwitch !== b.id) {
+          armedSwitch = b.id;
+          lastKey = '';
+          render(s);
+          return;
+        }
+        armedSwitch = 0;
+        run({ type: 'switchBranch', id: b.id });
+      });
+      box.append(money, sw);
+      content.append(card(`${LOCATIONS[b.location].icon} ${b.name}`, LOCATIONS[b.location].name, box));
+    }
+    if (s.branches.length >= BRANCH.max) return;
+    const nBox = el('div', 'tab-content');
+    nBox.append(
+      el(
+        'div',
+        'choice-desc',
+        `Einmalig ${formatMoney(BRANCH.cost)} (davon ${formatMoney(BRANCH.startCash)} Startkasse der Filiale). Die Filialleitung kostet ${formatMoney(BRANCH.managerWage)} pro Tag und führt den Laden solide, aber ohne deine Ideen.`,
+      ),
+    );
+    for (const loc of freeLocations(s)) {
+      const d = LOCATIONS[loc];
+      const b = button('choice', '', () => run({ type: 'openBranch', location: loc }, `🏬 Filiale ${d.name} eröffnet`));
+      b.disabled = s.cash < BRANCH.cost;
+      b.append(el('div', 'choice-title', `${d.icon} ${d.name}`), el('div', 'choice-desc', d.description));
+      nBox.append(b);
+    }
+    content.append(card('🏬 Neue Filiale', `${s.branches.length} von ${BRANCH.max} Filialen`, nBox));
+  };
+
   const render = (s: SimState) => {
     sim = s;
     const e = s.expansions;
-    const key = `${tab}|${JSON.stringify(s.nextHours)}|${s.tipPolicy}|${s.cardPayment}|${JSON.stringify(e)}|${s.day}|${Math.floor(s.cash / 100)}|${Math.floor(s.dayStats.tips)}`;
+    const key = `${tab}|${JSON.stringify(s.nextHours)}|${s.tipPolicy}|${s.cardPayment}|${JSON.stringify(e)}|${s.day}|${Math.floor(s.cash / 100)}|${Math.floor(s.dayStats.tips)}|${s.career.level}|${s.setup.name}|${s.branches.map((b) => `${b.id}:${Math.floor(b.state.cash)}`).join()}`;
     if (key === lastKey) return;
     lastKey = key;
     bar.set(tab);
     content.replaceChildren();
     if (tab === 'hours') renderHours(s);
     else if (tab === 'cash') renderCash(s);
+    else if (tab === 'branches') renderBranches(s);
     else renderExpand(s);
   };
 
   return {
     open(s: SimState, initial: Tab = 'hours') {
       tab = initial;
+      armedSwitch = 0;
       lastKey = '';
       render(s);
       sheet.open();

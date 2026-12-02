@@ -36,6 +36,7 @@ export const GOALS: readonly GoalDef[] = [
   { id: 'delivery15', icon: '🛵', title: '15 Lieferungen an einem Tag', check: (s) => s.reports.some((r) => r.deliveryOrders >= 15) },
   { id: 'master', icon: '🎓', title: 'Jemand im Team besteht den Meisterkurs', check: (s) => s.staff.some((m) => m.trainings.includes('meister')) },
   { id: 'clubNight', icon: '🪩', title: 'Die erste Club-Nacht im Keller', check: (s) => s.reports.some((r) => r.clubGuests > 0) },
+  { id: 'branch', icon: '🏬', title: 'Eine eigene Filiale eröffnen', check: (s) => s.branches.length > 0 },
   { id: 'level4', icon: '🏛️', title: 'Stufe „Institution“ erreichen', check: (s) => s.career.level >= 4 },
   { id: 'rating45', icon: '🏆', title: 'Bewertung 4,5 ★ erreichen', check: (s) => s.rating >= 4.5 },
 ];

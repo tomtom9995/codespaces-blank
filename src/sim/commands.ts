@@ -1,7 +1,8 @@
 import type { ObjectType, Rotation } from './catalog';
 import type { StaffRole } from './config';
-import { CAMPAIGNS, INGREDIENTS, PROMOTIONS, type CampaignId, type PromotionId } from './content';
+import { CAMPAIGNS, INGREDIENTS, PROMOTIONS, type CampaignId, type LocationId, type PromotionId } from './content';
 import { startNextDay } from './economy';
+import { openBranch, runBranches, switchBranch, transfer, type BranchError } from './branches';
 import { decide } from './story';
 import {
   bookPermit,
@@ -84,9 +85,12 @@ export type Command =
   | { type: 'buildClub' }
   | { type: 'setClub'; nights: ClubNights; entry: number; barStaff?: number; security?: number; dj?: ClubDj }
   | { type: 'decide'; option: number }
-  | { type: 'startDay' };
+  | { type: 'startDay' }
+  | { type: 'openBranch'; location: LocationId }
+  | { type: 'switchBranch'; id: number }
+  | { type: 'branchTransfer'; id: number; amount: number };
 
-export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid' | 'breakUsed' | LoanError | DealError | FixtureError | 'arrangeBusy' | 'arrangeNoGain';
+export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid' | 'breakUsed' | LoanError | DealError | FixtureError | 'arrangeBusy' | 'arrangeNoGain' | BranchError;
 export type CommandResult = { ok: true; id?: number; ids?: number[] } | { ok: false; error: CommandError };
 
 const fail = (error: CommandError): CommandResult => ({ ok: false, error });
@@ -231,7 +235,21 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
     case 'decide':
       return decide(state, cmd.option) ? { ok: true } : fail('noCash');
     case 'startDay':
-      return startNextDay(state) ? { ok: true } : fail('invalid');
+      if (!startNextDay(state)) return fail('invalid');
+      runBranches(state);
+      return { ok: true };
+    case 'openBranch': {
+      const r = openBranch(state, cmd.location);
+      return typeof r === 'string' ? fail(r) : { ok: true, id: r.id };
+    }
+    case 'switchBranch': {
+      const err = switchBranch(state, cmd.id);
+      return err ? fail(err) : { ok: true };
+    }
+    case 'branchTransfer': {
+      const err = transfer(state, cmd.id, cmd.amount);
+      return err ? fail(err) : { ok: true };
+    }
   }
 }
 
@@ -241,6 +259,11 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   occupied: 'Platz ist belegt',
   reserved: 'Eingang muss frei bleiben',
   noCash: 'Nicht genug Geld',
+  branchLevel: 'Filialen gibt es ab Stufe 3 (Stadtgespräch)',
+  branchMax: 'Mehr Filialen schaffst du nicht gleichzeitig',
+  branchPlace: 'In diesem Viertel hast du schon ein Lokal',
+  branchUnknown: 'Filiale nicht gefunden',
+  branchClosed: 'Diese Filiale ist geschlossen',
   notFound: 'Nicht gefunden',
   inUse: 'Wird gerade benutzt',
   staffLimit: 'Mehr Personal dieser Art passt nicht',

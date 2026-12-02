@@ -455,7 +455,7 @@ Reihenfolge = Priorität. Jeder Schritt: umsetzen, `npm run check` + `npm run bu
 | [x] B5 | Lieferanten-Ereignisse | Sonderangebote (Großmarkt-Rabatt), Engpässe (Gericht nicht lieferbar), Qualitätsschwankungen |
 | [x] B6 | Spielstand sichern | Export/Import des Spielstands als Text (Backup, Gerätewechsel) in den Optionen |
 | [x] B7 | Erfolge für neue Systeme | Ziele für Umzug, Club-Nacht, Lieferdienst, Meisterkurs, Stammgast-Treue |
-| [ ] B8 | Mehrere Filialen | Zweites Lokal eröffnen und zwischen Filialen wechseln (groß, ggf. aufteilen) |
+| [x] B8 | Mehrere Filialen | Zweites Lokal eröffnen und zwischen Filialen wechseln (groß, ggf. aufteilen) |
 | [ ] S4b | KI-Stimmen | wartet auf Nutzer (Kosten, API-Schlüssel, Proxy) – überspringen |
 
 ## Neue Nutzerwünsche (Dezember 2026) – nächste Pakete
@@ -732,3 +732,11 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
 **B7 erledigt:** Es gibt 7 neue Ziele (insgesamt jetzt 18): Stufe „Geheimtipp“, ein Stammgast mit voller Treue, Umzug, 15 Lieferungen an einem Tag, Meisterkurs bestanden, erste Club-Nacht und Stufe „Institution“. Die Ziele erscheinen automatisch im Restaurant-Check. Test: `tests/goals-b7.test.ts`.
 
 **Fix Spielstand-Versionen:** Spielstände lagen unter `restaurant-sim-save-v<Version>`. Deshalb wurde ein Stand nach jeder Erhöhung von `SAVE_VERSION` nicht mehr gefunden, und das Spiel begann neu. `loadGame()` sucht jetzt auch unter älteren Schlüsseln (ab v4), rüstet den Stand über `migrate()` hoch und verschiebt ihn auf den aktuellen Schlüssel. „Neues Spiel“ löscht alle Versionen. Test: `tests/save-keys.test.ts`.
+
+**B8 erledigt:** Filialen gibt es ab Stufe 3, maximal 2 zusätzlich zum eigenen Lokal.
+- **Eröffnen:** kostet 12.000 €, davon gehen 5.000 € als Startkasse an die Filiale. Jede Filiale braucht ein freies Viertel und ist ein vollständiger eigener Spielstand im kleinen Lokal.
+- **Betrieb:** Jede Nacht spielt eine Filialleitung (der Bot aus `autoplay`) den Tag der Filiale durch und kostet 110 €/Tag. Geht eine Filiale pleite, wird sie geschlossen.
+- **Betrieb → Filialen:** Übersicht mit Firmenkasse, Geld hin und zurück überweisen und „Selbst übernehmen“. Beim Übernehmen wird der Zustand ausgetauscht, gespeichert und die Seite neu geladen.
+- **Technik:** `SAVE_VERSION` 20; `migrate()` rüstet auch verschachtelte Filial-Stände hoch.
+- **Neues Ziel:** 🏬 eigene Filiale.
+- **Code:** `src/sim/branches.ts`, Test `tests/branches.test.ts`.
