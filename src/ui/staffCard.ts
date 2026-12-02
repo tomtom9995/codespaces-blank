@@ -1,4 +1,5 @@
-import { SHIFT_INFO, shiftHours, type Shift } from '../sim/shifts';
+import { planFor, planInfo, SHIFT_INFO, shiftHours, todayPlan, type Shift } from '../sim/shifts';
+import { WEEKDAYS } from '../sim/calendar';
 import { formatHour } from '../sim/calendar';
 import { courseBlocked, coursesFor } from '../sim/training';
 import { CONFIG } from '../sim/config';
@@ -40,7 +41,7 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
       return;
     }
     const reasons = moraleForecast(s, m);
-    const key = [m.shift, m.sick, m.trainings.join(), m.trainingDays, m.trainingPending, Math.round(s.cash / 100), m.skill, m.xp, m.wage, Math.round(m.morale * 50), m.doneToday, m.breakTicks > 0, m.breakUsed, taskText(s, m), fireArmed, m.talkedDay, m.offDay, m.unhappyNights, s.expansions.annex.staffId, reasons.map((r) => r.label).join()].join('|');
+    const key = [m.shift, m.week?.join(), m.sick, m.trainings.join(), m.trainingDays, m.trainingPending, Math.round(s.cash / 100), m.skill, m.xp, m.wage, Math.round(m.morale * 50), m.doneToday, m.breakTicks > 0, m.breakUsed, taskText(s, m), fireArmed, m.talkedDay, m.offDay, m.unhappyNights, s.expansions.annex.staffId, reasons.map((r) => r.label).join()].join('|');
     if (key === lastKey) return;
     lastKey = key;
     sheet.setTitle(`${ROLE_ICON[m.role]} ${m.name}`);
@@ -116,20 +117,26 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
     // Shift plan.
     const shiftBlock = el('div', 'card-block');
     shiftBlock.append(el('div', 'section-title', '🗓️ Schicht'));
+    const week = WEEKDAYS.map((_, wd) => planFor(m, wd));
+    const uniform = week.every((p) => p === week[0]) ? week[0] : null;
+    if (!uniform) {
+      shiftBlock.append(el('div', 'week-strip', WEEKDAYS.map((d, wd) => `${d} ${planInfo(week[wd]!).icon}`).join('  ')));
+    }
     const shifts = el('div', 'select-actions');
     for (const sh of ['full', 'early', 'late'] as const) {
       const [from, to] = shiftHours(s, sh);
-      const b = button(`btn small ${m.shift === sh ? 'active' : ''}`, `${SHIFT_INFO[sh].icon} ${SHIFT_INFO[sh].label}`, () => h.onShift(m.id, sh));
+      const b = button(`btn small ${uniform === sh ? 'active' : ''}`, `${SHIFT_INFO[sh].icon} ${SHIFT_INFO[sh].label}`, () => h.onShift(m.id, sh));
       b.title = `${formatHour(from)}–${formatHour(Math.min(to, s.hours.close))}`;
       shifts.append(b);
     }
-    const [from, to] = shiftHours(s, m.shift);
+    const today = todayPlan(s, m);
+    const hours = today === 'off' ? 'Heute frei' : (([a, b]) => `Heute ${formatHour(a)}–${formatHour(Math.min(b, s.hours.close))} Uhr`)(shiftHours(s, today));
     shiftBlock.append(
       shifts,
       el(
         'div',
         'row-sub',
-        `${formatHour(from)}–${formatHour(Math.min(to, s.hours.close))} Uhr · Halbe Schichten kosten 60 % Lohn – gut für den Mittags- oder Abendandrang.`,
+        `${hours} · Antippen setzt die Schicht für alle Tage. Einzelne Tage und freie Tage: Personal › Wochenplan. Halbe Schichten kosten 60 % Lohn.`,
       ),
     );
     out.push(shiftBlock);

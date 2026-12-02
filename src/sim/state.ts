@@ -201,6 +201,13 @@ export interface Staff extends Walker {
   talkedDay?: number;
   /** Smoothed live load 0..1 (see load.ts). Optional: older saves. */
   load?: number;
+  /**
+   * Weekly shift plan Mo..So ('off' = day off, unpaid). Repeats every week;
+   * missing = `shift` on every day.
+   */
+  week?: ('full' | 'early' | 'late' | 'off')[];
+  /** Working days in a row (for the morale effect of days off). */
+  streak?: number;
 }
 
 export interface Order {

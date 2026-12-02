@@ -18,7 +18,7 @@ import { ensurePass } from './world';
 import { fadeHeat } from './heat';
 import { settleDelivery } from './delivery';
 import { advanceTrainings, startTrainings } from './training';
-import { SHIFT_INFO, morningSickCalls } from './shifts';
+import { MAX_STREAK, morningSickCalls, planInfo, todayPlan, worksToday } from './shifts';
 import { regularsEvening, regularsMorning } from './regulars';
 import { checkCareer } from './career';
 import { overdraftInterest, overdraftLimit, refreshOffers, settleDeals } from './deals';
@@ -34,7 +34,7 @@ function note(state: SimState, icon: string, text: string): void {
 
 /** Wages are agreed for 12 hours; longer opening hours cost more. */
 export function dailyWages(state: SimState): number {
-  return Math.round(state.staff.reduce((sum, s) => sum + s.wage * SHIFT_INFO[s.shift ?? 'full'].wage, 0) * hoursFactor(state));
+  return Math.round(state.staff.reduce((sum, s) => sum + s.wage * planInfo(todayPlan(state, s)).wage, 0) * hoursFactor(state));
 }
 
 export const CARD_TERMINAL_PER_DAY = 4;
@@ -68,6 +68,7 @@ function updateMorale(state: SimState, report: DayReport): void {
     const reasons = moraleForecast(state, s);
     const delta = reasons.reduce((a, r) => a + r.delta, 0);
     s.morale = Math.max(0, Math.min(1, s.morale + delta));
+    s.streak = worksToday(state, s) ? (s.streak ?? 0) + 1 : 0;
     s.busyTicks = 0;
     s.doneToday = 0;
     s.breakUsed = false;
@@ -107,6 +108,9 @@ export interface MoraleReason {
  * Tonight's mood change and why (same numbers the overnight update uses).
  * `util` is the share of the day spent working so far.
  */
+/** Mood effects of the weekly plan. */
+export const REST = { offDay: 0.04, perDay: 0.01, maxPenalty: 0.05 } as const;
+
 export function moraleForecast(state: SimState, s: SimState['staff'][number]): MoraleReason[] {
   const util = s.role === 'host' ? 0.5 : s.busyTicks / dayLengthTicks(state);
   const pay = s.wage / fairWage(s.role, s.skill) - 1;
@@ -121,6 +125,12 @@ export function moraleForecast(state: SimState, s: SimState['staff'][number]): M
     label: over > 0 ? `Viel zu tun (${Math.round(util * 100)} % ausgelastet)` : `Auslastung ok (${Math.round(util * 100)} %)`,
     delta: -over * 0.5,
   });
+  // Days off: a rest lifts the mood, too many days in a row wear people down.
+  if (!s.sick && (todayPlan(state, s) === 'off' || s.offDay === state.day)) out.push({ label: 'Freier Tag – gut erholt', delta: REST.offDay });
+  const streak = worksToday(state, s) ? (s.streak ?? 0) + 1 : 0;
+  if (streak > MAX_STREAK) {
+    out.push({ label: `${streak} Tage am Stück ohne freien Tag`, delta: -Math.min(REST.maxPenalty, REST.perDay * (streak - MAX_STREAK)) });
+  }
   const tip = tipMood(state, s);
   if (tip !== 0 || state.tipPolicy === 'house') {
     out.push({ label: tip < 0 ? 'Trinkgeld behält das Haus' : 'Trinkgeld heute', delta: tip });

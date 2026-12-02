@@ -218,6 +218,23 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onFire: (id) => run({ type: 'fire', id }),
     onRaise: (id) => run({ type: 'raise', id }, 'Gehalt erhöht – die Stimmung steigt'),
     onDetails: (id) => staffCard.open(sim, id),
+    onPlanDay: (id, weekday, plan) => {
+      run({ type: 'setPlanDay', id, weekday, plan });
+      staffPanel.refresh(sim);
+    },
+    onSuggestPlan: () => {
+      const r = run({ type: 'suggestPlan' });
+      if (r.ok) {
+        const left = (r.ids ?? []).map((id) => sim.staff.find((m) => m.id === id)?.name.split(' ')[0]).filter(Boolean);
+        toast(left.length > 0 ? `✨ Plan steht – für ${left.join(', ')} reicht das Team nicht für einen freien Tag` : '✨ Plan steht – jeder hat frei, die Stoßzeiten sind besetzt');
+      }
+      staffPanel.refresh(sim);
+    },
+    onPlanReset: () => {
+      for (const m of sim.staff) run({ type: 'setShift', id: m.id, shift: 'full' });
+      toast('↺ Alle arbeiten wieder ganztags');
+      staffPanel.refresh(sim);
+    },
   });
   const staffCard = mountStaffCard(uiRoot, {
     onRaise: (id) => {

@@ -1,5 +1,20 @@
 import { LOAD_ICON, LOAD_TEXT, loadLevel } from '../sim/load';
-import { onDuty } from '../sim/shifts';
+import {
+  HALF_TEXT,
+  MAX_STREAK,
+  onDuty,
+  PLAN_CYCLE,
+  PLAN_ROLES,
+  planCoverage,
+  planFor,
+  planGaps,
+  planInfo,
+  planTables,
+  staffNeed,
+  workDays,
+  type DayPlan,
+} from '../sim/shifts';
+import { hoursFactor, WEEKDAYS, weekdayIndex } from '../sim/calendar';
 import { CONFIG, type StaffRole } from '../sim/config';
 import { fairWage, nightsLeft, ROLE_NAMES, wantsToQuit } from '../sim/staff';
 import type { SimState, Staff } from '../sim/state';
@@ -22,9 +37,12 @@ export interface StaffHandlers {
   onRaise(id: number): void;
   /** Opens the staff detail card. */
   onDetails(id: number): void;
+  onPlanDay(id: number, weekday: number, plan: DayPlan): void;
+  onSuggestPlan(): void;
+  onPlanReset(): void;
 }
 
-type Tab = 'team' | 'applicants';
+type Tab = 'team' | 'plan' | 'applicants';
 
 function moodText(m: number): string {
   return m >= 0.75 ? '😄 Super' : m >= 0.5 ? '🙂 Gut' : m >= 0.3 ? '😐 Mäßig' : '😠 Kurz vor der Kündigung';
@@ -38,6 +56,7 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
   const bar = tabs<Tab>(
     [
       ['team', 'Team'],
+      ['plan', 'Wochenplan'],
       ['applicants', 'Bewerber'],
     ],
     (t) => {
@@ -92,6 +111,73 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
     content.append(el('div', 'panel-foot', `Löhne gesamt ${formatMoney(total)} pro Tag. Faire Löhne und nicht zu viel Arbeit halten die Stimmung hoch.`));
   };
 
+  const renderPlan = (s: SimState) => {
+    const today = weekdayIndex(s);
+    const tables = planTables(s);
+    const grid = el('div', 'plan-grid');
+    grid.append(el('div', 'plan-head'));
+    WEEKDAYS.forEach((d, wd) => grid.append(el('div', `plan-head${wd === today ? ' today' : ''}`, d)));
+    const cafe = s.expansions.annex.kind === 'cafe' ? s.expansions.annex.staffId : undefined;
+    for (const role of ['waiter', 'cook', 'host', 'bartender', 'delivery'] as const) {
+      for (const m of s.staff.filter((x) => x.role === role && x.id !== cafe)) {
+        const name = el('div', 'plan-name', `${ROLE[role].icon} ${m.name.split(' ')[0]}`);
+        name.addEventListener('click', () => h.onDetails(m.id));
+        grid.append(name);
+        WEEKDAYS.forEach((d, wd) => {
+          const p = planFor(m, wd);
+          const next = PLAN_CYCLE[(PLAN_CYCLE.indexOf(p) + 1) % PLAN_CYCLE.length]!;
+          const b = button(`plan-cell plan-${p}${wd === today ? ' today' : ''}`, planInfo(p).icon, () => h.onPlanDay(m.id, wd, next));
+          b.setAttribute('aria-label', `${m.name} ${d}: ${planInfo(p).label}`);
+          grid.append(b);
+        });
+      }
+    }
+    // Coverage of the busier half against the expected rush.
+    for (const role of PLAN_ROLES) {
+      grid.append(el('div', 'plan-name plan-need', `${ROLE[role].icon} Bedarf`));
+      WEEKDAYS.forEach((_, wd) => {
+        const halves = (['early', 'late'] as const).map((half) => ({ have: planCoverage(s, role, wd, half), need: staffNeed(s, role, wd, half, tables) }));
+        const worst = halves.reduce((a, b) => (b.have - b.need < a.have - a.need ? b : a));
+        grid.append(el('div', `plan-cov ${worst.have < worst.need ? 'bad' : 'ok'}${wd === today ? ' today' : ''}`, `${worst.have}/${worst.need}`));
+      });
+    }
+    content.append(
+      el('div', 'panel-foot', 'Tippe ein Feld: 🕘 ganztags → 🌅 früh → 🌙 spät → 🏠 frei. Der Plan gilt jede Woche, bis du ihn änderst. Freie Tage kosten keinen Lohn.'),
+      grid,
+    );
+    const gaps = planGaps(s, tables);
+    const notes = el('div', 'plan-notes');
+    // One line per role: which days (and halves) are short.
+    for (const role of PLAN_ROLES) {
+      const mine = gaps.filter((g) => g.role === role);
+      if (mine.length === 0) continue;
+      const days = WEEKDAYS.map((d, wd) => {
+        const g = mine.filter((x) => x.weekday === wd);
+        if (g.length === 0) return '';
+        return g.length === 2 ? d : `${d} ${HALF_TEXT[g[0]!.half]}`;
+      }).filter(Boolean);
+      const missing = Math.max(...mine.map((g) => g.need - g.have));
+      const none = mine.some((g) => g.have === 0);
+      notes.append(
+        el(
+          'div',
+          'report-sub bad',
+          `⚠️ ${none ? 'Keine' : 'Zu wenig'} ${ROLE[role].plural}: ${days.join(', ')}${none ? '' : ` (bis zu ${missing} fehlen)`} – Gäste warten länger. Mehr Leute einplanen oder einstellen.`,
+        ),
+      );
+    }
+    const tired = s.staff.filter((m) => m.id !== cafe && workDays(m) === 7).map((m) => m.name.split(' ')[0]);
+    if (tired.length > 0) {
+      notes.append(el('div', 'report-sub', `😓 Ohne freien Tag: ${tired.join(', ')}. Nach ${MAX_STREAK} Tagen am Stück sinkt die Stimmung, ein freier Tag hebt sie.`));
+    }
+    if (gaps.length === 0 && tired.length === 0) notes.append(el('div', 'report-sub good', '✅ Alle Schichten besetzt, jeder hat frei.'));
+    const weekly = s.staff.reduce((a, m) => a + WEEKDAYS.reduce((b, _, wd) => b + m.wage * planInfo(planFor(m, wd)).wage, 0), 0) * hoursFactor(s);
+    notes.append(el('div', 'row-sub', `Löhne laut Plan: ${formatMoney(weekly)} pro Woche.`));
+    const actions = el('div', 'select-actions');
+    actions.append(button('btn good', '✨ Plan vorschlagen', () => h.onSuggestPlan()), button('btn', '↺ Alle ganztags', () => h.onPlanReset()));
+    content.append(notes, actions);
+  };
+
   const renderApplicants = (s: SimState) => {
     content.append(el('div', 'panel-foot', 'Jeden Morgen kommen neue Bewerbungen. Mehr Können = schneller und bessere Qualität.'));
     for (const role of ['waiter', 'cook', 'host', 'bartender', 'delivery'] as const) {
@@ -114,12 +200,13 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
 
   const render = (s: SimState) => {
     sim = s;
-    const key = `${tab}|${s.staff.map((m) => `${m.id}:${m.skill}:${m.wage}:${Math.round(m.morale * 20)}:${Math.round((m.load ?? 0) * 20)}:${onDuty(s, m)}`).join()}|${s.candidates.map((c) => c.id).join()}`;
+    const key = `${tab}|${weekdayIndex(s)}|${planTables(s)}|${s.staff.map((m) => `${m.id}:${m.skill}:${m.wage}:${Math.round(m.morale * 20)}:${Math.round((m.load ?? 0) * 20)}:${onDuty(s, m)}:${m.shift}:${m.week?.join('')}`).join()}|${s.candidates.map((c) => c.id).join()}`;
     if (key === lastKey) return;
     lastKey = key;
     bar.set(tab);
     content.replaceChildren();
     if (tab === 'team') renderTeam(s);
+    else if (tab === 'plan') renderPlan(s);
     else renderApplicants(s);
   };
 

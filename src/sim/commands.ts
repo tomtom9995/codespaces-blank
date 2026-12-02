@@ -28,7 +28,7 @@ import { unlockFixture, type FixtureError } from './fixtures';
 import { cancelDelivery, setDeliveryPaused, signDelivery } from './delivery';
 import { bookCourse } from './training';
 import { autoArrange, type ArrangeStyle } from './arrange';
-import { setShift, type Shift } from './shifts';
+import { planTables, setPlanDay, setShift, suggestPlan, type DayPlan, type Shift } from './shifts';
 import { MOVE_LEVEL, planMove, type MoveId } from './relocation';
 import { LEVELS, levelInfo, pathToLevel, remainingPath, unlockLevel } from './career';
 import { hasBackroom } from './zones';
@@ -66,6 +66,8 @@ export type Command =
   | { type: 'signDelivery' }
   | { type: 'autoArrange'; style?: ArrangeStyle }
   | { type: 'setShift'; id: number; shift: Shift }
+  | { type: 'setPlanDay'; id: number; weekday: number; plan: DayPlan }
+  | { type: 'suggestPlan' }
   | { type: 'relocate'; to: MoveId | null }
   | { type: 'bookCourse'; staffId: number; course: string }
   | { type: 'pauseDelivery'; paused: boolean }
@@ -155,6 +157,12 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
     }
     case 'setShift':
       return setShift(state, cmd.id, cmd.shift) ? { ok: true } : fail('notFound');
+    case 'setPlanDay':
+      return setPlanDay(state, cmd.id, cmd.weekday, cmd.plan) ? { ok: true } : fail('notFound');
+    case 'suggestPlan': {
+      // ids = people the team is too small to give a day off.
+      return { ok: true, ids: suggestPlan(state, planTables(state)) };
+    }
     case 'bookCourse': {
       const r = bookCourse(state, cmd.staffId, cmd.course);
       return r === true ? { ok: true } : fail(r);
