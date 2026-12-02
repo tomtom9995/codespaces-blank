@@ -586,3 +586,10 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Statistik: Bestseller pro Gericht (`dishes`/`dishRevenue`), Summen seit Eröffnung (`totals`). Finanzen-Panel (Kasse antippen) mit den Tabs Zahlen, Verlauf, Bank und Deals; Tagesbericht mit Zins-, Vertrags- und Tilgungszeilen sowie Nachtereignissen.
   - SAVE_VERSION 10.
   - Bugfixes: „Neues Spiel“ nach Pleite (visibilitychange speicherte den alten Stand zurück); Chips in der oberen Leiste waren nicht antippbar.
+
+- **2026-12-02 · Bugfix zugestellter Raum:** Bisher prüfte das Bauen nur freie Felder. Bei vielen Tischen war der Weg von der Tür zu Tischen, Herd und Theke versperrt: Personal blieb an der Tür, 0 Gäste wurden bedient, ohne Meldung, und der Check riet sogar zu „mehr Plätzen“. Neu:
+  - Wegeprüfung beim Bauen und Verschieben (`blocksPath`; ausgebaute, gerade geschlossene Flächen gelten als begehbar).
+  - Restaurant-Check „🚧 Wege“ mit Tischnummern.
+  - Rote pulsierende Markierung unter unerreichbaren Möbeln.
+  - Unerreichbare Möbel lassen sich trotz „in Benutzung“ verschieben oder verkaufen.
+  - Tests: `tests/access.test.ts`.

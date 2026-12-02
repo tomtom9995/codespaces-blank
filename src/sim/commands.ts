@@ -21,7 +21,9 @@ import { fireStaff, hireCandidate, hireStaff, raiseWage, sendOnBreak } from './s
 import type { AnnexKind, LoanProductId, SimState, TipPolicy } from './state';
 import { repayLoan, takeLoan, type LoanError } from './bank';
 import { acceptDeal, cancelContract, type DealError } from './deals';
+import { startLeaving } from './guests';
 import {
+  blockedObjects,
   moveObject,
   placeObject,
   placeSet,
@@ -80,10 +82,12 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
     case 'place':
       return placeObject(state, cmd.object, cmd.x, cmd.z, cmd.rot);
     case 'sell':
+      freeIfBlocked(state, cmd.id);
       return sellObject(state, cmd.id);
     case 'placeSet':
       return placeSet(state, cmd.set, cmd.x, cmd.z, cmd.rot);
     case 'move':
+      freeIfBlocked(state, cmd.id);
       return moveObject(state, cmd.id, cmd.x, cmd.z, cmd.rot);
     case 'undoPlace':
       return undoPlacement(state, cmd.ids);
@@ -191,6 +195,7 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   creditLimit: 'Die Bank gibt dir gerade nicht mehr Kredit',
   maxLoans: 'Erst einen Kredit abbezahlen',
   dealRunning: 'Du hast schon einen Bezugsvertrag bei diesem Partner',
+  blocksPath: 'Versperrt den Weg – Kellner und Gäste kämen nicht mehr durch',
   invalid: 'Gerade nicht möglich',
   menuFull: 'Die Karte ist voll (max. 8 Gerichte)',
   known: 'Rezept schon bekannt',
@@ -202,3 +207,30 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   needsCellar: 'Erst den Keller ausbauen',
   hours: 'Öffnungszeiten ungültig (mind. 6 Stunden)',
 };
+
+/**
+ * Furniture nobody can reach may still count as "in use" (a dirty table no one
+ * can clear, a waiter who never arrives) – the player must be able to move it
+ * anyway, or a blocked room could never be fixed. Free it first.
+ */
+function freeIfBlocked(state: SimState, id: number): void {
+  if (!blockedObjects(state).some((o) => o.id === id)) return;
+  state.dirtyTables = state.dirtyTables.filter((t) => t !== id);
+  state.tasks = state.tasks.filter((t) => !(t.kind === 'clean' && t.ref === id));
+  for (const s of state.staff) {
+    if (s.targetId !== id) continue;
+    const t = state.tasks.find((x) => x.id === s.taskId);
+    if (t) t.assignee = 0;
+    s.taskId = 0;
+    s.targetId = 0;
+    s.timer = 0;
+    s.path = [];
+  }
+  for (const o of state.orders) if (o.pickupId === id) o.pickupId = 0;
+  for (const g of state.groups) {
+    if (g.tableId !== id) continue;
+    // Not seated yet: look for another table. Seated (unlikely here): they leave without paying.
+    if (g.phase === 'waiting') g.tableId = 0;
+    else startLeaving(state, g, false);
+  }
+}
