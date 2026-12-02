@@ -1,5 +1,5 @@
 import { createFinance, type FinanceState } from './deals';
-import type { ObjectType, Rotation } from './catalog';
+import { CATALOG, footprint, type ObjectType, type Rotation } from './catalog';
 import { CONFIG, type StaffRole } from './config';
 import {
   CUISINES,
@@ -25,7 +25,23 @@ export const GRID_DEPTH = 19;
 export const MAIN_W = CONFIG.gridWidth;
 export const MAIN_D = CONFIG.gridDepth;
 export const DOOR_X = 6;
-export const SAVE_VERSION = 10;
+
+/** Foyer behind the door: carpet, kept free for arriving guests (not buildable). */
+export const FOYER = { x: DOOR_X - 1, z: MAIN_D - 3, w: 3, d: 3 } as const;
+/** Fixed foyer furniture: the host's reception desk and the cloakroom. */
+export const FOYER_FURNITURE = [
+  { x: DOOR_X - 2, z: MAIN_D - 2, kind: 'reception' },
+  { x: DOOR_X + 2, z: MAIN_D - 1, kind: 'cloakroom' },
+] as const;
+
+/** Cells of the foyer and its furniture (flat indices for a grid of this width). */
+export function foyerCells(width: number): number[] {
+  const cells: number[] = [];
+  for (let z = FOYER.z; z < FOYER.z + FOYER.d; z++) for (let x = FOYER.x; x < FOYER.x + FOYER.w; x++) cells.push(z * width + x);
+  for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
+  return cells;
+}
+export const SAVE_VERSION = 11;
 
 export interface PlacedObject {
   id: number;
@@ -639,6 +655,28 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     }
     save.totals = t;
     save.version = 10;
+  }
+  if (save.version === 10) {
+    // v10 → v11: the foyer behind the door is kept free. Furniture standing there
+    // goes back to the store for its full price.
+    const grid = save.grid as GridSize;
+    const blocked = new Set(foyerCells(grid.width));
+    const objects = (save.objects as PlacedObject[]) ?? [];
+    const occupancy = save.occupancy as number[];
+    const keep: PlacedObject[] = [];
+    for (const o of objects) {
+      const { w, d } = footprint(o.type, o.rot);
+      let hit = false;
+      for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) if (blocked.has((o.z + dz) * grid.width + o.x + dx)) hit = true;
+      if (!hit) {
+        keep.push(o);
+        continue;
+      }
+      save.cash = (save.cash as number) + CATALOG[o.type].cost;
+      for (let i = 0; i < occupancy.length; i++) if (occupancy[i] === o.id) occupancy[i] = 0;
+    }
+    save.objects = keep;
+    save.version = 11;
   }
   return save;
 }

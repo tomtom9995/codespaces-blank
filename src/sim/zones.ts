@@ -1,7 +1,7 @@
 import { outdoorWeather, season } from './calendar';
 import { cellIndex, inBounds } from './grid';
 import { LAYOUTS } from './content';
-import { DOOR_X, MAIN_D, MAIN_W, type SimState } from './state';
+import { DOOR_X, FOYER_FURNITURE, MAIN_D, MAIN_W, foyerCells, type SimState } from './state';
 
 /**
  * The lot: main room (12×16) with the door at the front, terrace rows on the
@@ -58,6 +58,7 @@ export function outdoorOpen(state: SimState, zone: 'terrace' | 'garden'): boolea
 
 /** Walls / pillars of the room's floor plan. */
 export function isStructure(state: SimState, x: number, z: number): boolean {
+  if (FOYER_FURNITURE.some((f) => f.x === x && f.z === z)) return true;
   return LAYOUTS[state.layout].blocks.some((b) => x >= b.x && x < b.x + b.w && z >= b.z && z < b.z + b.d);
 }
 
@@ -100,7 +101,7 @@ export function edgeOpen(state: SimState, from: number, to: number): boolean {
 /** Cells that are never buildable (door path, queue spot, garden door). */
 export function reservedCells(state: SimState): number[] {
   const g = state.grid;
-  const cells = [cellIndex(g, DOOR_X, MAIN_D - 2), cellIndex(g, DOOR_X, MAIN_D - 1), cellIndex(g, MAIN_W, GARDEN_DOOR_Z)];
+  const cells = [...foyerCells(g.width), cellIndex(g, MAIN_W, GARDEN_DOOR_Z)];
   for (let z = MAIN_D; z < g.depth; z++) cells.push(cellIndex(g, DOOR_X, z));
   return cells;
 }

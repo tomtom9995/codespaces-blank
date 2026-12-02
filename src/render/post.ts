@@ -103,7 +103,8 @@ export class PostPipeline {
       // Sharp horizontal band in the middle; blur grows towards top and bottom.
       const blurred = gaussianBlur(node as typeof color, null, 3.5);
       blurred.resolutionScale = 0.5;
-      const band = smoothstep(float(0.12), float(0.42), abs(screenUV.y.sub(0.52)));
+      // Only the outer edges blur: the middle 60 % of the screen (the restaurant) stays sharp.
+      const band = smoothstep(float(0.3), float(0.5), abs(screenUV.y.sub(0.5)));
       node = mix(node as typeof color, blurred, band.mul(this.tilt));
     }
     const display = this.flags.grade || this.flags.vignette || this.flags.aa;
