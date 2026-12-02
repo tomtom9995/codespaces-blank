@@ -442,6 +442,22 @@ _(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.
 - `npm run shot` für jede Qualitätsstufe.
 - Headless-Chrome hat eventuell kein WebGPU. Dann prüfen die Screenshots den WebGL-Fallback, WebGPU testet der Nutzer am Handy.
 
+## Backlog (laufende Weiterentwicklung, ein Schritt pro Lauf)
+
+Reihenfolge = Priorität. Jeder Schritt: umsetzen, `npm run check` + `npm run build`, PR, mergen (Nutzerwunsch: nach jedem Paket mergen), Fortschritts-Notiz.
+
+| Status | Schritt | Inhalt |
+|---|---|---|
+| [ ] B1 | Balancing-Durchlauf | 30 Spieltage headless mit allen neuen Systemen (Stufen, Kredite, Deals, Lieferdienst, Club, Schulungen) für mehrere Seeds: Stufenaufstieg in sinnvoller Zeit, kein Dauerverlust; Werte nachjustieren, Test ergänzen |
+| [ ] B2 | Tipps für neue Systeme | Kontext-Tipps beim ersten Mal: Stufen/„Dein Weg“, Bank & Deals, Einbauten, Lieferdienst, Schulungen, Aufräumen, Umzug |
+| [ ] B3 | Aufräumen schneller & Stil | Aufräumen zeitlich verteilen bzw. beschleunigen (< 0,3 s am Handy), Option „kompakt“ vs. „gleichmäßig verteilt“ |
+| [ ] B4 | Gäste weichen aus | Gäste, Personal und Passanten blockieren sich nicht mehr gegenseitig (Zellen-Reservierung beim Laufen) |
+| [ ] B5 | Lieferanten-Ereignisse | Sonderangebote (Großmarkt-Rabatt), Engpässe (Gericht nicht lieferbar), Qualitätsschwankungen |
+| [ ] B6 | Spielstand sichern | Export/Import des Spielstands als Text (Backup, Gerätewechsel) in den Optionen |
+| [ ] B7 | Erfolge für neue Systeme | Ziele für Umzug, Club-Nacht, Lieferdienst, Meisterkurs, Stammgast-Treue |
+| [ ] B8 | Mehrere Filialen | Zweites Lokal eröffnen und zwischen Filialen wechseln (groß, ggf. aufteilen) |
+| [ ] S4b | KI-Stimmen | wartet auf Nutzer (Kosten, API-Schlüssel, Proxy) – überspringen |
+
 ## Neue Nutzerwünsche (Dezember 2026) – nächste Pakete
 
 Reihenfolge nach Wirkung aufs Spielgefühl:
