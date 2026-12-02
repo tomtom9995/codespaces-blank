@@ -1823,9 +1823,14 @@ body {
   color: var(--ink);
   box-shadow: 0 2px 8px rgba(74, 58, 50, 0.15);
   font: 700 14px/1.2 inherit;
+  font: 600 12px/1.2 inherit;
   font-family: inherit;
   white-space: nowrap;
+  max-width: calc(100vw - 150px);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+.heat-legend.hidden { display: none; }
 .load-chip[data-level='warn'] { background: #fff3cf; color: #7a5310; }
 .load-chip[data-level='bad'] { background: #ffdcd6; color: #a5322a; }
 .load-chip.in-build { display: none; }
@@ -1846,3 +1851,23 @@ body {
 .load-pop-line { margin-top: 3px; }
 .load-line { font-size: 13px; margin-top: 4px; opacity: 0.85; }
 .load-line.load-busy { color: #a5322a; opacity: 1; font-weight: 600; }
+.load-pop .heat-btn { margin-top: 8px; }
+.heat-legend {
+  position: absolute;
+  top: calc(var(--safe-top) + 106px);
+  left: calc(var(--safe-left) + 8px);
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(74, 58, 50, 0.15);
+  font: 600 12px/1.2 inherit;
+  font-family: inherit;
+  white-space: nowrap;
+  max-width: calc(100vw - 150px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.heat-legend.hidden { display: none; }

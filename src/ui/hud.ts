@@ -19,6 +19,8 @@ export interface HudHandlers {
   onMarketing(): void;
   onQueue(): void;
   onSpeed(speed: Speed): void;
+  /** Heatmap overlay on/off; returns whether it is on now. */
+  onHeatmap(): boolean;
 }
 
 /** Top bar (cash, day/clock, rating, speed) and bottom action bar. */
@@ -62,7 +64,17 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
   load.setAttribute('aria-label', 'Auslastung');
   const pop = el('div', 'load-pop hidden');
   pop.addEventListener('click', () => pop.classList.add('hidden'));
-  root.append(load, pop);
+  const popBody = el('div', '');
+  const heatBtn = button('btn small heat-btn', '🗺 Heatmap zeigen', () => setHeat(h.onHeatmap()));
+  pop.append(popBody, heatBtn);
+  // Legend while the heatmap is shown (tap to hide it).
+  const legend = button('heat-legend hidden', '🟥 Wege 🟩 beliebt 🟦 leer ✕', () => setHeat(h.onHeatmap()));
+  legend.setAttribute('aria-label', 'Heatmap ausblenden');
+  const setHeat = (on: boolean) => {
+    legend.classList.toggle('hidden', !on);
+    heatBtn.textContent = on ? '🗺 Heatmap ausblenden' : '🗺 Heatmap zeigen';
+  };
+  root.append(load, pop, legend);
 
   const bottom = el('div', 'bottom-bar');
   bottom.append(
@@ -124,7 +136,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
       const key = [view.title, ...view.lines].join('|');
       if (pop.dataset.key !== key) {
         pop.dataset.key = key;
-        pop.replaceChildren(el('div', 'load-pop-title', view.title), ...view.lines.map((l) => el('div', 'load-pop-line', l)));
+        popBody.replaceChildren(el('div', 'load-pop-title', view.title), ...view.lines.map((l) => el('div', 'load-pop-line', l)));
       }
     },
     setMode(mode: Mode) {

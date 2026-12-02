@@ -472,7 +472,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P0b-3 | Terrasse in Ausbaustufen | Automatisch bestückt; Stufen Einfach / Gemütlich (Heizpilze) / Wetterfest / Premium mit Plätzen, Öffnungstagen, Zufriedenheit und Energiekosten |
 | [x] P0b-4 | Theke raus | Ausgabe und Kassieren über Küchenpass und Kellner; Bar bleibt als freischaltbares Element |
 | [x] P0b-5 | Auslastung sichtbar (1) | HUD: Tische belegt/gesamt, Wartende, offene Bestellungen; Auslastung je Mitarbeiter mit Ampel (Liste und Figur); Engpass im Klartext |
-| [ ] P0b-6 | Auslastung sichtbar (2) | Heatmap (beliebte/gemiedene Tische, Laufwege), Tagesverlauf der Auslastung als Diagramm im Bericht |
+| [x] P0b-6 | Auslastung sichtbar (2) | Heatmap (beliebte/gemiedene Tische, Laufwege), Tagesverlauf der Auslastung als Diagramm im Bericht |
 | [ ] P0b-7 | Wochen-Schichtplan | Raster Mitarbeiter × Tage, „wie letzte Woche“, Bedarf je Schicht mit Warnung, Folgen für die Stimmung, „Plan vorschlagen“ |
 | [ ] P0c | Audit-Maßnahmen | Maßnahmen aus `docs/design-audit.md` umsetzen (ggf. mehrere PRs, z. B. Kartenzahlung als Ereignis) |
 | [ ] P1a | Layout-Test | Screenshots iPhone hoch / iPad quer / Mac-Fenster, Erkennung überlappender, abgeschnittener oder herausragender Bedienelemente, schlägt im CI fehl |
@@ -1052,3 +1052,11 @@ Danach (bestehender Backlog)
   - Antippen zeigt die Details: Tische, Eingang, Bestellungen je Station, wartende Tische, Team-Auslastung.
 - **Engpass im Klartext** (`liveLoad().bottleneck`): Küche, Service oder Plätze, mit Zahlen und einem Tipp, z. B. „Die Küche ist der Engpass – 4 Bestellungen warten, Gäste warten im Schnitt 6 Min aufs Essen“.
 - **Tests:** `tests/load.test.ts`.
+
+**P0b-6 erledigt:** Heatmap und Tagesverlauf (`src/sim/heat.ts`, `src/render/heatmap.ts`).
+- **Daten:** Alle 5 Ticks werden Kellner-Positionen (Laufwege) und besetzte Tische gezählt (`SimState.heat`). Jeden Morgen halbieren sich die Werte (`fadeHeat`), so zeigt die Karte die letzten Tage. Entfernte Tische fallen raus.
+- **Tische:** `tablePopularity` ab genug Daten: beliebt ab 70 % des meistgenutzten Tisches, gemieden unter 20 %.
+- **Anzeige:** Im Auslastungs-Popover „🗺 Heatmap zeigen“. Laufwege gelb bis rot (skaliert aufs 90-%-Quantil, damit der Pass nicht alles überstrahlt), beliebte Tische grün, gemiedene blau. Legende oben links, Antippen blendet aus.
+- **Bericht „Heute“:** Diagramm „Auslastung im Tagesverlauf“, halbstündlich: belegte Tische und Team-Auslastung in Prozent (`DayStats.loadCurve`/`staffCurve`/`curveStart`).
+- **Spielstände:** nur optionale Felder, kein neues `SAVE_VERSION`.
+- **Tests:** `tests/heat.test.ts`.

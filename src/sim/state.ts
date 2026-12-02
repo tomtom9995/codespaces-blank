@@ -293,6 +293,11 @@ export interface DayStats {
   hired?: string[];
   /** Terrace fee and energy outside (optional: older saves). */
   outdoor?: number;
+  /** Half-hourly share of tables in use and average staff load (0..1). */
+  loadCurve?: number[];
+  staffCurve?: number[];
+  /** Opening hour of the first curve sample (samples every half hour). */
+  curveStart?: number;
   revenue: number;
   foodCost: number;
   served: number;
@@ -436,6 +441,8 @@ export interface SimState {
   setup: RestaurantSetup;
   /** Room shape (structure blocks inside the main room). */
   layout: LayoutId;
+  /** Heatmap of waiter walks and table use, fading daily (see heat.ts). Optional: older saves. */
+  heat?: { walk: number[]; tables: Record<string, number> };
   /** Size of the premises: a small shop to start, the full room after moving. */
   premises: Premises;
   /** Move planned for tonight (relocation id) or null. */
