@@ -79,6 +79,16 @@ export interface View {
   readonly quality: Quality;
   resize(): void;
   render(dt: number): void;
+  /**
+   * Loads lighting and characters and compiles the shaders before the first
+   * frame (loading screen). `onStep` reports progress 0..1. Never rejects.
+   */
+  prepare(hour: number, onStep: (label: string, progress: number) => void): Promise<void>;
+}
+
+/** Resolves after `ms` at the latest, whatever `p` does. */
+function capped(p: Promise<unknown>, ms: number): Promise<void> {
+  return Promise.race([p.then(() => undefined, () => undefined), new Promise<void>((r) => setTimeout(r, ms))]);
 }
 
 export async function createView(
@@ -140,7 +150,7 @@ export async function createView(
   const ndc = new THREE.Vector2();
 
   // Animated GLB characters (if available); procedural people until then.
-  void objects.models.getCharacter().then((c) => {
+  const characterReady = objects.models.getCharacter().then((c) => {
     if (!c) return;
     people.setCharacter(c);
     passersby.layer.setCharacter(c);
@@ -226,6 +236,14 @@ export async function createView(
       return q;
     },
     resize,
+    prepare: async (hour, onStep) => {
+      onStep('Licht und Figuren werden geladen …', 0.55);
+      await capped(Promise.all([envLight.preload(hour), characterReady]), 8000);
+      onStep('Shader werden vorbereitet …', 0.8);
+      envLight.update(hour, daylight.sun.intensity);
+      await capped(renderer.compileAsync(scene, rig.camera), 8000);
+      onStep('Gleich geht’s los …', 0.95);
+    },
     render: (dt: number) => {
       renderer.info.reset();
       rig.tick(dt);

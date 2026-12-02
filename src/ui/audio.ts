@@ -1,15 +1,43 @@
 import { getPref, setPref } from '../app/save';
 
 export type SoundName = 'coin' | 'door' | 'angry' | 'click' | 'place' | 'sell' | 'day' | 'error';
+export type SoundLevel = 'on' | 'quiet' | 'off';
+
+const LEVEL_GAIN: Record<SoundLevel, number> = { on: 0.5, quiet: 0.18, off: 0 };
+export const SOUND_LABEL: Record<SoundLevel, string> = { on: '🔊 Ton: an', quiet: '🔉 Ton: leise', off: '🔇 Ton: aus' };
+
+/** Minimum seconds between two plays of the same sound (busy evenings stay pleasant). */
+const MIN_GAP: Record<SoundName, number> = {
+  coin: 0.35,
+  door: 0.9,
+  angry: 2.5,
+  click: 0.05,
+  place: 0.08,
+  sell: 0.2,
+  day: 1,
+  error: 0.4,
+};
 
 /**
- * Tiny WebAudio synth – no audio files. The context is created lazily on the
- * first user gesture (required by iOS Safari).
+ * Small WebAudio synth – no audio files. Soft mallet/bell voices through a
+ * low-pass filter, a short echo for warmth and a compressor so nothing clips.
+ * The context is created lazily on the first user gesture (iOS Safari).
  */
 export class Sound {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
-  enabled = getPref('sound') !== 'off';
+  private bus: AudioNode | null = null;
+  private noise: AudioBuffer | null = null;
+  private readonly last = new Map<SoundName, number>();
+  level: SoundLevel = parseLevel(getPref('sound'));
+
+  get enabled(): boolean {
+    return this.level !== 'off';
+  }
+
+  get label(): string {
+    return SOUND_LABEL[this.level];
+  }
 
   /** Call from a user gesture to unlock audio on mobile. */
   unlock(): void {
@@ -19,10 +47,32 @@ export class Sound {
         const Ctor =
           window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
         if (!Ctor) return;
-        this.ctx = new Ctor();
-        this.master = this.ctx.createGain();
-        this.master.gain.value = 0.35;
-        this.master.connect(this.ctx.destination);
+        const ctx = new Ctor();
+        this.ctx = ctx;
+        this.master = ctx.createGain();
+        this.master.gain.value = LEVEL_GAIN[this.level];
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -18;
+        comp.ratio.value = 4;
+        // Gentle top end: no harsh highs on phone speakers.
+        const lowpass = ctx.createBiquadFilter();
+        lowpass.type = 'lowpass';
+        lowpass.frequency.value = 5200;
+        lowpass.connect(comp).connect(this.master).connect(ctx.destination);
+        // Short, quiet echo = a bit of room.
+        const delay = ctx.createDelay(0.5);
+        delay.delayTime.value = 0.13;
+        const feedback = ctx.createGain();
+        feedback.gain.value = 0.22;
+        const wet = ctx.createGain();
+        wet.gain.value = 0.18;
+        delay.connect(feedback).connect(delay);
+        delay.connect(wet).connect(lowpass);
+        const input = ctx.createGain();
+        input.connect(lowpass);
+        input.connect(delay);
+        this.bus = input;
+        this.noise = makeNoise(ctx);
       }
       if (this.ctx.state === 'suspended') void this.ctx.resume();
     } catch {
@@ -30,60 +80,130 @@ export class Sound {
     }
   }
 
+  /** Cycles an → leise → aus. Returns whether sound is on. */
   toggle(): boolean {
-    this.enabled = !this.enabled;
-    setPref('sound', this.enabled ? 'on' : 'off');
-    if (this.enabled) this.unlock();
+    this.level = this.level === 'on' ? 'quiet' : this.level === 'quiet' ? 'off' : 'on';
+    setPref('sound', this.level);
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(LEVEL_GAIN[this.level], this.ctx.currentTime, 0.05);
+    if (this.enabled) {
+      this.unlock();
+      this.play('click');
+    }
     return this.enabled;
   }
 
   play(name: SoundName): void {
-    if (!this.enabled || !this.ctx || !this.master || this.ctx.state !== 'running') return;
+    if (!this.enabled || !this.ctx || !this.bus || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime;
+    if (t - (this.last.get(name) ?? -10) < MIN_GAP[name]) return;
+    this.last.set(name, t);
     switch (name) {
       case 'coin':
-        this.tone(988, t, 0.07, 'square', 0.18);
-        this.tone(1319, t + 0.07, 0.16, 'square', 0.18);
+        // Two small bells: "ka-ching", soft.
+        this.bell(1568, t, 0.5, 0.12);
+        this.bell(2093, t + 0.075, 0.6, 0.1);
         break;
       case 'door':
-        this.tone(660, t, 0.18, 'sine', 0.25);
-        this.tone(880, t + 0.12, 0.25, 'sine', 0.2);
+        // Shop-door chime, two notes falling.
+        this.bell(1319, t, 0.9, 0.07);
+        this.bell(988, t + 0.14, 1.1, 0.07);
         break;
       case 'angry':
-        this.tone(220, t, 0.18, 'sawtooth', 0.12, 160);
-        this.tone(180, t + 0.16, 0.22, 'sawtooth', 0.12, 120);
+        // Muted, falling "hmpf" – no buzz.
+        this.mallet(330, t, 0.35, 0.16, 247);
+        this.mallet(247, t + 0.18, 0.45, 0.14, 196);
         break;
       case 'click':
-        this.tone(1200, t, 0.03, 'triangle', 0.15);
+        this.tick(t, 0.035, 3200, 0.09);
         break;
       case 'place':
-        this.tone(300, t, 0.08, 'triangle', 0.3, 160);
-        this.tone(520, t + 0.05, 0.08, 'triangle', 0.2);
+        // Wooden "tock" when furniture lands.
+        this.mallet(196, t, 0.22, 0.28, 140);
+        this.tick(t, 0.03, 1800, 0.12);
         break;
       case 'sell':
-        this.tone(520, t, 0.08, 'triangle', 0.2, 300);
+        this.whoosh(t, 0.28, 0.12);
+        this.mallet(523, t + 0.04, 0.25, 0.1, 392);
         break;
       case 'error':
-        this.tone(200, t, 0.12, 'square', 0.12);
+        this.mallet(233, t, 0.22, 0.16);
+        this.mallet(220, t + 0.14, 0.3, 0.16);
         break;
       case 'day':
-        [523, 659, 784, 1047].forEach((f, i) => this.tone(f, t + i * 0.11, 0.22, 'triangle', 0.22));
+        // Marimba arpeggio, C major with a soft bell on top.
+        [523, 659, 784, 1047].forEach((f, i) => this.mallet(f, t + i * 0.12, 0.7, 0.16));
+        this.bell(2093, t + 0.48, 1.2, 0.05);
         break;
     }
   }
 
-  private tone(freq: number, start: number, dur: number, type: OscillatorType, vol: number, endFreq?: number): void {
-    if (!this.ctx || !this.master) return;
+  /** Marimba-like: sine with a quick 4th-harmonic transient, exponential decay. */
+  private mallet(freq: number, start: number, dur: number, vol: number, endFreq?: number): void {
+    this.voice(freq, start, dur, vol, 'sine', endFreq);
+    this.voice(freq * 4, start, Math.min(0.08, dur), vol * 0.25, 'sine');
+  }
+
+  /** Bell: sine plus an inharmonic partial, long soft tail. */
+  private bell(freq: number, start: number, dur: number, vol: number): void {
+    this.voice(freq, start, dur, vol, 'sine');
+    this.voice(freq * 2.76, start, dur * 0.4, vol * 0.3, 'sine');
+  }
+
+  private voice(freq: number, start: number, dur: number, vol: number, type: OscillatorType, endFreq?: number): void {
+    if (!this.ctx || !this.bus) return;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, start);
-    if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, start + dur);
+    if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, start + dur * 0.8);
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(vol, start + 0.01);
+    gain.gain.exponentialRampToValueAtTime(vol, start + 0.006);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-    osc.connect(gain).connect(this.master);
+    osc.connect(gain).connect(this.bus);
     osc.start(start);
-    osc.stop(start + dur + 0.02);
+    osc.stop(start + dur + 0.05);
   }
+
+  /** Short filtered noise burst (clicks, wood). */
+  private tick(start: number, dur: number, freq: number, vol: number): void {
+    this.noiseBurst(start, dur, vol, 'bandpass', freq, freq);
+  }
+
+  private whoosh(start: number, dur: number, vol: number): void {
+    this.noiseBurst(start, dur, vol, 'bandpass', 2400, 500);
+  }
+
+  private noiseBurst(start: number, dur: number, vol: number, type: BiquadFilterType, from: number, to: number): void {
+    if (!this.ctx || !this.bus || !this.noise) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noise;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = type;
+    filter.Q.value = 1.2;
+    filter.frequency.setValueAtTime(from, start);
+    if (to !== from) filter.frequency.exponentialRampToValueAtTime(to, start + dur);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(vol, start + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    src.connect(filter).connect(gain).connect(this.bus);
+    src.start(start);
+    src.stop(start + dur + 0.02);
+  }
+}
+
+function parseLevel(v: string | null | undefined): SoundLevel {
+  // Old saves stored 'on' / 'off'.
+  return v === 'off' ? 'off' : v === 'quiet' ? 'quiet' : 'on';
+}
+
+function makeNoise(ctx: AudioContext): AudioBuffer {
+  const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.5), ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  let seed = 1;
+  for (let i = 0; i < data.length; i++) {
+    seed = (seed * 16807) % 2147483647;
+    data[i] = (seed / 2147483647) * 2 - 1;
+  }
+  return buf;
 }

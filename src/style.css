@@ -1197,3 +1197,141 @@ body {
   height: 18px;
   vertical-align: middle;
 }
+
+/* ---------- Day report: trends & history ---------- */
+.trend {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #7a675c;
+  background: rgba(74, 58, 50, 0.07);
+  vertical-align: 1px;
+}
+.trend.good {
+  color: #2f8a4c;
+  background: rgba(47, 138, 76, 0.1);
+}
+.trend.bad {
+  color: #a5322a;
+  background: rgba(196, 71, 58, 0.1);
+}
+.range-chips {
+  display: flex;
+  gap: 6px;
+}
+.range-chips .btn {
+  flex: 1;
+  min-height: 44px;
+}
+.insights {
+  margin: 4px 0 2px;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.insights li {
+  padding: 2px 0;
+}
+.chart {
+  margin-top: 6px;
+  padding: 8px 8px 4px;
+  border-radius: 14px;
+  background: rgba(74, 58, 50, 0.04);
+}
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.chart-title {
+  font-size: 13px;
+  font-weight: 800;
+}
+.chart-legend {
+  display: flex;
+  gap: 10px;
+  font-size: 12px;
+  color: #7a675c;
+}
+.chart-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.chart-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.chart-plot {
+  position: relative;
+}
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+.chart-grid {
+  stroke: rgba(74, 58, 50, 0.1);
+  stroke-width: 1;
+}
+.chart-zero {
+  stroke: rgba(74, 58, 50, 0.35);
+  stroke-width: 1;
+}
+.chart-cursor {
+  stroke: rgba(74, 58, 50, 0.35);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.chart-axis {
+  font-size: 9px;
+  fill: #7a675c;
+}
+.chart-tip {
+  position: absolute;
+  top: -4px;
+  transform: translate(-50%, -100%);
+  max-width: 240px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: #4a3a32;
+  color: #fffaf2;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 2;
+}
+.chart-plot .chart-tip {
+  left: 50%;
+}
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.report-table th,
+.report-table td {
+  padding: 4px 3px;
+  text-align: right;
+  border-bottom: 1px solid rgba(74, 58, 50, 0.08);
+}
+.report-table th:first-child,
+.report-table td:first-child {
+  text-align: left;
+}
+.report-table td.good {
+  color: #2f8a4c;
+}
+.report-table td.bad {
+  color: #a5322a;
+}

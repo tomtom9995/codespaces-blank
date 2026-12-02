@@ -15,8 +15,43 @@
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon.svg" />
     <title>Restaurant-Simulator</title>
+    <style>
+      /* Loading screen: inline so it shows before the app's CSS and JS arrive. */
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: #f6e7d4;
+        color: #4a3a32;
+        font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
+        transition: opacity 0.4s ease;
+      }
+      #boot.fade { opacity: 0; pointer-events: none; }
+      #boot.gone { display: none; }
+      .boot-pan { font-size: 64px; animation: boot-toss 1.1s ease-in-out infinite; will-change: transform; }
+      .boot-pan span { display: inline-block; animation: boot-spin 1.1s ease-in-out infinite; }
+      @keyframes boot-toss { 0%, 100% { transform: translateY(0) } 45% { transform: translateY(-26px) } }
+      @keyframes boot-spin { 0%, 20% { transform: rotate(0) } 70%, 100% { transform: rotate(360deg) } }
+      .boot-title { font-size: 20px; font-weight: 800; }
+      .boot-bar { width: 220px; height: 10px; border-radius: 6px; background: rgba(74, 58, 50, 0.12); overflow: hidden; }
+      .boot-bar i { display: block; height: 100%; background: #e57c6b; border-radius: 6px; transform-origin: left; transform: scaleX(0.05); transition: transform 0.5s ease; }
+      .boot-bar i::after { content: ''; display: block; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent); animation: boot-shine 1.2s linear infinite; }
+      @keyframes boot-shine { from { transform: translateX(-100%) } to { transform: translateX(100%) } }
+      .boot-step { font-size: 14px; color: #7a675c; min-height: 20px; }
+    </style>
   </head>
   <body>
+    <div id="boot">
+      <div class="boot-pan"><span>🍳</span></div>
+      <div class="boot-title">Restaurant wird geladen</div>
+      <div class="boot-bar"><i></i></div>
+      <div class="boot-step">Einen Moment …</div>
+    </div>
     <div id="app">
       <canvas id="scene" aria-label="Restaurant"></canvas>
       <div id="ui"></div>
