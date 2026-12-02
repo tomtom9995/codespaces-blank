@@ -27,15 +27,25 @@ export class ReservationSigns {
     }
     for (const [id, sp] of this.sprites) {
       if (live.has(id)) continue;
+      // Materials are cached per text and kept (disposing textures breaks WebGPU bindings).
       this.group.remove(sp);
-      sp.material.map?.dispose();
-      sp.material.dispose();
       this.sprites.delete(id);
     }
   }
 }
 
+const cardMaterials = new Map<string, THREE.SpriteMaterial>();
+
 function card(text: string): THREE.Sprite {
+  const s = new THREE.Sprite(cardMaterial(text));
+  s.scale.set(1.3, 0.4, 1);
+  s.renderOrder = 11;
+  return s;
+}
+
+function cardMaterial(text: string): THREE.SpriteMaterial {
+  const cached = cardMaterials.get(text);
+  if (cached) return cached;
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 80;
@@ -56,8 +66,7 @@ function card(text: string): THREE.Sprite {
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  s.scale.set(1.3, 0.4, 1);
-  s.renderOrder = 11;
-  return s;
+  const m = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  cardMaterials.set(text, m);
+  return m;
 }

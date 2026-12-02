@@ -27,6 +27,7 @@ import { mountHud } from './ui/hud';
 import { mountMarketingPanel } from './ui/marketingPanel';
 import { mountMenuPanel } from './ui/menuPanel';
 import { runOnboarding } from './ui/onboarding';
+import { loadingScreen } from './ui/loading';
 import { mountOperationsPanel } from './ui/operationsPanel';
 import { mountOptionsPanel } from './ui/optionsPanel';
 import { SEASON_INFO, WEATHER_INFO, daysLeftInSeason, hourOfDay, season, weekdayName } from './sim/calendar';
@@ -42,11 +43,14 @@ const canvas = document.querySelector<HTMLCanvasElement>('#scene');
 const uiRoot = document.querySelector<HTMLElement>('#ui');
 if (!canvas || !uiRoot) throw new Error('Missing #scene or #ui');
 const isDemo = params.scenario === 'demo';
+const loading = loadingScreen();
 
 async function initialState(root: HTMLElement): Promise<SimState> {
   if (isDemo) return createDemoState(params.seed ?? 12345);
   const saved = loadGame();
   if (saved) return saved;
+  // The boot screen makes way for the onboarding.
+  loading.hide();
   const setup = await runOnboarding(root);
   return createNewGame(params.seed ?? Math.floor(Math.random() * 1e9), setup);
 }
@@ -69,9 +73,13 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   const quality = qualityPref === 'auto' ? autoStart() : qualityPref;
   // ?webgl=1 forces the WebGL2 backend (for comparisons / troubleshooting).
   const forceWebGL = new URLSearchParams(location.search).get('webgl') === '1';
+  loading.show(`${sim.setup.name} öffnet`);
+  loading.step('Grafik wird gestartet …', 0.15);
   const view = await createView(canvas, sim.grid.width, sim.grid.depth, cellOf(sim.grid, sim.entrance), quality, forceWebGL);
+  loading.step('Restaurant wird eingerichtet …', 0.35);
   view.objects.sync(sim.objects);
   view.lot.update(sim);
+  await view.prepare(sim.phase === 'running' ? hourOfDay(sim) : 23.5, (label, p) => loading.step(label, p));
 
   const toast = mountToast(uiRoot);
   const sound = new Sound();
@@ -176,7 +184,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onNewGame: newGame,
     onToggleSound: () => sound.toggle(),
     onResetTips: () => tips.reset(),
-    soundOn: () => sound.enabled,
+    soundLabel: () => sound.label,
   });
   const report = mountReport(uiRoot, {
     onNextDay: () => {
@@ -215,7 +223,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   setSpeed(1);
 
   // A loaded save may be sitting on a finished day.
-  if (sim.phase === 'report' && sim.reports.length > 0) report.showDay(sim.reports.at(-1)!);
+  if (sim.phase === 'report' && sim.reports.length > 0) report.showDay(sim.reports.at(-1)!, sim.reports, sim.calendar.startWeekday);
   if (sim.phase === 'gameOver') report.showGameOver(sim.reports.at(-1), sim.day);
   story.sync(sim);
   if (sim.day === 1 && sim.dayTick === 0 && !isDemo) toast(`Willkommen im ${sim.setup.name}! 🎉`);
@@ -282,7 +290,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
         case 'dayEnded':
           sound.play('day');
           persist();
-          if (sim.phase === 'report') report.showDay(sim.reports.at(-1)!);
+          if (sim.phase === 'report') report.showDay(sim.reports.at(-1)!, sim.reports, sim.calendar.startWeekday);
           break;
         case 'story':
           sound.play('day');
@@ -308,6 +316,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   let lastCash = -1;
   let frameNo = 0;
 
+  let renderFailed = false;
   function frame(now: number): void {
     requestAnimationFrame(frame);
     const dt = Math.min((now - last) / 1000, 0.25);
@@ -355,7 +364,15 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     view.daylight.setWeather(sim.calendar.weather);
     view.daylight.setHour(sim.phase === 'running' ? hourOfDay(sim) : 23.5);
     updateGlow(view.daylight.lamps);
-    view.render(dt);
+    try {
+      view.render(dt);
+    } catch (err) {
+      // Never let one bad frame stop the loop; report it once.
+      if (!renderFailed) console.error('Render-Fehler', err);
+      renderFailed = true;
+    }
+    // A few real frames on screen → the loading screen fades out.
+    if (frameNo === 3) loading.hide();
 
     if (debug) {
       fpsFrames++;
@@ -390,6 +407,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     params,
     game,
     setSpeed,
+    sound,
     /** Fast-forward n ticks (debugging / screenshots). */
     skip: (n: number) => runTicks(sim, n),
   };

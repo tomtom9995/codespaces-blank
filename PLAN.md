@@ -235,7 +235,7 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | [x] G4a | animierte GLB-Figuren (Gehen/Stehen/Sitzen/Essen) mit `AnimationMixer`, nur sichtbare animieren | G4 |
 | [x] G4b | Partikel: Dampf, Münzen beim Bezahlen; Passanten auf die neuen Figuren umstellen | G4 |
 | [x] G5a | Zoom Übersicht → Nahaufnahme mit Winkelkurve, sanftes Nachgleiten, Tippen auf Gast = Kamera folgt | G5 |
-| [ ] G5b | Performance-Budget messen und einhalten (Mittel ≥ 45 fps, < 200 Draw Calls, < 15 MB), `?bench=1` | G5 |
+| [~] G5b | Performance-Budget messen und einhalten (Mittel ≥ 45 fps, < 200 Draw Calls, < 15 MB), `?bench=1` | G5 |
 | [ ] S1a | Personal-Detailkarte (Infos, Stimmung mit Grund, aktuelle Aufgabe, Aktionen, Kamera folgt) | S1 |
 | [ ] S1b | optional: Schichtplan, Pausen, Krankmeldungen, Porträt | S1 |
 | [ ] S2a | Story: Fußball-EM, Hochzeits-Großbuchung, Streik | S2 |
@@ -563,3 +563,11 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
 > - Stufe Mittel weiter ≥ 45 fps.
 
 - **2026-12-02 · G5a erledigt:** Kamera gleitet nach dem Wischen sanft aus (Geschwindigkeit aus den letzten Pan-Schritten, exponentiell gebremst). Tippen auf Gast oder Personal → Kamera folgt der Figur (Toast „Kamera folgt“), Wischen beendet das Folgen. Zoom-Winkelkurve (56° Übersicht → 36° Nahaufnahme) war schon da. Neu: `tests/camera.test.ts` (Raum-Fit, Winkelkurve, Nachgleiten, Folgen). Offen: G5b.
+
+- **2026-12-02 · G5b Teil 1 + Nutzerwünsche:**
+  - Draw Calls (ganzer Frame inkl. Schatten/Post, Zähler korrigiert): Niedrig 808 → 134, Mittel 1197 → 168, Hoch 1254 → 187. Statische Kulisse zusammengeführt (`render/merge.ts`, einfarbige Flächen als Vertex-Farben), Möbel als ein Batch (Originale nur noch auf Pick-Layer), Figuren als ein Skinned Mesh (`render/skinify.ts`), Autos je ein Mesh. Erstladen 5,1 MB.
+  - Bugfix „Grafik friert ein“: Schwebende Beträge und Reservierungsschilder haben pro Anzeige Texturen erzeugt und freigegeben → WebGPU-Bindings kaputt, jedes Bild warf einen Fehler. Jetzt Pool bzw. Cache, Render-Fehler stoppen die Schleife nicht mehr.
+  - Ladebildschirm (`#boot` in index.html, `ui/loading.ts`): sofort sichtbar, Fortschritt (Grafik, Einrichtung, Licht/Figuren, Shader via `compileAsync`), verschwindet nach den ersten echten Frames.
+  - Sound neu: weiche Marimba-/Glocken-/Holzklänge mit Filter, Echo und Kompressor statt Rechteck/Sägezahn; Mindestabstand je Sound; Stufen an/leise/aus.
+  - Tagesbericht: Tabs „Heute“ (Trend-Chips gegenüber gestern) und „Verlauf & Trends“ (7/14/30 Tage, Trendsätze, Charts Gewinn/Umsatz/Gäste/Bewertung/Kasse mit Antipp-Tooltip, Tabellenansicht). Logik in `ui/trends.ts` (getestet).
+  - Offen in G5b: `?bench=1`, fps auf echtem Gerät messen.

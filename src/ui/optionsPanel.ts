@@ -8,7 +8,7 @@ export interface OptionsHandlers {
   onNewGame(): void;
   onToggleSound(): boolean;
   onResetTips(): void;
-  soundOn(): boolean;
+  soundLabel(): string;
 }
 
 export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
@@ -18,7 +18,7 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
     label();
   });
   const label = () => {
-    sound.textContent = h.soundOn() ? '🔊 Ton: an' : '🔇 Ton: aus';
+    sound.textContent = h.soundLabel();
   };
   let armed = false;
   const reset = button('btn wide bad', '🗑️ Neues Spiel', () => {

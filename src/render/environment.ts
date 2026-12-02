@@ -36,6 +36,12 @@ export class EnvironmentLight {
     return p;
   }
 
+  /** Loads the HDRI for this hour up front (loading screen); resolves even on failure. */
+  async preload(hour: number): Promise<void> {
+    if (!this.enabled) return;
+    await this.load(hour >= 17.5 || hour < 7 ? 'sunset' : 'day');
+  }
+
   /** Low quality skips the HDRI download entirely. */
   setEnabled(on: boolean): void {
     this.enabled = on;

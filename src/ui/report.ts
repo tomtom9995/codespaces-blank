@@ -4,6 +4,119 @@ import { button, el } from './dom';
 import { formatMoney, formatSigned } from './format';
 import { mountModal } from './sheet';
 import { ratingText, stars } from './stars';
+import { chart } from './charts';
+import { tabs } from './tabs';
+import { average, compare, insights, value, weekdayOf, type Metric } from './trends';
+
+const COLORS = { good: '#2f8a4c', bad: '#c4473a', blue: '#4a7fb5', coral: '#d0654f', gold: '#c99a2e' };
+const compact = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 });
+const axisMoney = (v: number) => `${compact.format(Math.round(v))} €`;
+
+/** "▲ 12 %" chip against the previous day; `lowerIsBetter` flips the colour (lost guests). */
+function trendChip(history: readonly DayReport[], m: Metric, lowerIsBetter = false): HTMLElement | null {
+  const n = history.length;
+  if (n < 2) return null;
+  const cur = value(history[n - 1]!, m);
+  const prev = value(history[n - 2]!, m);
+  const t = compare(cur, prev);
+  const good = t.dir === 'flat' ? '' : (t.dir === 'up') !== lowerIsBetter ? 'good' : 'bad';
+  const arrow = t.dir === 'up' ? '▲' : t.dir === 'down' ? '▼' : '▶';
+  const amount = t.pct !== null && Math.abs(t.pct) < 10 ? `${Math.round(Math.abs(t.pct) * 100)} %` : String(Math.round(Math.abs(t.delta)));
+  const chip = el('span', `trend ${good}`, t.dir === 'flat' ? '▶ gleich' : `${arrow} ${amount}`);
+  chip.title = 'gegenüber gestern';
+  return chip;
+}
+
+/** History tab: insights, charts, optional table. */
+function historyView(all: readonly DayReport[], startWeekday: number, range: number, setRange: (n: number) => void): HTMLElement[] {
+  const reports = all.slice(-range);
+  if (all.length < 2) return [el('p', 'modal-text', 'Ab dem zweiten Tag siehst du hier Verläufe und Trends.')];
+  const days = reports.map((r) => r.day);
+  const weekdays = reports.map((r) => weekdayOf(startWeekday, r.day));
+  const ranges = el('div', 'range-chips');
+  for (const n of [7, 14, 30]) {
+    if (n > 7 && all.length <= n / 2) continue;
+    const b = button(`btn small${n === range ? ' active' : ''}`, `${n} Tage`, () => setRange(n));
+    ranges.append(b);
+  }
+  const notes = el('ul', 'insights');
+  for (const line of insights(all, startWeekday, formatSigned, formatMoney)) notes.append(el('li', '', line));
+  const avg = average(reports, 'profit', 0, reports.length) ?? 0;
+  const table = el('table', 'report-table');
+  table.hidden = true;
+  const headRow = el('tr');
+  for (const h of ['Tag', 'Umsatz', 'Gewinn', 'Gäste', 'Verl.', '★']) headRow.append(el('th', '', h));
+  table.append(headRow);
+  for (const r of [...reports].reverse()) {
+    const row = el('tr');
+    row.append(
+      el('td', '', `${r.day} ${weekdayOf(startWeekday, r.day)}`),
+      el('td', '', formatMoney(r.revenue)),
+      el('td', r.profit >= 0 ? 'good' : 'bad', formatSigned(r.profit)),
+      el('td', '', String(r.served)),
+      el('td', '', String(r.lost)),
+      el('td', '', r.dayRating.toFixed(1)),
+    );
+    table.append(row);
+  }
+  const toggle = button('btn small', 'Als Tabelle', () => {
+    table.hidden = !table.hidden;
+    toggle.textContent = table.hidden ? 'Als Tabelle' : 'Tabelle ausblenden';
+  });
+  return [
+    ranges,
+    notes,
+    chart({
+      title: `Gewinn pro Tag · Ø ${formatSigned(avg)}`,
+      days,
+      weekdays,
+      kind: 'bars',
+      series: [{ name: 'Gewinn', color: COLORS.good, values: reports.map((r) => r.profit) }],
+      polarity: { pos: COLORS.good, neg: COLORS.bad },
+      format: (v) => (v === 0 ? '0' : axisMoney(v)),
+    }),
+    chart({
+      title: 'Umsatz',
+      days,
+      weekdays,
+      kind: 'line',
+      series: [{ name: 'Umsatz', color: COLORS.blue, values: reports.map((r) => r.revenue) }],
+      min: 0,
+      format: axisMoney,
+    }),
+    chart({
+      title: 'Gäste',
+      days,
+      weekdays,
+      kind: 'stacked',
+      series: [
+        { name: 'Bedient', color: COLORS.blue, values: reports.map((r) => r.served) },
+        { name: 'Verloren', color: COLORS.coral, values: reports.map((r) => r.lost) },
+      ],
+      format: (v) => String(Math.round(v)),
+    }),
+    chart({
+      title: 'Bewertung des Tages',
+      days,
+      weekdays,
+      kind: 'line',
+      series: [{ name: 'Sterne', color: COLORS.gold, values: reports.map((r) => r.dayRating) }],
+      min: 0,
+      max: 5,
+      format: (v) => `${v.toFixed(1)}★`,
+    }),
+    chart({
+      title: 'Kasse',
+      days,
+      weekdays,
+      kind: 'line',
+      series: [{ name: 'Kasse', color: COLORS.blue, values: reports.map((r) => r.cash) }],
+      format: axisMoney,
+    }),
+    toggle,
+    table,
+  ];
+}
 
 function complaintLines(r: DayReport): HTMLElement[] {
   const top = Object.entries(r.complaints)
@@ -26,16 +139,45 @@ function complaintLines(r: DayReport): HTMLElement[] {
 
 export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame(): void }) {
   const modal = mountModal(root);
-  const line = (label: string, value: string, cls = '') => {
+  const line = (label: string, value: string, cls = '', chip: HTMLElement | null = null) => {
     const r = el('div', `report-line ${cls}`);
-    r.append(el('span', '', label), el('span', '', value));
+    const v = el('span', '', value);
+    if (chip) v.prepend(chip);
+    r.append(el('span', '', label), v);
     return r;
   };
+  let tab: 'today' | 'history' = 'today';
+  let range = 7;
   return {
-    showDay(r: DayReport) {
-      modal.card.replaceChildren(
-        el('div', 'modal-title', `Tagesbericht – Tag ${r.day}`),
-        line('Umsatz', formatMoney(r.revenue)),
+    /** `history` = all stored reports (the last one is today's). */
+    showDay(r: DayReport, history: readonly DayReport[] = [r], startWeekday = 0) {
+      const t = tabs<'today' | 'history'>(
+        [
+          ['today', 'Heute'],
+          ['history', 'Verlauf & Trends'],
+        ],
+        (id) => {
+          tab = id;
+          render();
+        },
+      );
+      const next = button('btn big good wide', 'Nächster Tag ▶', () => {
+        modal.close();
+        h.onNextDay();
+      });
+      const render = () => {
+        t.set(tab);
+        const body =
+          tab === 'today'
+            ? today()
+            : historyView(history, startWeekday, range, (n) => {
+                range = n;
+                render();
+              });
+        modal.card.replaceChildren(el('div', 'modal-title', `Tagesbericht – Tag ${r.day}`), t.el, ...body, next);
+      };
+      const today = (): HTMLElement[] => [
+        line('Umsatz', formatMoney(r.revenue), '', trendChip(history, 'revenue')),
         ...(r.tipsHouse > 0 ? [line('Trinkgeld (Haus)', formatSigned(r.tipsHouse))] : []),
         ...(r.annex !== 0 ? [line('Nebengeschäft', formatSigned(r.annex))] : []),
         ...(r.club !== 0 ? [line(`Keller-Club (${r.clubGuests} Gäste)`, formatSigned(r.club))] : []),
@@ -45,18 +187,16 @@ export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame
         ...(r.marketing > 0 ? [line('Werbung', formatSigned(-r.marketing))] : []),
         ...(r.cardFees > 0 ? [line('Kartenzahlung', formatSigned(-r.cardFees))] : []),
         ...(r.story !== 0 ? [line('Sonstiges (Kredit, Aktionen)', formatSigned(r.story))] : []),
-        line('Gewinn', formatSigned(r.profit), r.profit >= 0 ? 'good total' : 'bad total'),
-        line('Gäste bedient', String(r.served)),
-        line('Gäste verloren', String(r.lost), r.lost > 0 ? 'bad' : ''),
-        line('Heute', `${stars(r.dayRating)} ${ratingText(r.dayRating)}`),
+        line('Gewinn', formatSigned(r.profit), r.profit >= 0 ? 'good total' : 'bad total', trendChip(history, 'profit')),
+        line('Gäste bedient', String(r.served), '', trendChip(history, 'served')),
+        line('Gäste verloren', String(r.lost), r.lost > 0 ? 'bad' : '', trendChip(history, 'lost', true)),
+        line('Heute', `${stars(r.dayRating)} ${ratingText(r.dayRating)}`, '', trendChip(history, 'dayRating')),
         line('Bewertung', `${stars(r.rating)} ${ratingText(r.rating)}`, 'total'),
         line('Kasse', formatMoney(r.cash)),
         ...complaintLines(r),
-        button('btn big good wide', 'Nächster Tag ▶', () => {
-          modal.close();
-          h.onNextDay();
-        }),
-      );
+      ];
+      tab = 'today';
+      render();
       modal.open();
     },
     showGameOver(r: DayReport | undefined, days: number) {
