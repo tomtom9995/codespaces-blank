@@ -25,6 +25,7 @@ import { startLeaving } from './guests';
 import { unlockFixture, type FixtureError } from './fixtures';
 import { cancelDelivery, setDeliveryPaused, signDelivery } from './delivery';
 import { bookCourse } from './training';
+import { autoArrange } from './arrange';
 import { setShift, type Shift } from './shifts';
 import { planMove, type MoveId } from './relocation';
 import {
@@ -57,6 +58,7 @@ export type Command =
   | { type: 'acceptDeal'; id: number }
   | { type: 'unlockFixture'; id: number }
   | { type: 'signDelivery' }
+  | { type: 'autoArrange' }
   | { type: 'setShift'; id: number; shift: Shift }
   | { type: 'relocate'; to: MoveId | null }
   | { type: 'bookCourse'; staffId: number; course: string }
@@ -84,7 +86,7 @@ export type Command =
   | { type: 'decide'; option: number }
   | { type: 'startDay' };
 
-export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid' | 'breakUsed' | LoanError | DealError | FixtureError;
+export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid' | 'breakUsed' | LoanError | DealError | FixtureError | 'arrangeBusy' | 'arrangeNoGain';
 export type CommandResult = { ok: true; id?: number; ids?: number[] } | { ok: false; error: CommandError };
 
 const fail = (error: CommandError): CommandResult => ({ ok: false, error });
@@ -134,6 +136,16 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
     case 'bookCourse': {
       const r = bookCourse(state, cmd.staffId, cmd.course);
       return r === true ? { ok: true } : fail(r);
+    }
+    case 'autoArrange': {
+      const r = autoArrange(state);
+      if (r === 'busy') {
+        // Guests at the tables: tidy up tonight instead.
+        state.plannedTidy = true;
+        return { ok: true, id: -1 };
+      }
+      if (r === 'noSpace') return fail('arrangeNoGain');
+      return { ok: true, id: r.roomAfter - r.roomBefore };
     }
     case 'signDelivery': {
       const r = signDelivery(state);
@@ -236,6 +248,8 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   maxLoans: 'Erst einen Kredit abbezahlen',
   dealRunning: 'Du hast schon einen Bezugsvertrag bei diesem Partner',
   fixtureLocked: 'Erst freischalten – Einbauten bleiben an ihrem Platz',
+  arrangeBusy: 'Aufräumen geht nur, wenn gerade keine Gäste an Tischen sitzen (z. B. morgens oder nach Feierabend)',
+  arrangeNoGain: 'Besser geht es nicht – deine Anordnung ist schon gut',
   blocksPath: 'Versperrt den Weg – Kellner und Gäste kämen nicht mehr durch',
   tableLimit: 'Mehr Tische passen in dieser Stufe nicht – steig auf (Ziele unter ★)',
   levelLocked: 'Noch gesperrt – erst in einer höheren Stufe (Ziele unter ★)',

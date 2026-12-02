@@ -22,6 +22,8 @@ export interface BuildBarHandlers {
   onSelect(item: BuildItem): void;
   onRotate(): void;
   onUndo(): void;
+  /** Tidy up: tables in rows, decor along the walls. */
+  onTidy(): void;
   onClose(): void;
 }
 
@@ -84,7 +86,9 @@ export function mountBuildBar(root: HTMLElement, h: BuildBarHandlers) {
   const rotate = button('btn round', '↻', h.onRotate);
   rotate.setAttribute('aria-label', 'Drehen');
   const close = button('btn good', 'Fertig', h.onClose);
-  actions.append(undo, el('div', 'spacer'), rotate, close);
+  const tidy = button('btn', '🧹 Aufräumen', h.onTidy);
+  tidy.title = 'Tische platzsparend in Reihen stellen, Deko an die Wände';
+  actions.append(undo, tidy, el('div', 'spacer'), rotate, close);
   sheet.append(cats, strip, hint, actions);
   root.appendChild(sheet);
 

@@ -90,8 +90,18 @@ export function arrivalsPerMinute(state: SimState): number {
     marketingTraffic(state) *
     calendarTraffic(state) *
     storyTraffic(state) *
-    (0.4 + 0.2 * state.rating)
+    (0.4 + 0.2 * state.rating) *
+    openingRamp(state)
   );
+}
+
+/**
+ * A brand-new shop is still unknown: the small starter shop sees about 60 % of
+ * the guests on day 1, rising to full demand by day 6.
+ */
+export function openingRamp(state: SimState): number {
+  if (state.premises !== 'small') return 1;
+  return Math.min(1, 0.6 + 0.08 * (state.day - 1));
 }
 
 function rollSegment(state: SimState): Segment {

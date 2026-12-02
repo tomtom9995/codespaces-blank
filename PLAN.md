@@ -686,3 +686,8 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
 
 - **2026-12-02 · S4a erledigt:** Vorlesen per Web Speech API (`ui/voice.ts`, deutsche Stimme, Standard aus, Schalter in den Optionen). Story-Ereignisse und Ergebnisse mit Erzählerstimme, Stammgast-Wünsche in höherer Stimmlage, Stufen-Aufstieg. Emojis werden nicht vorgelesen, der Text bleibt sichtbar. S4b wartet auf den Nutzer (Kosten, API-Schlüssel, Proxy).
 - **2026-12-02 · Bugfix Flackern an Mauern:** Die Abschlussleiste abgesenkter Wände wurde auf ~2 cm gestaucht und flimmerte beim Zoomen; jetzt feste Höhe (oben verankert, nicht gemerged). Kamera-Tiefenbereich 1,5–180 statt 0,5–300 für weniger Z-Fighting auf dem Handy.
+
+- **2026-12-02 · Aufräumen & ruhiger Start (Nutzerwunsch):**
+  - 🧹 „Aufräumen“ im Baumenü (`sim/arrange.ts`): Tische (mit Stühlen), lose Stühle und Deko im Raum werden neu gesetzt. Vier Scan-Reihenfolgen × zwei Drehungen werden probiert; gewählt wird die Anordnung, nach der die meisten weiteren 2er-Sets passen. Alles bleibt erreichbar, ist es nicht besser, bleibt alles, wie es ist. Sitzen gerade Gäste, wird über Nacht aufgeräumt (`plannedTidy`).
+  - Wegeprüfung jetzt auch für jeden Stuhl eines Sets (vorher konnten Stühle ohne Zugang entstehen).
+  - Eröffnungsphase im Ladenlokal: Tag 1 etwa 60 % der Gäste, +8 % pro Tag, ab Tag 6 voll – keine Platzprobleme am ersten Tag.
