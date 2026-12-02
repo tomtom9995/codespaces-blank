@@ -24,12 +24,12 @@ import {
   daysLeftInSeason,
   demandAt,
   formatHour,
-  outdoorWeather,
   season,
   weekdayName,
 } from '../sim/calendar';
 import { CARD_TERMINAL_PER_DAY } from '../sim/economy';
-import { gardenCost, permitCost, terraceCost } from '../sim/expansion';
+import { nextStageLevel, outdoorCost } from '../sim/expansion';
+import { OUTDOOR_STAGES, outdoorDayCost, stageInfo, type OutdoorZone } from '../sim/outdoor';
 import type { Command } from '../sim/commands';
 import type { SimState, TipPolicy } from '../sim/state';
 import { outdoorOpen } from '../sim/zones';
@@ -142,7 +142,6 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
 
   const renderExpand = (s: SimState) => {
     const se = season(s);
-    const weatherOk = outdoorWeather(s);
     content.append(
       el(
         'div',
@@ -151,69 +150,8 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
       ),
     );
 
-    // Terrace
-    const t = s.expansions.terrace;
-    const tCost = terraceCost(s);
-    const permitDays = Math.max(0, t.permitUntil - s.day + 1);
-    const tStatus =
-      t.level === 0
-        ? 'Tische vor der Tür auf dem Gehweg.'
-        : outdoorOpen(s, 'terrace')
-          ? '✅ Heute geöffnet'
-          : se === 'winter'
-            ? '❄️ Winterpause'
-            : permitDays === 0
-              ? '📄 Keine Genehmigung'
-              : weatherOk
-                ? 'Geschlossen'
-                : '🌧️ Heute zu kalt / nass (Heizpilz hilft)';
-    const tBtns = el('div', 'select-actions');
-    if (tCost !== null) {
-      const b = button('btn good', `${t.level === 0 ? 'Einrichten' : 'Vergrößern'} ${formatMoney(tCost)}`, () =>
-        run({ type: 'buildTerrace' }, t.level === 0 ? 'Terrasse eingerichtet – jetzt Genehmigung buchen' : 'Terrasse vergrößert'),
-      );
-      b.disabled = s.cash < tCost;
-      gate(s, b, 'terrace');
-      tBtns.append(b);
-    }
-    if (t.level > 0) {
-      for (const weeks of [1, 2, 4]) {
-        const b = button('btn small', `${weeks} Wo. ${formatMoney(permitCost(s, weeks))}`, () =>
-          run({ type: 'bookPermit', weeks }, `Genehmigung für ${weeks} ${weeks === 1 ? 'Woche' : 'Wochen'} gebucht`),
-        );
-        b.disabled = se === 'winter' || s.cash < permitCost(s, weeks);
-        tBtns.append(b);
-      }
-    }
-    content.append(
-      card(
-        `⛱️ Terrasse ${t.level > 0 ? `(Stufe ${t.level}/2)` : ''}`,
-        `${tStatus}${t.level > 0 ? ` · Genehmigung: ${permitDays > 0 ? `noch ${permitDays} Tage` : 'keine'}` : ''}`,
-        el('div', 'choice-desc', 'Draußen sitzen bei schönem Wetter (Frühling bis Herbst). Die Stadt verlangt eine Genehmigung pro Woche.'),
-        tBtns,
-      ),
-    );
-
-    // Garden
-    const g = s.expansions.garden;
-    const gCost = gardenCost(s);
-    const gBtns = el('div', 'select-actions');
-    if (gCost !== null) {
-      const b = button('btn good', `${g.level === 0 ? 'Biergarten eröffnen' : 'Erweitern'} ${formatMoney(gCost)}`, () =>
-        run({ type: 'buildGarden' }, g.level === 0 ? 'Biergarten eröffnet 🍺' : 'Biergarten erweitert'),
-      );
-      b.disabled = s.cash < gCost;
-      gate(s, b, 'garden');
-      gBtns.append(b);
-    }
-    content.append(
-      card(
-        `🍺 Biergarten ${g.level > 0 ? `(Stufe ${g.level}/2)` : ''}`,
-        g.level === 0 ? 'Der Hof rechts neben dem Lokal.' : outdoorOpen(s, 'garden') ? '✅ Heute geöffnet' : '⛔ Heute geschlossen (Wetter/Saison)',
-        el('div', 'choice-desc', 'Viele Plätze im Freien, ohne Genehmigung. Zugang durch die Seitentür. Nur bei gutem Wetter.'),
-        gBtns,
-      ),
-    );
+    // Terrace and garden: four stages each, furnished automatically.
+    for (const zone of ['terrace', 'garden'] as const) content.append(outdoorCard(s, zone, run));
 
     // The shop next door: back room, sublet or an own café.
     const a = s.expansions.annex;
@@ -490,6 +428,55 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
       if (sheet.isOpen) render(s);
     },
   };
+}
+
+const OUTDOOR_TEXT: Record<OutdoorZone, { icon: string; name: string; intro: string }> = {
+  terrace: { icon: '⛱️', name: 'Terrasse', intro: 'Tische vor der Tür auf dem Gehweg. Die Stadtgebühr läuft an offenen Tagen automatisch mit.' },
+  garden: { icon: '🍺', name: 'Biergarten', intro: 'Der Hof rechts neben dem Lokal, Zugang durch die Seitentür. Viele Plätze, keine Gebühr.' },
+};
+
+/** One card per outdoor area: today's status, the stage ladder and the next step. */
+function outdoorCard(s: SimState, zone: OutdoorZone, run: (cmd: Command, ok: string) => void): HTMLElement {
+  const stage = s.expansions[zone].level;
+  const info = stageInfo(stage);
+  const txt = OUTDOOR_TEXT[zone];
+  const seats = s.objects.filter((o) => o.type === 'chair' && o.auto && (zone === 'terrace' ? o.z >= 16 && o.x < 12 : o.x >= 12 && o.z < 16)).length;
+  const open = outdoorOpen(s, zone);
+  const status = !info
+    ? txt.intro
+    : `${open ? '✅ Heute offen' : '⛔ Heute zu (Wetter)'} · ${seats} Plätze${outdoorDayCost(s, zone) > 0 ? ` · ${formatMoney(outdoorDayCost(s, zone))} pro offenem Tag` : ''}`;
+  const box = el('div', 'tab-content');
+  const ladder = el('div', 'stage-ladder');
+  for (const st of OUTDOOR_STAGES) {
+    const state = st.stage <= stage ? 'done' : st.stage === stage + 1 ? 'next' : 'later';
+    const row = el('div', `stage-row ${state}`);
+    row.append(
+      el('div', 'row-title', `${st.stage <= stage ? '✅' : st.icon} ${st.stage}. ${st.name}`),
+      el('div', 'row-sub', st.text),
+    );
+    ladder.append(row);
+  }
+  box.append(ladder);
+  const cost = outdoorCost(s, zone);
+  const need = nextStageLevel(s, zone);
+  if (cost !== null && need !== null) {
+    const next = OUTDOOR_STAGES[stage]!;
+    const b = button('btn good', `${stage === 0 ? `${txt.name} einrichten` : `Ausbauen: ${next.name}`} ${formatMoney(cost)}`, () =>
+      run({ type: zone === 'terrace' ? 'buildTerrace' : 'buildGarden' }, `${txt.icon} ${txt.name}: ${next.name}`),
+    );
+    b.disabled = s.cash < cost;
+    if (zone === 'garden' && s.premises === 'small') {
+      b.disabled = true;
+      b.textContent = s.career.level >= MOVE_LEVEL ? '🚚 Erst umziehen (★ → Umzug)' : `🚚 Nach dem Umzug (ab Stufe ${MOVE_LEVEL})`;
+    } else if (s.career.level < need) {
+      b.disabled = true;
+      b.textContent = `🔒 ${next.name} ab Stufe ${need} (${LEVELS[need - 1]!.name})`;
+    }
+    box.append(b);
+  }
+  const c = el('div', 'panel-section');
+  c.append(el('div', 'row-title', `${txt.icon} ${txt.name}${info ? ` · ${info.name} (${stage}/${OUTDOOR_STAGES.length})` : ''}`), el('div', 'row-sub', status), box);
+  return c;
 }
 
 /** Locked by career level (or by the small shop): disable and say how to get there. */

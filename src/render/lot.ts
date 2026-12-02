@@ -3,7 +3,7 @@ import { mergeStatic } from './merge';
 import { buildCellarEntrance, buildFoyer, buildRestrooms } from './foyer';
 import { LAYOUTS } from '../sim/content';
 import { DOOR_X, MAIN_D, MAIN_W, type SimState } from '../sim/state';
-import { GARDEN_COLS, GARDEN_DOOR_Z, TERRACE_ROWS, outdoorOpen, premisesKey, premisesRect } from '../sim/zones';
+import { GARDEN_DOOR_Z, gardenCols, outdoorOpen, terraceRows, premisesKey, premisesRect } from '../sim/zones';
 import type { CameraRig } from './cameraRig';
 import { contactShadow, wallOcclusion } from './contact';
 import { glowMat, mat } from './meshes';
@@ -19,6 +19,13 @@ const CUT = 0.22;
  * Ground, room walls, outdoor areas and the street. Walls facing the camera
  * fold down (cut-away dollhouse view) as the view rotates.
  */
+/** Windbreak glass on the weatherproof terrace. */
+let glass: THREE.MeshStandardMaterial | null = null;
+function glassMat(): THREE.MeshStandardMaterial {
+  glass ??= new THREE.MeshStandardMaterial({ color: 0xd6ecf2, transparent: true, opacity: 0.35, roughness: 0.1, depthWrite: false });
+  return glass;
+}
+
 export class LotLayer {
   readonly group = new THREE.Group();
   private key = '';
@@ -106,7 +113,7 @@ export class LotLayer {
     this.plane(MAIN_W, MAIN_D, 0, 0, floorTexture(sim.setup.theme, PALETTE.floorA, PALETTE.floorB), MAIN_W / 2, MAIN_D / 2, 0.001);
 
     // --- Terrace rows and aisle.
-    const tRows = e.terrace.level > 0 ? (TERRACE_ROWS[e.terrace.level - 1] ?? 0) : 0;
+    const tRows = terraceRows(e.terrace.level);
     const restRows = depth - MAIN_D - tRows;
     if (tRows > 0) {
       const deck = planks(0xc89b6d, 0xb98a5c);
@@ -117,7 +124,7 @@ export class LotLayer {
     this.plane(1, tRows, DOOR_X, MAIN_D, pavers(), 0.5, tRows / 2, 0.006);
 
     // --- Garden.
-    const gCols = e.garden.level > 0 ? (GARDEN_COLS[e.garden.level - 1] ?? 0) : 0;
+    const gCols = gardenCols(e.garden.level);
     if (gCols > 0) this.plane(gCols, MAIN_D, MAIN_W, 0, grass(), gCols / 2, MAIN_D / 2, 0.01);
     if (width - MAIN_W - gCols > 0) this.plane(width - MAIN_W - gCols, MAIN_D, MAIN_W + gCols, 0, gravel(), (width - MAIN_W - gCols) / 2, MAIN_D / 2, 0.005);
     this.plane(width - MAIN_W, depth - MAIN_D, MAIN_W, MAIN_D, pavers(), (width - MAIN_W) / 2, (depth - MAIN_D) / 2, 0.005);
@@ -485,6 +492,51 @@ export class LotLayer {
       };
       rail(-0.1, DOOR_X - 0.05);
       rail(DOOR_X + 1.05, MAIN_W + 0.1);
+      const stage = _sim.expansions.terrace.level;
+      if (stage >= 3) {
+        // Weatherproof: striped awning over the terrace and glass windbreaks on the rail.
+        const cloth = mat(PALETTE.seat);
+        for (const [from, to] of [
+          [0, DOOR_X],
+          [DOOR_X + 1, MAIN_W],
+        ] as const) {
+          const len = to - from;
+          // A strip along the wall only, so guests and tables stay visible from above.
+          const roof = new THREE.Mesh(new THREE.BoxGeometry(len - 0.1, 0.05, 1.1), cloth);
+          roof.position.set(from + len / 2, 2.35, MAIN_D + 0.5);
+          roof.rotation.x = 0.3;
+          roof.castShadow = true;
+          g.add(roof);
+          const glass = new THREE.Mesh(new THREE.BoxGeometry(len - 0.1, 0.7, 0.03), glassMat());
+          glass.position.set(from + len / 2, 1.1, edge + 0.05);
+          g.add(glass);
+        }
+      }
+      if (stage >= 4) {
+        // Premium: string lights under the awning.
+        const bulb = glowMat(0xffd27a, 2.4);
+        for (let x = 0.3; x < MAIN_W; x += 0.55) {
+          if (Math.abs(x - DOOR_X - 0.5) < 0.6) continue;
+          const b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), bulb);
+          b.position.set(x, 1.75 + Math.sin(x * 2.2) * 0.08, edge - 0.15);
+          g.add(b);
+        }
+      }
+    }
+    // Garden from "weatherproof": sail shades over the tables.
+    if (gCols > 0 && _sim.expansions.garden.level >= 3) {
+      // Small, see-through triangles: they cast shade but keep the tables in view.
+      const sail = new THREE.MeshStandardMaterial({ color: 0xf3ead8, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
+      const tri = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-1, 0, -1), new THREE.Vector3(1, 0.25, -0.6), new THREE.Vector3(-0.4, 0.1, 1)]);
+      tri.computeVertexNormals();
+      for (const z of [2.5, 7.5, 12.5]) {
+        for (let c = 0; c < gCols; c += 4) {
+          const shade = new THREE.Mesh(tri, sail);
+          shade.position.set(MAIN_W + c + 2, 2.7, z);
+          shade.castShadow = true;
+          g.add(shade);
+        }
+      }
     }
   }
 

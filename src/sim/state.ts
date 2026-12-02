@@ -49,7 +49,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 21;
+export const SAVE_VERSION = 22;
 
 export interface PlacedObject {
   id: number;
@@ -60,6 +60,8 @@ export interface PlacedObject {
   rot: Rotation;
   /** Pre-placed fixture not bought yet (greyed out, no effect). */
   locked?: boolean;
+  /** Placed by a terrace / garden stage (not the player's own furniture). */
+  auto?: boolean;
 }
 
 /** Anything that walks the grid. Positions in cell coordinates (integer = cell centre). */
@@ -287,6 +289,8 @@ export interface SimStats {
 export interface DayStats {
   /** Names hired today (optional: older saves). */
   hired?: string[];
+  /** Terrace fee and energy outside (optional: older saves). */
+  outdoor?: number;
   revenue: number;
   foodCost: number;
   served: number;
@@ -842,6 +846,15 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     const a = (save.expansions as Expansions | undefined)?.annex as { kind: string | null; level: number } | undefined;
     if (a && a.kind && a.kind !== 'cafe') a.kind = 'cafe';
     save.version = 21;
+  }
+  if (save.version === 21) {
+    // v21 → v22: terrace and garden in stages. A heater already outside meant "cosy" (stage 2).
+    const e = save.expansions as Expansions | undefined;
+    const objs = (save.objects as PlacedObject[] | undefined) ?? [];
+    const heaterIn = (outside: (o: PlacedObject) => boolean) => objs.some((o) => o.type === 'heater' && outside(o));
+    if (e?.terrace.level === 1 && heaterIn((o) => o.z >= MAIN_D && o.x < MAIN_W)) e.terrace.level = 2;
+    if (e?.garden.level === 1 && heaterIn((o) => o.x >= MAIN_W && o.z < MAIN_D)) e.garden.level = 2;
+    save.version = 22;
   }
   // Branches carry full game states of their own: upgrade them too.
   if (Array.isArray(save.branches))

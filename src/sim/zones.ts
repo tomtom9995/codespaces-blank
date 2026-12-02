@@ -1,4 +1,4 @@
-import { outdoorWeather, season } from './calendar';
+import { season } from './calendar';
 import { cellIndex, inBounds } from './grid';
 import { LAYOUTS } from './content';
 import { DOOR_X, FOYER_FURNITURE, MAIN_D, MAIN_W, SMALL_ROOM, foyerCells, type SimState } from './state';
@@ -11,8 +11,26 @@ import { DOOR_X, FOYER_FURNITURE, MAIN_D, MAIN_W, SMALL_ROOM, foyerCells, type S
 export type Zone = 'main' | 'terrace' | 'garden' | 'aisle' | 'street';
 
 export const GARDEN_DOOR_Z = 8;
-export const TERRACE_ROWS = [2, 3] as const; // rows owned at level 1, 2
-export const GARDEN_COLS = [4, 8] as const; // columns owned at level 1, 2
+/** Rows of the terrace / columns of the garden a stage (1–4) covers. */
+export function terraceRows(stage: number): number {
+  return stage <= 0 ? 0 : stage === 1 ? 2 : 3;
+}
+export function gardenCols(stage: number): number {
+  return stage <= 0 ? 0 : stage === 1 ? 4 : 8;
+}
+
+/** Whether today's weather lets guests sit outside at this stage (see OUTDOOR_STAGES). */
+export function stageWeatherOk(state: SimState, stage: number): boolean {
+  if (stage <= 0) return false;
+  const w = state.calendar.weather;
+  const t = state.calendar.temperature;
+  const winter = season(state) === 'winter';
+  if (stage >= 4) return w !== 'snow' && t >= -5;
+  if (winter || w === 'snow') return false;
+  if (stage >= 3) return t >= 3;
+  if (w === 'rain') return false;
+  return t >= (stage >= 2 ? 3 : 10);
+}
 
 export function zoneAt(x: number, z: number): Zone {
   if (x < MAIN_W && z < MAIN_D) return 'main';
@@ -25,35 +43,24 @@ export function isOutdoorZone(zone: Zone): boolean {
   return zone === 'terrace' || zone === 'garden';
 }
 
-/** Owned = bought; may still be closed today (winter, rain, no permit). */
+/** Owned = bought; may still be closed today (weather the stage cannot handle). */
 export function zoneOwned(state: SimState, x: number, z: number): boolean {
   const zone = zoneAt(x, z);
   if (zone === 'main' || zone === 'aisle') return true;
   if (zone === 'terrace') {
     const lvl = state.expansions.terrace.level;
-    return lvl > 0 && z - MAIN_D < (TERRACE_ROWS[lvl - 1] ?? 0);
+    return z - MAIN_D < terraceRows(lvl);
   }
   if (zone === 'garden') {
     const lvl = state.expansions.garden.level;
-    return lvl > 0 && x - MAIN_W < (GARDEN_COLS[lvl - 1] ?? 0);
+    return x - MAIN_W < gardenCols(lvl);
   }
   return false;
 }
 
-/** Heaters (Heizpilze) let guests sit outside on cooler days. */
-function hasHeater(state: SimState, zone: Zone): boolean {
-  return state.objects.some((o) => o.type === 'heater' && zoneAt(o.x, o.z) === zone);
-}
-
+/** Open today: built, and the weather suits the stage (no permit to book any more). */
 export function outdoorOpen(state: SimState, zone: 'terrace' | 'garden'): boolean {
-  if (zone === 'terrace') {
-    const t = state.expansions.terrace;
-    if (t.level === 0 || t.permitUntil < state.day) return false;
-  } else if (state.expansions.garden.level === 0) return false;
-  if (outdoorWeather(state)) return true;
-  // With a heater: any dry day outside of winter above 3 °C.
-  const w = state.calendar.weather;
-  return hasHeater(state, zone) && w !== 'rain' && w !== 'snow' && state.calendar.temperature >= 3 && season(state) !== 'winter';
+  return stageWeatherOk(state, state.expansions[zone].level);
 }
 
 /** Walls / pillars of the room's floor plan. */

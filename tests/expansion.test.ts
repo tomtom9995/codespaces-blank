@@ -7,7 +7,6 @@ import {
   dayLengthTicks,
   demandAt,
   hourOfDay,
-  outdoorWeather,
   season,
   weekdayName,
 } from '../src/sim/calendar';
@@ -18,7 +17,7 @@ import { spawnGroup } from '../src/sim/guests';
 import { createNewGame } from '../src/sim/scenarios';
 import { runTicks, stepSim } from '../src/sim/sim';
 import { DOOR_X, MAIN_D, MAIN_W, SAVE_VERSION, createSimState, deserialize, serialize, type SimState } from '../src/sim/state';
-import { canPlace, computeSeating, pathBetween, placeObject } from '../src/sim/world';
+import { blockedObjects, canPlace, computeSeating, pathBetween, placeObject } from '../src/sim/world';
 import { cellIndex } from '../src/sim/grid';
 import { cellOpen, zoneAt } from '../src/sim/zones';
 
@@ -141,48 +140,41 @@ describe('terrace and garden', () => {
     expect(canPlace(s, 'table2', MAIN_W + 1, 3, 0)).toBe('locked');
   });
 
-  it('a terrace needs a weekly permit and good weather; never in winter', () => {
+  it('the terrace comes in stages, furnishes itself and opens by weather', () => {
     const s = rich();
     summerSun(s);
     expect(applyCommand(s, { type: 'buildTerrace' }).ok).toBe(true);
-    expect(canPlace(s, 'table2', 3, MAIN_D, 0)).toBeNull();
-    expect(canPlace(s, 'table2', 3, MAIN_D + 2, 0)).toBe('locked');
-    expect(cellOpen(s, 3, MAIN_D)).toBe(false); // no permit yet
-    expect(applyCommand(s, { type: 'bookPermit', weeks: 2 }).ok).toBe(true);
-    expect(s.expansions.terrace.permitUntil).toBe(s.day - 1 + 14);
-    expect(cellOpen(s, 3, MAIN_D)).toBe(true);
+    // Furnished for free, no manual furniture outside.
+    const outside = s.objects.filter((o) => o.auto);
+    expect(outside.filter((o) => o.type === 'table2').length).toBe(3);
+    expect(canPlace(s, 'plant', 3, MAIN_D + 1, 0)).toBe('outdoorAuto');
+    expect(applyCommand(s, { type: 'sell', id: outside[0]!.id }).ok).toBe(false);
+    expect(blockedObjects(s)).toEqual([]);
+    expect(cellOpen(s, 3, MAIN_D + 1)).toBe(true);
     s.calendar.weather = 'rain';
-    expect(cellOpen(s, 3, MAIN_D)).toBe(false);
-    s.calendar.startSeason = 'winter';
-    expect(applyCommand(s, { type: 'bookPermit', weeks: 1 })).toEqual({ ok: false, error: 'winter' });
-    // Level 2 adds the third row.
+    expect(cellOpen(s, 3, MAIN_D + 1)).toBe(false);
+    // Stage 2 adds the third row and heaters, stage 3 copes with rain.
     expect(applyCommand(s, { type: 'buildTerrace' }).ok).toBe(true);
-    expect(canPlace(s, 'table2', 3, MAIN_D + 2, 0)).toBeNull();
+    expect(s.objects.filter((o) => o.auto && o.type === 'table2').length).toBe(6);
+    expect(s.objects.some((o) => o.auto && o.type === 'heater')).toBe(true);
+    expect(cellOpen(s, 3, MAIN_D + 1)).toBe(false);
+    expect(applyCommand(s, { type: 'buildTerrace' }).ok).toBe(true);
+    expect(cellOpen(s, 3, MAIN_D + 1)).toBe(true);
+    s.calendar.startSeason = 'winter';
+    expect(cellOpen(s, 3, MAIN_D + 1)).toBe(false);
+    expect(applyCommand(s, { type: 'buildTerrace' }).ok).toBe(true);
+    expect(cellOpen(s, 3, MAIN_D + 1)).toBe(true);
     expect(applyCommand(s, { type: 'buildTerrace' })).toEqual({ ok: false, error: 'maxLevel' });
-  });
-
-  it('a heater lets guests sit outside on chilly days', () => {
-    const s = rich();
-    summerSun(s);
-    s.calendar.startSeason = 'autumn';
-    s.calendar.temperature = 6;
-    applyCommand(s, { type: 'buildTerrace' });
-    applyCommand(s, { type: 'bookPermit', weeks: 1 });
-    expect(outdoorWeather(s)).toBe(false);
-    expect(cellOpen(s, 3, MAIN_D)).toBe(false);
-    placeObject(s, 'heater', 1, MAIN_D);
-    expect(cellOpen(s, 3, MAIN_D)).toBe(true);
+    expect(blockedObjects(s)).toEqual([]);
   });
 
   it('garden guests walk through the garden door; tables only count when open', () => {
     const s = rich();
     summerSun(s);
     applyCommand(s, { type: 'buildGarden' });
-    placeObject(s, 'table2', MAIN_W + 2, 4);
-    placeObject(s, 'chair', MAIN_W + 1, 4);
-    placeObject(s, 'chair', MAIN_W + 3, 4);
-    expect(computeSeating(s)).toHaveLength(1);
-    const path = pathBetween(s, cellIndex(s.grid, 3, 3), cellIndex(s.grid, MAIN_W + 1, 4));
+    expect(computeSeating(s).length).toBe(3);
+    const table = s.objects.find((o) => o.auto && o.type === 'table4')!;
+    const path = pathBetween(s, cellIndex(s.grid, 3, 3), cellIndex(s.grid, table.x - 1, table.z));
     expect(path).not.toBeNull();
     // The only way in is the door at z = 8.
     expect(path?.some((c) => c === cellIndex(s.grid, MAIN_W, 8))).toBe(true);
@@ -193,14 +185,9 @@ describe('terrace and garden', () => {
   it('guests who like fresh air sit outside when it is nice', () => {
     const s = createNewGame(9);
     s.cash = 1e6;
+    s.career.level = 2;
     summerSun(s);
     applyCommand(s, { type: 'buildTerrace' });
-    applyCommand(s, { type: 'bookPermit', weeks: 2 });
-    for (const x of [1, 9]) {
-      placeObject(s, 'table2', x, MAIN_D);
-      placeObject(s, 'chair', x - 1, MAIN_D);
-      placeObject(s, 'chair', x + 1, MAIN_D);
-    }
     runTicks(s, 1500);
     const outside = s.guests.filter((g) => g.z >= MAIN_D && g.z < s.grid.depth && g.seatId);
     expect(s.stats.groupsArrived).toBeGreaterThan(3);

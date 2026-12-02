@@ -1,3 +1,4 @@
+import { outdoorSatisfaction } from './outdoor';
 import { orderable, seasonalTraffic, seasonalWeight } from './seasonal';
 import { specialPrice, specialTraffic, specialWeight } from './special';
 import { barOpen } from './staff';
@@ -417,7 +418,9 @@ export function computeSatisfaction(state: SimState, group: Group): number {
   const host = hasHost(state) ? 0.04 : 0;
   const card = group.wantsCard && !state.cardPayment ? -0.08 : 0;
   const table = objectById(state, group.tableId);
-  const fresh = table && group.likesOutdoor && isOutdoorZone(zoneAt(table.x, table.z)) ? 0.05 : 0;
+  const zone = table ? zoneAt(table.x, table.z) : 'main';
+  const outside = zone === 'terrace' || zone === 'garden';
+  const fresh = (outside && group.likesOutdoor ? 0.05 : 0) + (outside ? outdoorSatisfaction(state, zone) : 0);
   return Math.max(0, Math.min(1, sum + host + card + fresh + promotionSatisfaction(state) + storySatisfaction(state) + dealSatisfaction(state)));
 }
 

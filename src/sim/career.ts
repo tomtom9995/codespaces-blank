@@ -5,7 +5,7 @@
  */
 import { dailyMarketing, dailyRent, dailyWages } from './economy';
 import { outstanding } from './bank';
-import type { SimState } from './state';
+import { MAIN_D, MAIN_W, type SimState } from './state';
 
 export type Feature = 'terrace' | 'annex' | 'garden' | 'cellar' | 'club' | 'bigLoan';
 
@@ -99,8 +99,9 @@ export function isUnlocked(state: SimState, feature: Feature): boolean {
   return state.career.level >= unlockLevel(feature);
 }
 
+/** Tables inside (terrace and garden seats come with their stage and do not count). */
 export function tableCount(state: SimState): number {
-  return state.objects.filter((o) => o.type === 'table2' || o.type === 'table4').length;
+  return state.objects.filter((o) => (o.type === 'table2' || o.type === 'table4') && !o.auto && o.x < MAIN_W && o.z < MAIN_D).length;
 }
 
 /** Progress 0..1 per goal of the current level. */

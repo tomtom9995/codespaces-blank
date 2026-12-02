@@ -6,6 +6,7 @@
  */
 import { CATALOG, type ObjectType } from './catalog';
 import { placeFixtures } from './fixtures';
+import { furnishOutdoor } from './outdoor';
 import type { LocationId } from './content';
 import type { SimState } from './state';
 import { placeObject, placeSet } from './world';
@@ -84,7 +85,7 @@ export function moveRestaurant(state: SimState, id: MoveId): true | MoveError {
   if (why) return why.startsWith('Zu wenig') ? 'noCash' : why.startsWith('Ab Stufe') ? 'levelLocked' : 'invalid';
   const offer = MOVES[id];
   // What comes along: number of stoves/counters/tables and unlocked fixtures.
-  const count = (t: ObjectType) => state.objects.filter((o) => o.type === t && !o.locked).length;
+  const count = (t: ObjectType) => state.objects.filter((o) => o.type === t && !o.locked && !o.auto).length;
   const stoves = Math.max(1, count('stove'));
   const counters = Math.max(1, count('counter'));
   const t4 = count('table4');
@@ -92,7 +93,7 @@ export function moveRestaurant(state: SimState, id: MoveId): true | MoveError {
   const unlocked = new Set(state.objects.filter((o) => o.locked === false && ['bar', 'fountain', 'aquarium', 'shelf'].includes(o.type)).map((o) => o.type));
   // Decor is sold (half price); the building's extras stay behind.
   let refund = 0;
-  for (const o of state.objects) if (['plant', 'lamp', 'parasol', 'heater'].includes(o.type)) refund += Math.floor(CATALOG[o.type].cost * 0.5);
+  for (const o of state.objects) if (!o.auto && ['plant', 'lamp', 'parasol', 'heater'].includes(o.type)) refund += Math.floor(CATALOG[o.type].cost * 0.5);
 
   state.cash -= offer.cost;
   state.objects = [];
@@ -134,6 +135,7 @@ export function moveRestaurant(state: SimState, id: MoveId): true | MoveError {
   refund += want.reduce((a, s) => a + Math.floor((s === 'set4' ? CATALOG.table4.cost + 4 * CATALOG.chair.cost : CATALOG.table2.cost + 2 * CATALOG.chair.cost) * 0.5), 0);
   placeFixtures(state);
   for (const o of state.objects) if (o.locked && unlocked.has(o.type)) o.locked = false;
+  furnishOutdoor(state, 'garden');
   state.career.level = career;
   state.cash = cash + refund;
 
