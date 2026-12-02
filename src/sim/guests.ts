@@ -101,7 +101,8 @@ export function arrivalsPerMinute(state: SimState): number {
  */
 export function openingRamp(state: SimState): number {
   if (state.premises !== 'small') return 1;
-  return Math.min(1, 0.6 + 0.08 * (state.day - 1));
+  // Small shop: less visible (80 %), and unknown in the first days.
+  return 0.8 * Math.min(1, 0.6 + 0.08 * (state.day - 1));
 }
 
 function rollSegment(state: SimState): Segment {
@@ -172,7 +173,7 @@ export function spawnGroup(
   if (queued >= CONFIG.maxWaitingGroups && !opts.force) {
     state.stats.guestsLost += size;
     state.dayStats.lost += size;
-    state.dayStats.satisfactionCount += 1;
+    // Passers-by who see a full queue walk on: lost, but they never ate here – no rating.
     state.dayStats.complaints.seats = (state.dayStats.complaints.seats ?? 0) + 1;
     recordAdmission(state, false);
     state.events.push({ type: 'groupTurnedAway', size });

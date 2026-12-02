@@ -40,7 +40,8 @@ describe('onboarding setup', () => {
     expect(s.cash).toBe(LOCATIONS.villen.startCash);
     expect(s.menu.every((m) => CUISINES.french.recipes.some((r) => r.id === m.recipeId))).toBe(true);
     const r = endDay(s);
-    expect(r.rent).toBe(LOCATIONS.villen.rentPerDay);
+    // The starter shop pays 60 % of the rent.
+    expect(r.rent).toBe(Math.round(LOCATIONS.villen.rentPerDay * 0.6));
   });
 
   it('the location shapes the guest mix', () => {
