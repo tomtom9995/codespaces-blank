@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeStatic } from './merge';
 import { glowMat, mat } from './meshes';
 
 const COLORS = [0xd9534f, 0x4f86c6, 0xf2c14e, 0x6fbf73, 0xf4f1ea, 0x3d4452, 0xe8873a];
@@ -66,6 +67,9 @@ export class Traffic {
       t.position.set(x, 0.45, -len);
       g.add(h, t);
     }
+    // One mesh for the body parts (vertex colours) + the two light materials.
+    for (const c of g.children) c.castShadow = c !== g.children[0] ? (c as THREE.Mesh).material !== head && (c as THREE.Mesh).material !== tail : true;
+    mergeStatic(g);
     return g;
   }
 

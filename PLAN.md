@@ -431,8 +431,8 @@ _(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.
 - [ ] Partikel: Dampf über den Herden, Münzen beim Bezahlen. Außenbereich mit Straße und Passanten (baut auf V2 auf).
 
 ### G5 Kamera & Performance
-- [ ] Zoom von der Übersicht bis zur Nahaufnahme, nah mit flacherem Winkel und sanftem Nachgleiten.
-- [ ] Tippen auf einen Gast lässt die Kamera ihm folgen.
+- [x] Zoom von der Übersicht bis zur Nahaufnahme, nah mit flacherem Winkel und sanftem Nachgleiten.
+- [x] Tippen auf einen Gast lässt die Kamera ihm folgen.
 - [ ] Budget:
   - Stufe Mittel ≥ 45 fps auf iPhone-12-Klasse
   - weniger als 200 Draw Calls

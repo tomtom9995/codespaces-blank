@@ -3,6 +3,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import type { CharacterModel } from './models';
 import { contactShadow } from './contact';
 import { mat } from './meshes';
+import { skinify } from './skinify';
 import { PALETTE } from './palette';
 
 /** Render-side description of a person (guest or staff), built from sim state each frame. */
@@ -183,10 +184,13 @@ export class PeopleLayer {
       p.outfit === 'cook' ? 0xfdfbf7 : p.outfit === 'waiter' ? 0x3d4452 : p.outfit === 'host' ? 0x8e3b46 : p.shirt;
     if (this.character) return this.createAnimated(p, shirt, this.character);
     const root = new THREE.Group();
+    // Body parts live in `figure`, which becomes one skinned mesh (pivots stay animatable).
+    const figure = new THREE.Group();
+    root.add(figure);
     const body = new THREE.Mesh(bodyGeo, mat(shirt));
     body.position.y = 0.52;
     body.castShadow = true;
-    root.add(body);
+    figure.add(body);
     const trousers = mat(p.outfit === 'guest' ? 0x4a4f63 : 0x2f3340);
     const legs = [-0.08, 0.08].map((dx) => {
       const pivot = new THREE.Group();
@@ -194,7 +198,7 @@ export class PeopleLayer {
       const leg = new THREE.Mesh(legGeo, trousers);
       leg.castShadow = true;
       pivot.add(leg);
-      root.add(pivot);
+      figure.add(pivot);
       return pivot;
     }) as unknown as [THREE.Object3D, THREE.Object3D];
     const arms = [-0.21, 0.21].map((dx) => {
@@ -202,22 +206,23 @@ export class PeopleLayer {
       pivot.position.set(dx, 0.68, 0);
       const arm = new THREE.Mesh(armGeo, mat(shirt));
       pivot.add(arm);
-      root.add(pivot);
+      figure.add(pivot);
       return pivot;
     }) as unknown as [THREE.Object3D, THREE.Object3D];
     const head = new THREE.Mesh(headGeo, mat(PALETTE.skin));
     head.position.y = 0.92;
     head.castShadow = true;
-    root.add(head);
+    figure.add(head);
     // A hint of a face: two eyes and a little mouth.
     for (const dx of [-0.055, 0.055]) {
       const eye = new THREE.Mesh(eyeGeo, mat(0x2a2224));
       eye.position.set(dx, 0.95, 0.135);
-      root.add(eye);
+      figure.add(eye);
     }
     const mouth = new THREE.Mesh(mouthGeo, mat(0x9a4a44));
     mouth.position.set(0, 0.88, 0.142);
-    root.add(mouth);
+    figure.add(mouth);
+    skinify(figure, (m) => m.color);
     addAccessories(root, p.outfit);
     const shadow = contactShadow(0.6, 0.6, 0.5);
     root.add(shadow);
@@ -245,16 +250,21 @@ export class PeopleLayer {
   private createAnimated(p: PersonView, shirt: number, model: CharacterModel): Actor {
     const root = new THREE.Group();
     const body = cloneSkinned(model.scene) as THREE.Group;
-    body.traverse((o) => {
-      if (!(o instanceof THREE.Mesh)) return;
-      const m = o.material as THREE.MeshStandardMaterial;
-      if (m.name === 'Shirt') {
-        o.material = m.clone();
-        (o.material as THREE.MeshStandardMaterial).color.setHex(shirt);
-      } else if (m.name === 'Trousers' && p.outfit !== 'guest') {
-        o.material = mat(0x2f3340);
-      }
-    });
+    const shirtColor = new THREE.Color(shirt);
+    const staffTrousers = new THREE.Color(0x2f3340);
+    const recolor = (m: THREE.MeshStandardMaterial): THREE.Color =>
+      m.name === 'Shirt' ? shirtColor : m.name === 'Trousers' && p.outfit !== 'guest' ? staffTrousers : m.color;
+    // One skinned mesh per person (one draw call); falls back to tinted parts.
+    if (!skinify(body, recolor)) {
+      body.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        const m = o.material as THREE.MeshStandardMaterial;
+        if (m.name === 'Shirt' || (m.name === 'Trousers' && p.outfit !== 'guest')) {
+          o.material = m.clone();
+          (o.material as THREE.MeshStandardMaterial).color.copy(recolor(m));
+        }
+      });
+    }
     root.add(body);
     addAccessories(root, p.outfit);
     const shadow = contactShadow(0.6, 0.6, 0.5);

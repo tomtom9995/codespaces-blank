@@ -4,12 +4,28 @@ import type { PlacedObject } from '../sim/state';
 import { CATALOG } from '../sim/catalog';
 import { contactShadow } from './contact';
 import { createObjectMesh } from './meshes';
+import { buildBatch } from './merge';
 import { ModelLibrary } from './models';
 import { PALETTE } from './palette';
 
 /** Keeps one mesh per placed object in sync with the sim's object list. */
+/** Layer of the per-object pick meshes: raycast, but never drawn. */
+export const PICK_LAYER = 1;
+
+/** Moves an object's meshes to the pick layer; lights stay drawn. */
+function toPickLayer(root: THREE.Object3D): void {
+  root.traverse((o) => {
+    if (!(o as THREE.Light).isLight) o.layers.set(PICK_LAYER);
+  });
+}
+
 export class ObjectLayer {
   readonly group = new THREE.Group();
+  /** One group per placed object (pick layer only); raycast this. */
+  readonly pickRoot = new THREE.Group();
+  /** What is actually drawn: all objects merged into one mesh per material. */
+  private readonly batch = new THREE.Group();
+  private dirty = false;
   private readonly meshes = new Map<number, THREE.Group>();
   private readonly placed = new Map<number, string>();
   private hiddenId = 0;
@@ -24,6 +40,8 @@ export class ObjectLayer {
         mesh.remove(child);
       }
       mesh.add(model);
+      toPickLayer(model);
+      this.dirty = true;
     });
   }
 
@@ -59,6 +77,18 @@ export class ObjectLayer {
     this.hiddenId = id;
     const m = this.meshes.get(id);
     if (m) m.visible = false;
+    this.dirty = true;
+  }
+
+  constructor() {
+    this.group.add(this.pickRoot, this.batch);
+  }
+
+  /** Rebuilds the merged draw batch after changes (call once per frame). */
+  flush(): void {
+    if (!this.dirty) return;
+    this.dirty = false;
+    buildBatch(this.pickRoot, this.batch);
   }
 
   sync(objects: readonly PlacedObject[]): void {
@@ -71,6 +101,7 @@ export class ObjectLayer {
         if (this.placed.get(o.id) !== key) {
           placeMesh(existing, o);
           this.placed.set(o.id, key);
+          this.dirty = true;
         }
         continue;
       }
@@ -82,14 +113,17 @@ export class ObjectLayer {
       this.swapInModel(mesh, o.type);
       placeMesh(mesh, o);
       this.meshes.set(o.id, mesh);
-      this.group.add(mesh);
+      toPickLayer(mesh);
+      this.pickRoot.add(mesh);
+      this.dirty = true;
     }
     for (const [id, mesh] of this.meshes) {
       if (seen.has(id)) continue;
       const light = mesh.getObjectByName('lampLight');
       if (light) mesh.remove(light);
-      this.group.remove(mesh);
+      this.pickRoot.remove(mesh);
       this.meshes.delete(id);
+      this.dirty = true;
       this.placed.delete(id);
     }
   }

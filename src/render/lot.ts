@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeStatic } from './merge';
 import { LAYOUTS } from '../sim/content';
 import { DOOR_X, MAIN_D, MAIN_W, type SimState } from '../sim/state';
 import { GARDEN_COLS, GARDEN_DOOR_Z, TERRACE_ROWS, outdoorOpen } from '../sim/zones';
@@ -131,6 +132,10 @@ export class LotLayer {
     this.buildSurroundings(sim);
     this.addSign(sim, 'garden', MAIN_W + gCols);
     this.addSign(sim, 'terrace', 0);
+    // Static scenery → one mesh per material; walls merge on their own (they animate).
+    const wallGroups = new Set<THREE.Object3D>(this.walls.map((w) => w.group));
+    mergeStatic(g, wallGroups);
+    for (const w of wallGroups) mergeStatic(w);
   }
 
   private buildWalls(_sim: SimState): void {

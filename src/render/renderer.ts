@@ -8,7 +8,7 @@ import { DayLight } from './daylight';
 import { createCellMarker } from './floor';
 import { FloatingTexts } from './floating';
 import { LotLayer } from './lot';
-import { Ghost, ObjectLayer, SelectionOutline } from './objects';
+import { Ghost, ObjectLayer, PICK_LAYER, SelectionOutline } from './objects';
 import { PeopleLayer } from './people';
 import { PlatesLayer } from './plates';
 import { QueueLayer } from './queue';
@@ -100,6 +100,8 @@ export async function createView(
   // Neutral tone mapping keeps the pastel colours (ACES washes them out).
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
+  // Count draw calls over the whole frame (shadow + post passes), reset in render().
+  renderer.info.autoReset = false;
 
   const scene = new THREE.Scene();
   // Soft image-based lighting for nicer shading of every material.
@@ -134,6 +136,7 @@ export async function createView(
   const coins = new CoinBursts();
   scene.add(traffic.group, passersby.group, steam.group, coins.group);
   const raycaster = new THREE.Raycaster();
+  raycaster.layers.enable(PICK_LAYER);
   const ndc = new THREE.Vector2();
 
   // Animated GLB characters (if available); procedural people until then.
@@ -204,7 +207,7 @@ export async function createView(
     pickObject: (x, y) => {
       ndc.set((x / canvas.clientWidth) * 2 - 1, -(y / canvas.clientHeight) * 2 + 1);
       raycaster.setFromCamera(ndc, rig.camera);
-      const hit = raycaster.intersectObject(objects.group, true)[0];
+      const hit = raycaster.intersectObject(objects.pickRoot, true)[0];
       let o: THREE.Object3D | null = hit?.object ?? null;
       while (o && o.userData.objectId === undefined) o = o.parent;
       return (o?.userData.objectId as number | undefined) ?? 0;
@@ -224,6 +227,7 @@ export async function createView(
     },
     resize,
     render: (dt: number) => {
+      renderer.info.reset();
       rig.tick(dt);
       lot.updateWalls(rig, dt);
       traffic.update(dt);
@@ -237,6 +241,7 @@ export async function createView(
       }
       // TSL bloom is a bit softer than the old UnrealBloomPass: scale up to match.
       post.setBloomStrength(daylight.bloom * 1.5);
+      objects.flush();
       objects.updateLamps(daylight.lamps);
       envLight.update(daylight.hour, daylight.sun.intensity);
       lot.setDaylight(daylight.lamps, daylight.sun.intensity);

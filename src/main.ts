@@ -376,7 +376,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
         lost: sim.stats.guestsLost,
         zoom: view.rig.zoom,
       backend: `${view.backend} · ${QUALITY_LABEL[view.quality]}`,
-        drawCalls: info.calls,
+        drawCalls: info.drawCalls,
         triangles: info.triangles,
         pixelRatio: view.renderer.getPixelRatio(),
       });
