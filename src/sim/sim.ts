@@ -1,3 +1,4 @@
+import { trackHeat } from './heat';
 import { checkDayEnd } from './economy';
 import { checkGoals } from './goals';
 import { TICKS_PER_HOUR } from './calendar';
@@ -18,6 +19,7 @@ export function stepSim(state: SimState): void {
   stepGuests(state);
   stepDelivery(state);
   stepStaff(state);
+  trackHeat(state);
   reopenSkippedTasks(state);
   if (state.tick % 50 === 0) checkGoals(state);
   checkDayEnd(state);

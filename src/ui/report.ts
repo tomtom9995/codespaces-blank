@@ -6,6 +6,8 @@ import { formatMoney, formatSigned } from './format';
 import { mountModal } from './sheet';
 import { ratingText, stars } from './stars';
 import { chart } from './charts';
+import { curveHour } from '../sim/heat';
+import { formatHour } from '../sim/calendar';
 import { tabs } from './tabs';
 import { average, compare, insights, value, weekdayOf, type Metric } from './trends';
 
@@ -29,6 +31,32 @@ function trendChip(history: readonly DayReport[], m: Metric, lowerIsBetter = fal
 }
 
 /** History tab: insights, charts, optional table. */
+/** How full tables and team were over the day (half-hour samples). */
+function loadChart(r: DayReport): HTMLElement[] {
+  const tables = r.loadCurve ?? [];
+  if (tables.length < 3) return [];
+  const staff = r.staffCurve ?? [];
+  const start = r.curveStart ?? 0;
+  const hours = tables.map((_, i) => curveHour(start, i));
+  const pct = (v: number[]) => tables.map((_, i) => Math.round((v[i] ?? 0) * 100));
+  return [
+    chart({
+      title: 'Auslastung im Tagesverlauf',
+      days: hours.map((h) => Math.floor(h) % 24),
+      weekdays: [],
+      kind: 'line',
+      series: [
+        { name: 'Tische belegt', color: COLORS.blue, values: pct(tables) },
+        { name: 'Personal ausgelastet', color: COLORS.good, values: pct(staff) },
+      ],
+      format: (v) => `${Math.round(v)} %`,
+      tipLabel: (i) => `${formatHour(hours[i] ?? 0)} Uhr`,
+      min: 0,
+      max: 100,
+    }),
+  ];
+}
+
 export function historyView(all: readonly DayReport[], startWeekday: number, range: number, setRange: (n: number) => void): HTMLElement[] {
   const reports = all.slice(-range);
   if (all.length < 2) return [el('p', 'modal-text', 'Ab dem zweiten Tag siehst du hier Verläufe und Trends.')];
@@ -253,6 +281,7 @@ export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame
         ...branchLines(r),
         ...(r.notes ?? []).map((n) => el('div', 'report-sub bad', n)),
         ...complaintLines(r),
+        ...loadChart(r),
       ];
       tab = 'today';
       render();

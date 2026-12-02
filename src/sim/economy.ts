@@ -15,6 +15,7 @@ import { payLoans } from './bank';
 import { runPlannedMove } from './relocation';
 import { autoArrange } from './arrange';
 import { ensurePass } from './world';
+import { fadeHeat } from './heat';
 import { settleDelivery } from './delivery';
 import { advanceTrainings, startTrainings } from './training';
 import { SHIFT_INFO, morningSickCalls } from './shifts';
@@ -282,6 +283,7 @@ export function startNextDay(state: SimState): boolean {
     autoArrange(state, state.tidyStyle ?? 'compact');
   }
   ensurePass(state);
+  fadeHeat(state);
   state.phase = 'running';
   state.day += 1;
   state.dayTick = 0;

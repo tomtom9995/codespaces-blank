@@ -1,3 +1,4 @@
+import { HeatmapLayer } from './heatmap';
 import * as THREE from 'three';
 import { PMREMGenerator, WebGPURenderer } from 'three/webgpu';
 import { POST_ALL, PostPipeline, type PostFlags } from './post';
@@ -70,6 +71,7 @@ export interface View {
   steam: SteamLayer;
   coins: CoinBursts;
   blocked: BlockedMarkers;
+  heatmap: HeatmapLayer;
   /** Id of the object under a screen point (raycast on meshes), or 0. */
   pickObject(x: number, y: number): number;
   /** Id of the person (guest/staff) under a screen point, or 0. */
@@ -147,7 +149,8 @@ export async function createView(
   const steam = new SteamLayer();
   const coins = new CoinBursts();
   const blocked = new BlockedMarkers();
-  scene.add(traffic.group, passersby.group, steam.group, coins.group, blocked.group);
+  const heatmap = new HeatmapLayer(gridWidth, gridDepth);
+  scene.add(traffic.group, passersby.group, steam.group, coins.group, blocked.group, heatmap.group);
   const raycaster = new THREE.Raycaster();
   raycaster.layers.enable(PICK_LAYER);
   const ndc = new THREE.Vector2();
@@ -220,6 +223,7 @@ export async function createView(
     steam,
     coins,
     blocked,
+    heatmap,
     pickObject: (x, y) => {
       ndc.set((x / canvas.clientWidth) * 2 - 1, -(y / canvas.clientHeight) * 2 + 1);
       raycaster.setFromCamera(ndc, rig.camera);

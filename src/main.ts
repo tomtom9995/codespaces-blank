@@ -179,6 +179,10 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     },
     onOptions: () => optionsPanel.open(),
     onSpeed: setSpeed,
+    onHeatmap: () => {
+      view.heatmap.setVisible(!view.heatmap.visible, sim);
+      return view.heatmap.visible;
+    },
   });
   const buildBar = mountBuildBar(uiRoot, {
     onSelect: (item) => game.selectItem(item),
@@ -611,6 +615,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
       view.queue.update(q.length, guests, urgency, q.length >= CONFIG.maxWaitingGroups);
       hud.setLoad(loadView(sim));
     }
+    if (frameNo % 30 === 0) view.heatmap.update(sim);
     if (frameNo % 20 === 0) {
       staffPanel.refresh(sim);
       checkPanel.refresh(sim);
