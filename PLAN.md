@@ -442,6 +442,71 @@ _(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.
 - `npm run shot` für jede Qualitätsstufe.
 - Headless-Chrome hat eventuell kein WebGPU. Dann prüfen die Screenshots den WebGL-Fallback, WebGPU testet der Nutzer am Handy.
 
+## Backlog Phase 2: Tiefe, Inhalt, Qualität (Dezember 2026, hat Vorrang)
+
+Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarheiten maßgeblich.
+
+**Grundsätze**
+- Web-Stack bleibt, kein Engine-Wechsel.
+- Ziel ist eine App für iPad, iPhone und Mac (später Capacitor). Bis dahin eine kostenlose Web-App.
+- Sprachen: Deutsch und Englisch; Inhalte werden geglättet statt als Ländervarianten gebaut.
+- Tiefe vor Breite.
+
+**Ablauf**
+- Je Meilenstein ein PR.
+- P0 zuerst: Bei P0 zuerst gründlich nachdenken. Das Audit ist reine Doku, danach kommen die P0b-Befunde aus dem Spieltest (höchste Priorität fürs Spielgefühl), dann die Audit-Maßnahmen.
+- Die Kündigungs-Erkennbarkeit hat innerhalb von P0b Vorrang.
+
+**Bestehender Backlog**
+- B1–B16 sind erledigt.
+- B6 (Export/Import) ist schon live.
+- B8 (Filialen) ist gebaut, wird aber zurückgestellt: kein weiterer Ausbau, das Audit entscheidet über Verbleib.
+- B17–B20 sind zurückgestellt. Sie gehen in P6 (geführter Start, kleine Ziele) und P2 (Lesbarkeit) auf.
+- B1 (Balancing) wird nach P0–P3 neu aufgesetzt.
+
+| Schritt | Thema | Inhalt / Abnahme |
+|---|---|---|
+| [x] P0 | Design-Audit | Jedes System, jeden Schalter und jede Option prüfen: Gibt es einen spürbaren Vor- und Nachteil? Ergebnis als Tabelle `docs/design-audit.md` (System · Problem · Maßnahme), noch ohne Code |
+| [ ] P0b-1 | Kündigungen unübersehbar | Meldung im Ereignis-Feed und Toast mit Grund, Vorwarnung (Symbol in Liste und an Figur), Reaktion (Gespräch/Gehalt/Schicht mit Erfolgschance), Abschnitt „Personal“ im Tagesbericht. Abnahme: auch bei 4× und geschlossenem Panel nicht zu übersehen |
+| [ ] P0b-2 | Level 1: Platz und Limit | Grundfläche passend zum Tischlimit (Platz-Test im Balancing), Meldung „zu klein“ nur mit konkretem Weg (noch X ★ / Y Gäste), optional Hinterzimmer als Zwischenschritt |
+| [ ] P0b-3 | Terrasse in Ausbaustufen | Automatisch bestückt; Stufen Einfach / Gemütlich (Heizpilze) / Wetterfest / Premium mit Plätzen, Öffnungstagen, Zufriedenheit und Energiekosten |
+| [ ] P0b-4 | Theke raus | Ausgabe und Kassieren über Küchenpass und Kellner; Bar bleibt als freischaltbares Element |
+| [ ] P0b-5 | Auslastung sichtbar (1) | HUD: Tische belegt/gesamt, Wartende, offene Bestellungen; Auslastung je Mitarbeiter mit Ampel (Liste und Figur); Engpass im Klartext |
+| [ ] P0b-6 | Auslastung sichtbar (2) | Heatmap (beliebte/gemiedene Tische, Laufwege), Tagesverlauf der Auslastung als Diagramm im Bericht |
+| [ ] P0b-7 | Wochen-Schichtplan | Raster Mitarbeiter × Tage, „wie letzte Woche“, Bedarf je Schicht mit Warnung, Folgen für die Stimmung, „Plan vorschlagen“ |
+| [ ] P0c | Audit-Maßnahmen | Maßnahmen aus `docs/design-audit.md` umsetzen (ggf. mehrere PRs, z. B. Kartenzahlung als Ereignis) |
+| [ ] P1a | Layout-Test | Screenshots iPhone hoch / iPad quer / Mac-Fenster, Erkennung überlappender, abgeschnittener oder herausragender Bedienelemente, schlägt im CI fehl |
+| [ ] P1b | Textregel + Text-Check | Regel in CLAUDE.md; Check meldet verdächtige UI-Texte („sollte“, TODO, Claude, Platzhalter, überlange Buttons) |
+| [ ] P1c | Sprachdateien de/en | Alle Texte in Sprachdateien, kein fest verdrahteter Text; Sprachwahl |
+| [ ] P2a | Icon-Set | Emojis durch einheitliches, lizenzfreies Icon-Set ersetzen |
+| [ ] P2b | Spiel-Look | Eigene Spielschrift, gestaltete Panels (Papier/Holz/Kreide), Buttons mit Zuständen und Animation, Lesbarkeit (aus B20) |
+| [ ] P2c | Querformat | Vollwertiges Layout für iPad quer und Mac |
+| [ ] P2d | Touch-Steuerung | Verschieben/Zoomen/Tippen zuverlässig, keine verschluckten Gesten, kein versehentliches Auswählen; Gesten-Tests |
+| [ ] P2e | Maus & Tastatur | Eingabeart automatisch erkennen (Wechsel zur Laufzeit), Maus (Ziehen, Rad, Rechtsklick), Tastatur (WASD, +/-, Leertaste, 1–4, Esc, Kürzel), Hilfe-Seite je Eingabeart, Tests |
+| [ ] P2f | Spielmenü | Startbildschirm (Fortsetzen, Neues Spiel, Laden/Speichern, Einstellungen inkl. Sprache und Steuerung, Hilfe), Pausemenü |
+| [ ] P3a | Zutaten & Lieferanten | Rezepte aus Zutaten mit Qualitätsstufen, Preisen und Lieferanten |
+| [ ] P3b | Köche als Persönlichkeiten | Fähigkeiten je Küche/Rezept, Erfahrung, Spezialisierung, Signature-Gerichte, Ruhm |
+| [ ] P3c | Gerichtqualität | Wertung aus Rezept, Zutaten und Koch, sichtbar und spürbar |
+| [ ] P3d | Kochwettbewerbe | Ereignisse mit Ruhm, Preisgeld, Freischaltungen |
+| [ ] P4a | Gegenspieler-Kette | Aggressive Kette wirbt Standorte, Personal und Gäste ab und reagiert auf deine Erfolge |
+| [ ] P4b | Hauptfigur & Kapitel | Persönliches Ziel, roter Faden über die Stufen, Wendepunkte |
+| [ ] P4c | Ereignisse einbetten | Bestehende Ereignisse in die Story; Sonderthemen international verständlich (Getränkelieferant statt Bierbindung) |
+| [ ] P5a | Inhalte als Daten | `src/content/*.json` mit Schema und Validierungstest |
+| [ ] P5b | 50 Köche | Name, Herkunft, Persönlichkeit, Macken, Stärken/Schwächen, Lieblingsgericht, Hintergrund – de/en |
+| [ ] P5c | Namen & Leben | 30 Restaurantnamen je Standort/Stil; mehr Gästetypen, Stammgäste mit Geschichten, Kritiker, Stadtgerede |
+| [ ] P6a | Ökonomie-Kurve | Kleineres Startkapital mit geführten ersten Käufen, spürbare Einnahmen je Gast, Trinkgeld/Tagesboni, kurze erste Tage; Balancing misst Zeit bis zum ersten Kauf und zwischen Käufen (Ziel: wenige Minuten) |
+| [ ] P6b | Kleine Ziele & Überbrückung | Häufige kleine Ziele mit Belohnung; Geldüberbrückung mit Zielkonflikt (Kleinkredit, Aktion, Catering) |
+| [ ] P6c | Geführter Einstieg | Erste 10 Minuten: Systeme schrittweise freischalten (aus B19), natürliche Haltepunkte am Tagesende mit Ausblick |
+| [ ] P6d | Spielgefühl | Sounds, kleine Animationen, Rückmeldung bei jeder Aktion |
+| [ ] AS-1 | Ausstattungsstufen | Einfach/gehoben/edel für Tische, Stühle, Herde, Deko, Licht, Geschirr mit messbarer Wirkung; Freischaltung über Stufe/Bewertung/Story; kleiner Startkatalog |
+| [ ] AS-2 | Upgrade & Amortisation | Upgrade statt Neukauf mit Anrechnung; Balancing-Test: jeder Kauf amortisiert sich in 1–2 Spieltagen |
+| [ ] PL-1 | Smartes Platzieren | Schweben über dem Finger, Einrasten grün/rot, Auto-Ausrichtung, Drehknopf am Möbel, Platzvorschlag, Rückgängig |
+| [ ] PL-2 | Bereich füllen | Fläche antippen → „Vierertische hier“; ersetzt den globalen Aufräumen-Knopf |
+| [ ] PL-3 | Layout mit Bedeutung | Fensterplätze beliebter, Küche/WC/Eingang unbeliebter, Wege wirken, gemütliche Ecken; Beliebtheit beim Platzieren anzeigen |
+| [ ] PL-4 | Platzier-Test | iPhone / iPad quer / Mac mit Maus: Tisch-Set inkl. Drehen in höchstens 3 Gesten |
+| [ ] P7 | Anonyme Statistiken | ⏸ Wartet auf Nutzer: Server/Anbieter, Datenschutzhinweis, Opt-out. Ohne Backend nicht umsetzbar |
+| [ ] P8 | Capacitor-App | Später: Verpackung für iPad/iPhone/Mac, Speichern in der App |
+
 ## Backlog (laufende Weiterentwicklung, ein Schritt pro Lauf)
 
 Reihenfolge = Priorität. Jeder Schritt: umsetzen, `npm run check` + `npm run build`, PR, mergen (Nutzerwunsch: nach jedem Paket mergen), Fortschritts-Notiz.
@@ -464,10 +529,10 @@ Reihenfolge = Priorität. Jeder Schritt: umsetzen, `npm run check` + `npm run bu
 | [x] B14 | Filialleitung wählen | Beim Eröffnen günstige oder erfahrene Leitung (Lohn vs. Ergebnis), später austauschbar |
 | [x] B15 | Saisonale Gerichte | Je Jahreszeit 1–2 Saisonrezepte (z. B. Spargel, Kürbis), nur in ihrer Saison bestellbar, Gäste lieben sie |
 | [x] B16 | Leistung am Handy | Bildrate mit vielen Gästen messen (?bench=1), Figuren/Schatten bei Bedarf vereinfachen |
-| [ ] B17 | Bestseller & Ladenhüter | Speisekarte zeigt Verkäufe der letzten 7 Tage je Gericht, Marge und Tipp (rauswerfen/Preis anpassen) |
-| [ ] B18 | Wochen-Herausforderungen | Jede Woche eine kleine Aufgabe (z. B. 0 verlorene Gäste an einem Tag) mit Belohnung (Geld/Ruf) |
-| [ ] B19 | Geführter Start | Die ersten 3 Tage als kleine Missionskette (Tisch stellen, Preis anpassen, Tagesgericht …) mit Häkchen |
-| [ ] B20 | Lesbarkeit | Option „Große Schrift“ und kontrastreichere Texte für kleine Handys |
+| [⏸] B17 | Bestseller & Ladenhüter | Speisekarte zeigt Verkäufe der letzten 7 Tage je Gericht, Marge und Tipp (rauswerfen/Preis anpassen) |
+| [⏸] B18 | Wochen-Herausforderungen | Jede Woche eine kleine Aufgabe (z. B. 0 verlorene Gäste an einem Tag) mit Belohnung (Geld/Ruf) |
+| [⏸] B19 | Geführter Start | Die ersten 3 Tage als kleine Missionskette (Tisch stellen, Preis anpassen, Tagesgericht …) mit Häkchen |
+| [⏸] B20 | Lesbarkeit | Option „Große Schrift“ und kontrastreichere Texte für kleine Handys |
 | [ ] S4b | KI-Stimmen | wartet auf Nutzer (Kosten, API-Schlüssel, Proxy) – überspringen |
 
 ## Neue Nutzerwünsche (Dezember 2026) – nächste Pakete
@@ -793,3 +858,130 @@ Modul: `src/sim/seasonal.ts`, Test: `tests/seasonal.test.ts`.
 - **`AutoQuality`:** misst nach der Startprüfung dauerhaft weiter. Zwei 8-s-Fenster hintereinander unter 24 fps stufen eine Qualitätsstufe herunter (nie automatisch hoch). Frame-Lücken über 0,5 s, etwa bei verstecktem Tab, werden ignoriert. Beim Herunterstufen kommt eine Meldung.
 - **Optionen:** Der Text lautet „Auto (passt sich laufend an)“.
 - **Test:** `tests/auto-quality.test.ts`.
+
+## Anhang: Phase-2-Auftrag (wörtlich, maßgeblich bei Unklarheiten)
+
+Restaurant-Sim – Backlog Phase 2: Tiefe, Inhalt, Qualität
+Anweisung an Claude Code: Übernimm diesen Backlog in PLAN.md (vor B1–B8 einsortieren, B8 Filialen zurückstellen). Arbeite Meilenstein für Meilenstein, je ein PR. Nimm dir bei P0 ausdrücklich Zeit zum Nachdenken, bevor du Code schreibst.
+Grundsatzentscheidungen
+• Wir bleiben beim Web-Stack (TypeScript, Vite, Three.js). Kein Engine-Wechsel.
+• Ziel: Veröffentlichung als App (iPad, iPhone, Mac) über Capacitor/Xcode. Ob Apple-Developer-Account und Monetarisierung kommen, ist noch offen. Bis dahin kostenlos als Web-App (Home-Bildschirm, ggf. itch.io).
+• Sprachen: Deutsch und Englisch. Keine Ländervarianten, sondern Inhalte so glätten, dass sie in beiden Sprachen funktionieren.
+• Tiefe vor Breite: lieber weniger Systeme, die fesseln, als viele flache.
+P0 – Design-Audit & Aufräumen
+• Gehe jedes System, jeden Schalter und jede Option durch. Regel: Jede Entscheidung braucht einen spürbaren Vor- und Nachteil.
+• Ohne echten Zielkonflikt: streichen, automatisch einbauen oder als einmalige Story-Entscheidung mit Folgen umsetzen. Beispiel Kartenzahlung: kein Schalter, sondern Ereignis („Gäste fragen nach Kartenzahlung“, Terminal-Angebot mit Miete und Gebühren gegen schnelleres Kassieren und Zufriedenheit).
+• Ergebnis als Tabelle in docs/design-audit.md: System, Problem, Maßnahme. Erst danach umsetzen.
+P0b – Befunde aus dem Spieltest (Bugs & Logikfehler)
+Diese Punkte zuerst beheben, sie stören das Spielgefühl am stärksten.
+[ ] Level 1 zu klein: Das Spiel meldet ständig „Laden zu klein“, aber es passen keine Tische mehr hin und das Limit ist erreicht. Widerspruch auflösen:
+    ◦ Grundfläche so groß, dass das Tisch-Limit von Level 1 tatsächlich Platz findet (Platz-Test im Balancing).
+    ◦ Die Meldung nur zeigen, wenn der Spieler etwas tun kann, und dann mit konkretem Weg: „Nächste Stufe schaltet mehr Fläche frei – noch X ★ / Y Gäste“.
+    ◦ Optional Zwischenschritt: Nebenraum oder Hinterzimmer gegen Geld erweitern, bevor der große Umzug kommt.
+[ ] Terrasse (Level 2) lässt sich nicht logisch ausstatten. Neu: Die Terrasse wird automatisch mit Tischen und Deko bestückt, der Spieler entscheidet über Ausbaustufen:
+    1.  Einfach: Bistrotische, Sonnenschirme, nur bei gutem Wetter offen.
+    2.  Gemütlich: Heizpilze, Pflanzkübel, Lichterketten – auch an kühlen Abenden nutzbar.
+    3.  Wetterfest: Zelt oder Markise mit Seitenwänden, auch bei Regen und im Winter offen.
+    4.  Premium: Lounge-Ecke, Außenbar, Windschutz aus Glas.
+    ◦ Jede Stufe mit Wirkung: mehr Plätze, mehr Öffnungstage pro Jahreszeit, höhere Zufriedenheit; Kosten für Strom/Gas bei Heizpilzen.
+[ ] Kündigungen sind nicht erkennbar. Neu:
+    ◦ Deutliche Meldung im Ereignis-Feed und kurzer Hinweis-Toast: „Lena (Kellnerin) hat gekündigt – Grund: zu viele Überstunden“.
+    ◦ Vorwarnung: Unzufriedenes Personal zeigt ein Warnsymbol in der Personalliste und auf der Figur, einige Tage vor der Kündigung.
+    ◦ Reaktionsmöglichkeit: Gespräch führen, Gehalt erhöhen, Schicht ändern – mit Erfolgschance.
+    ◦ Im Tagesbericht: Abschnitt „Personal“ mit Neuzugängen, Kündigungen und Stimmungstrend.
+[ ] Theke raus: Die Theke im Gastraum entfernen. Ausgabe und Kassieren laufen über Küchenpass und Kellner; eine Bar bleibt als eigenes, freischaltbares Element.
+[ ] Kündigung im Test erneut nicht mitbekommen – Priorität für den Punkt oben erhöhen. Abnahme: Eine Kündigung ist auch bei 4× Tempo und geschlossenem Personal-Panel nicht zu übersehen.
+[ ] Auslastung transparent machen (Personal, Tische, Küche):
+    ◦ Live-Anzeige im HUD: belegte Tische / alle Tische, wartende Gäste, offene Bestellungen.
+    ◦ Pro Mitarbeiter Auslastung in % mit Ampel (unterfordert / gut / überlastet), in der Liste und als Symbol an der Figur.
+    ◦ Engpass-Hinweis im Klartext: „Küche ist der Engpass – Gäste warten im Schnitt 6 Min aufs Essen“.
+    ◦ Optionale Überlagerung auf der Karte (Heatmap): beliebte und gemiedene Tische, Laufwege der Kellner.
+    ◦ Tagesbericht: Auslastung im Tagesverlauf (Stoßzeiten mittags/abends) als Diagramm.
+[ ] Schichtsystem ausbauen (Früh/Spät/Ganztags gibt es schon):
+    ◦ Wochenplan als Raster: Mitarbeiter × Tage, Schichten per Tippen zuweisen; Vorlage „wie letzte Woche“.
+    ◦ Bedarf sichtbar: Erwarteter Andrang je Schicht neben der Besetzung, Warnung bei Unter- oder Überbesetzung.
+    ◦ Folgen: Überstunden senken die Stimmung, freie Tage und Wunschschichten steigern sie.
+    ◦ Automatik-Knopf „Plan vorschlagen“ als Startpunkt, danach manuell anpassen.
+P1 – UI-Qualität & Qualitätssicherung
+• Automatischer Layout-Test bei jedem PR: Screenshots auf iPhone hoch, iPad quer und Mac-Fenster. Test erkennt überlappende, abgeschnittene oder aus dem Bild ragende Bedienelemente und blockiert den PR.
+• Textregel in CLAUDE.md: Spielertexte kurz und in Spielersprache. Anweisungen, Entwicklernotizen oder Prompt-Formulierungen landen nie im UI. Ein Check durchsucht alle UI-Texte nach Verdächtigen (z. B. „sollte“, „TODO“, „Claude“, Platzhalter, überlange Buttontexte) und meldet sie.
+• Alle Texte in Sprachdateien (de, en). Kein fest verdrahteter Text im Code.
+P2 – Spiel-Look statt Website-Look
+• Emojis durch ein einheitliches, lizenzfreies Icon-Set ersetzen (z. B. Game-Icons im selben Stil).
+• Eigene Spielschrift, gestaltete Panels (Papier-, Holz- oder Kreidetafel-Optik), Buttons mit Zuständen und kurzer Animation.
+• Querformat für iPad und Mac als vollwertiges Layout, nicht nur gestreckt.
+• 3D-Grafik bleibt vorerst stilisiert. Hochwertigere Modelle später als eigener Schritt.
+P2b – Steuerung & Spielmenü
+• Touch-Navigation überarbeiten: Verschieben, Zoomen und Tippen müssen auf iPhone und iPad zuverlässig funktionieren (keine verschluckten Gesten, kein versehentliches Auswählen beim Verschieben).
+• Eingabeart automatisch erkennen (Touch, Maus, Tastatur) und die Bedienung daran anpassen, z. B. Hover-Infos nur mit Maus, größere Ziele bei Touch. Wechsel zur Laufzeit erlaubt.
+• Maussteuerung: Ziehen zum Verschieben, Mausrad zum Zoomen, Rechtsklick zum Abbrechen.
+• Tastatursteuerung: Kamera mit WASD/Pfeiltasten, Zoom mit +/-, Tempo mit Leertaste und 1–4, Esc für Menü/Abbrechen, Tastenkürzel für die Haupt-Panels.
+• Steuerung in einer Hilfe-Seite im Spiel dokumentieren, passend zur erkannten Eingabeart.
+• Richtiges Spielmenü: Startbildschirm mit Fortsetzen, Neues Spiel, Laden/Speichern, Einstellungen (Grafik, Ton, Sprache, Steuerung), Hilfe; Pausemenü im Spiel.
+• Tests für Gesten und Tastenbelegung.
+P3 – Herzstück Küche (Tiefe wie Restaurant Empire)
+• Rezepte aus Zutaten. Zutaten haben Qualitätsstufen, Preise und Lieferanten. Bessere Zutaten verbessern das Gericht.
+• Köche als Persönlichkeiten: Fähigkeiten je Küche/Rezept, Erfahrung durch Kochen, Spezialisierung, Signature-Gerichte, Ruhm.
+• Jedes Gericht hat eine Qualitätswertung aus Rezept, Zutaten und Koch.
+• Kochwettbewerbe als Ereignisse mit Ruhm, Preisgeld und Freischaltungen.
+P4 – Gegenspieler & Story-Kampagne
+• Ein Konkurrent in der Stadt (z. B. eine aggressive Restaurantkette), der Standorte, Personal und Gäste abwirbt und auf deine Erfolge reagiert.
+• Hauptfigur mit persönlichem Ziel und roter Faden über alle Karriere-Stufen. Kapitel mit Wendepunkten.
+• Bestehende Ereignisse in die Story einbetten. Deutsche Sonderthemen (z. B. Bierbindung) so verallgemeinern, dass sie international verständlich sind (z. B. Getränkelieferant finanziert Ausstattung gegen Exklusivvertrag).
+P5 – Inhalt & Leben
+• Inhalte als Datendateien im Repo (z. B. src/content/*.json), mit Schema und Validierungstest.
+• 50 Köche: Name, Herkunft, Persönlichkeit, Macken, Stärken, Schwächen, Lieblingsgericht, kurze Hintergrundgeschichte, je auf Deutsch und Englisch.
+• Restaurantnamen: je Standort- und Stilvariante 30 Namen, zufällig gewürfelt (für Konkurrenten und Spieler-Vorschläge).
+• Mehr Gäste-Typen, Stammgäste mit Geschichten, Kritiker, Stadtgerede.
+• Qualität vor Masse: Texte sollen Charakter haben, Humor dürfen sie auch. Keine austauschbaren Füllsätze.
+P6 – Spielfluss, Einstieg & Gefühl
+• Problem: Startbudget ist sofort ausgegeben, danach kommen nur 20–50 € pro Tag, und man wartet minutenlang ohne Aufgabe. Ziel: nie „blank und untätig“, sondern immer ein nächstes erreichbares Ziel.
+• Ökonomie-Kurve neu: kleineres Startkapital mit geführten ersten Käufen, spürbare Einnahmen pro Gast von Anfang an, Trinkgeld und Tagesboni. Erste Tage kurz, Spieltempo am Anfang höher.
+• Kleine Ziele mit Belohnung (z. B. „10 Gäste bedienen“, „erste 5-Sterne-Bewertung“), damit es regelmäßig etwas gibt.
+• Während des Sparens immer etwas zu tun: Speisekarte und Rezepte tunen, Personal schulen, Story-Entscheidungen, Deko umstellen.
+• Geldüberbrückung mit echtem Zielkonflikt statt Warten (z. B. kleiner Kredit, Sonderaktion, Catering-Auftrag).
+• Geführter Einstieg in den ersten 10 Minuten: Systeme schrittweise freischalten statt alles auf einmal zeigen.
+• Spielgefühl: Sounds, kleine Animationen und Rückmeldung bei jeder Aktion (Kassieren, Platzieren, Freischalten).
+• Faire Pausen statt künstlicher Sperren: natürliche Haltepunkte am Tagesende mit Bericht und Ausblick auf das nächste Ziel.
+• Balancing-Simulation prüft: Zeit bis zum ersten sinnvollen Kauf nach Start und zwischen Käufen in den ersten 3 Tagen (Ziel: wenige Spielminuten).
+Ausstattungsstufen & Freischaltungen
+• Faustregel Ökonomie: Jeder sinnvolle Kauf spielt sich in 1–2 Spieltagen wieder ein (wenige echte Minuten). Startgeld reicht nur für eine kleine Grundausstattung.
+• Möbel und Geräte in Qualitätsstufen, z. B. einfach, gehoben, edel: Tische, Stühle, Herde, Deko, Beleuchtung, Geschirr.
+• Höhere Stufen kosten mehr und bringen etwas Messbares: mehr Komfort und Zufriedenheit, höhere mögliche Preise, schnellere oder bessere Küche, mehr Ansehen. Jede Stufe passt zu einem Restaurant-Stil (Imbiss bis Fine Dining).
+• Freischaltung über Karriere-Stufe, Bewertung oder Story-Ereignisse. Am Anfang nur wenige Teile im Katalog, damit kein Komplett-Einkauf am ersten Tag passiert.
+• Upgrade statt Neukauf: vorhandene Möbel gegen Aufpreis aufwerten, alter Wert wird teilweise angerechnet.
+• Balancing-Test prüft Amortisation je Artikel und Stufe.
+Platzieren & Layout
+Grundsatz: Der Spieler entscheidet, was wo steht; das Spiel übernimmt die Fummelarbeit. Kein reiner Automodus, der alles selbst anordnet.
+• Smartes Ziehen: Das Möbelstück schwebt beim Ziehen leicht über dem Finger, rastet am Raster ein und zeigt grün/rot, ob der Platz passt.
+• Auto-Ausrichtung: Stühle drehen sich zum Tisch, Tische parallel zur Wand, Herde mit dem Rücken zur Wand. Drehen nur noch, wenn man es anders will.
+• Dreh-Knopf direkt am Möbelstück, schon vor dem Kauf in der Vorschau.
+• Platzvorschlag: Beim Auswählen aus dem Katalog schlägt das Spiel den besten freien Platz vor; bestätigen oder wegziehen.
+• Rückgängig-Knopf für die letzten Bauschritte, damit Fehler keine Angst machen.
+• Bereich füllen statt „Aufräumen“: Auf eine freie Fläche tippen, z. B. „Vierertische hier“ wählen; das Spiel füllt die Fläche, danach einzeln nachschieben. Ersetzt den globalen Aufräumen-Knopf (B3).
+• Layout hat spielerische Bedeutung, damit Anordnen eine echte Entscheidung ist:
+    ◦ Fensterplätze beliebter, Tische neben Küche, WC oder Eingang unbeliebter.
+    ◦ Kurze Wege machen Kellner schneller, lange Wege kosten Zeit und Geduld.
+    ◦ Gemütliche Ecken (Deko, Licht, Abstand) steigern die Zufriedenheit; gedrängte Tische senken sie.
+    ◦ Folge: Maximal platzeffizient ist nicht automatisch am besten.
+• Sichtbares Feedback: Beim Platzieren kurz anzeigen, wie beliebt der Platz ist (z. B. Herzchen oder Sterne am Tisch).
+• Prüfung: Platzier-Test auf iPhone, iPad quer und Mac mit Maus; ein Tisch-Set inkl. Drehen muss in höchstens 3 Gesten stehen.
+P7 – Anonyme Spielstatistiken
+• Datensparsame, anonyme Auswertung (ohne Login, abschaltbar): wo Spieler aufhören, Dauer der Tage, Geldänderung, welche Entscheidungen getroffen werden.
+• Ziel: Balancing mit Daten statt nach Gefühl. Datenschutzhinweis im Menü.
+Danach (bestehender Backlog)
+• B1 Balancing über 30 Spieltage (nach P0–P3 neu aufsetzen), B6 Spielstand Export/Import (vorziehen), B2 Tipps, B3 Aufräumen, B4 Ausweichen, B5 Lieferanten-Ereignisse, B7 Erfolge. B8 Filialen zurückgestellt.
+• Später: Capacitor-Verpackung für iPad, iPhone und Mac, Speichern in der App statt im Browser.
+
+**P0 erledigt:** `docs/design-audit.md` prüft alle 47 Commands, Optionen, Katalog und Inhalte gegen die Regel „Vor- und Nachteil“.
+- **Ursachen der Spieltest-Befunde:** Die Kündigung fällt über Nacht, ihr Toast liegt unter dem Tagesbericht, und sie wird nirgends protokolliert. Im Startlokal passen nur bei sehr dichter Anordnung 5 Tische, und das Umzug-Schild hängt dauerhaft. Die Theke ist intern der Küchenpass.
+- **Maßnahmen:**
+  - Kartenzahlung wird ein Ereignis.
+  - Das Nebengeschäft wird zu „Ladenlokal nebenan“ mit Hinterzimmer, Untervermietung oder Café.
+  - Der Club bekommt 3 Konzepte statt 5 Regler.
+  - Entlassen kostet eine Abfindung.
+  - Pausen laufen automatisch.
+  - Der Aufräum-Stil wird gestrichen.
+  - Die Wirkung von Werbung und Aktionen wird im Bericht sichtbar.
+  - Erfolge bekommen Belohnungen.
+- **Offene Fragen an den Nutzer:** Filialen-Tab ausblenden? Nebengeschäft umbauen oder streichen?
