@@ -44,7 +44,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 
 export interface PlacedObject {
   id: number;
@@ -177,6 +177,12 @@ export interface Staff extends Walker {
   breakTicks: number;
   /** One break per day. */
   breakUsed: boolean;
+  /** Finished courses (training pyramid) and a booked/ongoing one. */
+  trainings: string[];
+  trainingCourse: string | null;
+  /** Days of training left; pending = starts next morning. */
+  trainingDays: number;
+  trainingPending: boolean;
 }
 
 export interface Order {
@@ -251,7 +257,8 @@ export type SimEvent =
   | { type: 'story'; id: string }
   | { type: 'gameOver' }
   | { type: 'levelUp'; level: number; name: string }
-  | { type: 'deliveryOut'; amount: number };
+  | { type: 'deliveryOut'; amount: number }
+  | { type: 'trainingDone'; name: string; course: string };
 
 export interface SimStats {
   guestsServed: number;
@@ -300,6 +307,8 @@ export interface DayStats {
   deliveryRevenue: number;
   deliveryFees: number;
   deliveryLate: number;
+  /** Spent on staff training. */
+  training: number;
 }
 
 export type LoanProductId = 'small' | 'invest' | 'big';
@@ -469,6 +478,7 @@ export function emptyDayStats(): DayStats {
     deliveryRevenue: 0,
     deliveryFees: 0,
     deliveryLate: 0,
+    training: 0,
   };
 }
 
@@ -723,6 +733,17 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     save.reports = ((save.reports as DayReport[]) ?? []).map((r) => ({ ...emptyDayStats(), ...r }));
     save.delivery = createDelivery();
     save.version = 14;
+  }
+  if (save.version === 14) {
+    // v14 → v15: training pyramid.
+    for (const m of (save.staff as Staff[]) ?? []) {
+      m.trainings = [];
+      m.trainingCourse = null;
+      m.trainingDays = 0;
+      m.trainingPending = false;
+    }
+    save.dayStats = { ...emptyDayStats(), ...(save.dayStats as DayStats) };
+    save.version = 15;
   }
   return save;
 }

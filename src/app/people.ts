@@ -52,6 +52,8 @@ export function toPersonViews(sim: SimState): PersonView[] {
   }
   const tasks = new Map(sim.tasks.map((t) => [t.id, t]));
   for (const s of sim.staff) {
+    // Away on a training course: not in the restaurant.
+    if (s.trainingDays > 0 && !s.trainingPending) continue;
     const t = s.taskId ? tasks.get(s.taskId) : undefined;
     let icon = '';
     if (t && s.path.length === 0 && s.timer > 0) icon = TASK_ICON[t.kind] ?? '';

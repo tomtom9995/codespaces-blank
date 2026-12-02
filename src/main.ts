@@ -183,6 +183,10 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
       staffCard.refresh(sim);
     },
     onFire: (id) => run({ type: 'fire', id }),
+    onCourse: (id, course) => {
+      run({ type: 'bookCourse', staffId: id, course }, '🎓 Kurs gebucht');
+      staffCard.refresh(sim);
+    },
     onFollow: (id) => {
       view.rig.follow(() => view.people.positionOf(id));
       toast('🎥 Kamera folgt – zum Beenden wischen');
@@ -350,6 +354,10 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           break;
         case 'skillUp':
           toast(`${e.name} ist besser geworden: ${'★'.repeat(e.skill)}`);
+          break;
+        case 'trainingDone':
+          toast(`🎓 ${e.name} hat „${e.course}“ abgeschlossen`);
+          sound.play('day');
           break;
         case 'levelUp': {
           const l = levelInfo(sim);

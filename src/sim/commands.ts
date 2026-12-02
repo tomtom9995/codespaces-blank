@@ -24,6 +24,7 @@ import { acceptDeal, cancelContract, type DealError } from './deals';
 import { startLeaving } from './guests';
 import { unlockFixture, type FixtureError } from './fixtures';
 import { cancelDelivery, setDeliveryPaused, signDelivery } from './delivery';
+import { bookCourse } from './training';
 import {
   blockedObjects,
   moveGroup,
@@ -54,6 +55,7 @@ export type Command =
   | { type: 'acceptDeal'; id: number }
   | { type: 'unlockFixture'; id: number }
   | { type: 'signDelivery' }
+  | { type: 'bookCourse'; staffId: number; course: string }
   | { type: 'pauseDelivery'; paused: boolean }
   | { type: 'cancelDelivery' }
   | { type: 'cancelDeal'; id: number }
@@ -117,6 +119,10 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
     }
     case 'repayLoan': {
       const r = repayLoan(state, cmd.id);
+      return r === true ? { ok: true } : fail(r);
+    }
+    case 'bookCourse': {
+      const r = bookCourse(state, cmd.staffId, cmd.course);
       return r === true ? { ok: true } : fail(r);
     }
     case 'signDelivery': {

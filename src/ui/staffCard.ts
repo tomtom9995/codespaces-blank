@@ -1,3 +1,4 @@
+import { courseBlocked, coursesFor } from '../sim/training';
 import { CONFIG } from '../sim/config';
 import { moraleForecast } from '../sim/economy';
 import { fairWage, ROLE_NAMES, taskText } from '../sim/staff';
@@ -12,6 +13,7 @@ export interface StaffCardHandlers {
   onBreak(id: number): void;
   onFire(id: number): void;
   onFollow(id: number): void;
+  onCourse(id: number, course: string): void;
 }
 
 const ROLE_ICON = { waiter: '🤵', cook: '👨‍🍳', host: '💁', bartender: '🍸', delivery: '🛵' } as const;
@@ -34,7 +36,7 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
       return;
     }
     const reasons = moraleForecast(s, m);
-    const key = [m.skill, m.xp, m.wage, Math.round(m.morale * 50), m.doneToday, m.breakTicks > 0, m.breakUsed, taskText(s, m), fireArmed, reasons.map((r) => r.label).join()].join('|');
+    const key = [m.trainings.join(), m.trainingDays, m.trainingPending, Math.round(s.cash / 100), m.skill, m.xp, m.wage, Math.round(m.morale * 50), m.doneToday, m.breakTicks > 0, m.breakUsed, taskText(s, m), fireArmed, reasons.map((r) => r.label).join()].join('|');
     if (key === lastKey) return;
     lastKey = key;
     sheet.setTitle(`${ROLE_ICON[m.role]} ${m.name}`);
@@ -85,6 +87,35 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
         `Lohn ${formatMoney(m.wage)}/Tag · fair ${formatMoney(fair)} (${formatSigned(m.wage - fair)})`,
       ),
     );
+
+    // Training pyramid: top tier first, like a pyramid.
+    const edu = el('div', 'card-block');
+    edu.append(el('div', 'section-title', '🎓 Weiterbildung'));
+    const pyramid = el('div', 'pyramid');
+    for (const c of [...coursesFor(m.role)].reverse()) {
+      const done = m.trainings.includes(c.id);
+      const running = m.trainingCourse === c.id;
+      const why = courseBlocked(s, m, c);
+      const tier = el('div', `pyramid-tier tier${c.tier}${done ? ' done' : running ? ' running' : why ? ' locked' : ' open'}`);
+      const label = el('div', 'tier-label');
+      label.append(
+        el('span', 'tier-name', `${done ? '✅' : c.icon} ${c.name}`),
+        el('span', 'tier-effect', c.effect),
+      );
+      tier.append(label);
+      if (running) {
+        tier.append(el('span', 'tier-state', m.trainingPending ? 'ab morgen' : `noch ${m.trainingDays} T.`));
+      } else if (!done) {
+        const b = button('btn small', `${formatMoney(c.cost)}${c.days ? ` · ${c.days} T.` : ''}`, () => h.onCourse(m.id, c.id));
+        b.disabled = why !== null;
+        if (why) b.title = why;
+        tier.append(b);
+        if (why && why !== 'Abgeschlossen') tier.append(el('span', 'tier-why', why));
+      }
+      pyramid.append(tier);
+    }
+    edu.append(pyramid, el('div', 'row-sub', 'Mehrtägige Kurse beginnen am nächsten Morgen – so lange fehlt die Person im Lokal.'));
+    out.push(edu);
 
     // Actions.
     const actions = el('div', 'card-actions');

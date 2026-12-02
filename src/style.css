@@ -1598,3 +1598,62 @@ body {
   color: #7a675c;
   padding: 0 0 2px 12px;
 }
+
+/* ---------- Training pyramid ---------- */
+.pyramid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 0;
+}
+.pyramid-tier {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(74, 58, 50, 0.06);
+}
+.pyramid-tier.tier3 {
+  width: 76%;
+}
+.pyramid-tier.tier2 {
+  width: 88%;
+}
+.pyramid-tier.tier1 {
+  width: 100%;
+}
+.pyramid-tier.done {
+  background: rgba(47, 138, 76, 0.12);
+}
+.pyramid-tier.running {
+  background: rgba(201, 162, 74, 0.2);
+}
+.pyramid-tier.locked {
+  opacity: 0.7;
+}
+.tier-label {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.tier-name {
+  font-weight: 700;
+  font-size: 14px;
+}
+.tier-effect,
+.tier-why,
+.tier-state {
+  font-size: 12px;
+  color: #7a675c;
+}
+.tier-why {
+  width: 100%;
+  text-align: right;
+}
+.pyramid-tier .btn {
+  min-height: 44px;
+}
