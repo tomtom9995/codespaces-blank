@@ -28,6 +28,8 @@ export interface Modifier {
   satisfaction?: number;
   /** Fixed cost per day (loan repayments, contracts). */
   dailyCost?: number;
+  /** Share of a positive daily profit that goes to someone else (investor). */
+  profitShare?: number;
 }
 
 export interface StoryState {
@@ -137,6 +139,7 @@ export const storyQuality = (s: SimState) => sum(s, 'quality');
 export const storyRent = (s: SimState) => product(s, 'rent');
 export const storySatisfaction = (s: SimState) => sum(s, 'satisfaction');
 export const storyDailyCost = (s: SimState) => sum(s, 'dailyCost');
+export const storyProfitShare = (s: SimState) => activeModifiers(s).reduce((a, m) => a + (m.profitShare ?? 0), 0);
 
 // ------------------------------------------------------------------ events
 
@@ -682,6 +685,138 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
           result(s, 'Streik!', 'Zwei Tage Notbetrieb, das Team ist sauer. Wer unzufrieden ist, kündigt bald.', '✊');
         },
       },
+    ],
+  },
+  // ---------------------------------------------------- S2b: investor, inheritance, prices, food truck
+  investor: {
+    id: 'investor',
+    icon: '💼',
+    kicker: 'Angebot',
+    title: 'Ein Investor will einsteigen',
+    text: () => '„15.000 € sofort – dafür bekomme ich 30 Tage lang ein Viertel deines Tagesgewinns. Und ich rede bei der Karte mit: Premium-Zutaten, bitte.“',
+    when: (s) => s.day >= 8 && s.career.level >= 2,
+    once: true,
+    weight: 2,
+    options: () => [
+      {
+        label: 'Einschlagen',
+        hint: '+15.000 € · 30 Tage 25 % vom Gewinn · Premium-Zutaten',
+        apply: (s) => {
+          s.cash += 15000;
+          s.dayStats.loanIn += 15000;
+          s.ingredientLevel = Math.max(s.ingredientLevel, 2);
+          addModifier(s, { id: 'investor', label: 'Investor (25 % vom Gewinn)', icon: '💼', profitShare: 0.25 }, 30);
+          result(s, 'Deal!', 'Das Geld ist da. Ab jetzt schaut dir jemand über die Schulter.', '💼');
+        },
+      },
+      {
+        label: 'Gegenangebot: 10.000 € für 15 %',
+        hint: '60 %: angenommen · sonst nichts',
+        apply: (s) => {
+          if (chance(s, 0.6)) {
+            s.cash += 10000;
+            s.dayStats.loanIn += 10000;
+            addModifier(s, { id: 'investor', label: 'Investor (15 % vom Gewinn)', icon: '💼', profitShare: 0.15 }, 30);
+            result(s, 'Er schlägt ein', '10.000 € für 15 % – ohne Auflagen bei der Karte.', '🤝');
+          } else result(s, 'Zu wenig für ihn', 'Der Investor sucht sich ein anderes Lokal.', '💼');
+        },
+      },
+      { label: 'Ablehnen', hint: 'Unabhängig bleiben', apply: (s) => result(s, 'Abgelehnt', 'Dein Laden bleibt dein Laden.', '🗝️') },
+    ],
+  },
+  inheritance: {
+    id: 'inheritance',
+    icon: '📜',
+    kicker: 'Notar',
+    title: 'Großtante Erna hat dir etwas vererbt',
+    text: () => '4.000 € und ihr handgeschriebenes Rezeptbuch. „Für das Lokal, das ich nie hatte“, steht auf der ersten Seite.',
+    when: (s) => s.day >= 5,
+    once: true,
+    weight: 1,
+    options: () => [
+      {
+        label: 'Geld in den Laden stecken',
+        hint: '+4.000 €',
+        apply: (s) => {
+          s.cash += 4000;
+          s.dayStats.story += 4000;
+          result(s, 'Danke, Tante Erna', 'Ein Polster für schlechte Tage.', '💶');
+        },
+      },
+      {
+        label: 'Ernas Rezepte auf die Karte',
+        hint: '+1.500 € · 14 Tage Qualität +, Ruf +',
+        apply: (s) => {
+          s.cash += 1500;
+          s.dayStats.story += 1500;
+          addModifier(s, { id: 'erna', label: 'Ernas Rezepte', icon: '📜', quality: 0.06, satisfaction: 0.02 }, 14);
+          rep(s, 4);
+          result(s, 'Omas Küche', 'Die Gäste fragen nach dem Geheimnis.', '🥧');
+        },
+      },
+    ],
+  },
+  food_prices: {
+    id: 'food_prices',
+    icon: '📈',
+    kicker: 'Großmarkt',
+    title: 'Die Lebensmittelpreise steigen um 15 %',
+    text: () => 'Missernte, teurer Diesel – der Großhändler gibt die Kosten weiter. Für die nächsten zwei Wochen wird dein Einkauf deutlich teurer.',
+    when: (s) => s.day >= 6,
+    weight: 2,
+    options: () => [
+      {
+        label: 'Preise auf der Karte +10 %',
+        hint: 'Marge bleibt · manche Gäste murren',
+        apply: (s) => {
+          addModifier(s, { id: 'foodPrices', label: 'Teurer Einkauf', icon: '📈', foodCost: 1.15 }, 14);
+          for (const m of s.menu) m.price = Math.round(m.price * 1.1 * 2) / 2;
+          result(s, 'Karte angepasst', 'Alle Preise +10 %. Preisbewusste Gäste merken es.', '📈');
+        },
+      },
+      {
+        label: 'Marge opfern',
+        hint: 'Preise bleiben · weniger Gewinn',
+        apply: (s) => {
+          addModifier(s, { id: 'foodPrices', label: 'Teurer Einkauf', icon: '📈', foodCost: 1.15 }, 14);
+          result(s, 'Preise bleiben', 'Deine Gäste merken nichts – deine Kasse schon.', '📉');
+        },
+      },
+      {
+        label: 'Günstigere Zutaten',
+        hint: 'Einsatz bleibt · Qualität −',
+        apply: (s) => {
+          addModifier(s, { id: 'foodPrices', label: 'Billigere Ware', icon: '📦', quality: -0.06 }, 14);
+          result(s, 'Billiger eingekauft', 'Es schmeckt man ein bisschen.', '📦');
+        },
+      },
+    ],
+  },
+  food_truck: {
+    id: 'food_truck',
+    icon: '🚚',
+    kicker: 'Wochenende',
+    title: 'Food-Truck-Festival im Park',
+    text: () => 'Für 500 € kannst du einen Truck mieten und am Festival mitmachen. Was du verdienst, hängt an deinen Köchen und deinem Ruf.',
+    when: (s) => s.day >= 4 && season(s) !== 'winter',
+    weight: 2,
+    options: () => [
+      {
+        label: 'Truck mieten',
+        hint: '−500 € · Umsatz je nach Küche · Team müde',
+        cost: 500,
+        apply: (s) => {
+          const cooks = s.staff.filter((m) => m.role === 'cook');
+          const skill = cooks.reduce((a, m) => a + m.skill, 0) / Math.max(1, cooks.length);
+          const earned = Math.round(500 + skill * 220 + s.story.reputation * 6 + nextFloat(s.rng) * 300);
+          s.cash += earned - 500;
+          s.dayStats.story += earned - 500;
+          for (const m of cooks) m.morale = clamp(m.morale - 0.06, 0, 1);
+          rep(s, 3);
+          result(s, 'Lange Schlangen am Truck', `Der Truck bringt ${earned} € (abzüglich 500 € Miete). Die Köche sind erledigt.`, '🚚');
+        },
+      },
+      { label: 'Nicht dabei', hint: 'Normales Wochenende', apply: (s) => result(s, 'Kein Truck', '', '🚚') },
     ],
   },
   // ---------------------------------------------------- location storylines

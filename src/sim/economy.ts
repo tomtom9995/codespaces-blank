@@ -8,7 +8,7 @@ import { generateCandidates } from './staff';
 import { emptyDayStats, type DayReport, type SimState } from './state';
 import { checkGoals } from './goals';
 import { generateReservations } from './reservations';
-import { storyDailyCost, storyEvening, storyMorning, storyRent } from './story';
+import { storyDailyCost, storyEvening, storyMorning, storyProfitShare, storyRent } from './story';
 import { fairWage } from './staff';
 import { payLoans } from './bank';
 import { runPlannedMove } from './relocation';
@@ -151,7 +151,7 @@ export function endDay(state: SimState): DayReport {
   ds.loanInterest = round2(ds.loanInterest);
   ds.loanRepay = round2(ds.loanRepay);
   ds.contracts = round2(ds.contracts);
-  const profit = round2(
+  let profit = round2(
     ds.revenue +
       ds.tipsHouse +
       ds.annex +
@@ -167,6 +167,15 @@ export function endDay(state: SimState): DayReport {
       ds.deliveryFees -
       ds.training,
   );
+  // An investor takes a share of a good day.
+  const share = storyProfitShare(state);
+  if (share > 0 && profit > 0) {
+    const payout = round2(profit * share);
+    state.cash -= payout;
+    ds.story = round2(ds.story - payout);
+    profit = round2(profit - payout);
+    note(state, '💼', `Investor: ${Math.round(share * 100)} % vom Gewinn = ${payout.toFixed(2).replace('.', ',')} €`);
+  }
   // Far below the overdraft limit two nights running: the bank cancels the account.
   const limit = overdraftLimit(state);
   state.finance.overdraftNights = state.cash < -limit ? state.finance.overdraftNights + 1 : 0;
