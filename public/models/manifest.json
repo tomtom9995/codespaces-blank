@@ -1,5 +1,5 @@
 {
-  "comment": "Liste der vorhandenen GLB-Modelle (Pfade relativ zu public/models). Fehlt ein Eintrag, nutzt das Spiel die prozedurale Grundform. Nach dem Hochladen neuer Modelle 'npm run assets' ausführen – das komprimiert sie und aktualisiert diese Liste.",
+  "comment": "Automatisch erzeugt von `npm run assets` aus assets/models/. Nur gelistete Modelle werden geladen, sonst nutzt das Spiel die prozedurale Grundform.",
   "files": [
     "decor/plant.glb"
   ]

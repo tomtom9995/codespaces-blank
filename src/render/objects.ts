@@ -13,7 +13,7 @@ export class ObjectLayer {
   private readonly meshes = new Map<number, THREE.Group>();
   private readonly placed = new Map<number, string>();
   private hiddenId = 0;
-  private readonly models = new ModelLibrary();
+  readonly models = new ModelLibrary();
 
   /** Replaces the procedural parts with a GLB model once it has loaded (if one exists). */
   private swapInModel(mesh: THREE.Group, type: PlacedObject['type']): void {

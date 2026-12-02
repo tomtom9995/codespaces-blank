@@ -92,6 +92,7 @@ export async function createView(
   const signs = new ReservationSigns();
   const marker = createCellMarker();
   const objects = new ObjectLayer();
+  objects.models.enableKtx2(renderer);
   const people = new PeopleLayer();
   const ghost = new Ghost();
   const outline = new SelectionOutline();

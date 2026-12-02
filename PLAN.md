@@ -227,8 +227,8 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | [x] G1a | `WebGPURenderer` (`three/webgpu`) mit WebGL2-Fallback, Bloom auf TSL-PostProcessing umstellen, Debug-Overlay mit Backend/Draw Calls/Dreiecken/FPS | G1 |
 | [x] G1b | Qualitätsstufen Niedrig/Mittel/Hoch: Auto-Wahl per FPS-Messung, manuell, localStorage | G1 |
 | [x] G1c | GLB-Registry Objekttyp → Modell unter `public/models/`, Fallback auf Grundformen, CC0-Quellen in der PR-Beschreibung | G1 |
-| [~] G1d | `npm run assets` (gltf-transform: Meshopt, KTX2/WebP), Loader konfiguriert | G1 |
-| [ ] G2a | HDRI-Umgebungslicht ≤ 1k, Sonnenstand nach Spielzeit, warme Innenlampen und Fensterlicht am Abend | G2 |
+| [x] G1d | `npm run assets` (gltf-transform: Meshopt, KTX2/WebP), Loader konfiguriert | G1 |
+| [~] G2a | HDRI-Umgebungslicht ≤ 1k, Sonnenstand nach Spielzeit, warme Innenlampen und Fensterlicht am Abend | G2 |
 | [ ] G2b | weiche Schatten und Kontaktschatten unter Möbeln und Figuren (auf V1b aufbauend) | G2 |
 | [ ] G3a | GTAO + Bloom + FXAA/SMAA, Debug-Schalter je Effekt | G3 |
 | [ ] G3b | Tilt-Shift nach Zoom, warme Farbkorrektur, Vignette, Zuordnung zu Hoch/Mittel | G3 |
@@ -319,6 +319,18 @@ _(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.
   | HDRI für G2: `public/hdri/*.hdr` (≤ 1k) | Poly Haven (CC0), z. B. ein Innenraum- oder Abend-HDRI in 1k |
 
   Ablauf: Datei hochladen → `npm run assets` (G1d) → komprimiert und trägt sie ins Manifest ein.
+- 2026-12-02 · **G1d erledigt:**
+  - **Rohmodelle gehören nach `assets/models/<zielpfad>`** (nicht direkt nach `public/models`).
+  - `npm run assets` (`scripts/assets.mjs`):
+    - dedup, prune, weld
+    - Texturen auf max. 1024 px als WebP (sharp)
+    - Meshopt-Kompression
+    - schreibt nach `public/models/` und erzeugt `manifest.json` neu
+    - Beispiel: Pflanze 95 kB → 36 kB
+  - Der Loader kann Meshopt, WebP und KTX2/Basis. Der Transcoder liegt in `public/basis/` (580 kB) und wird nur geladen, wenn ein Modell KTX2 nutzt.
+  - KTX2 *erzeugen* braucht das Tool `toktx` und ist optional.
+  - `npm run models:sample` erzeugt die Beispielpflanze neu.
+  - **G1 komplett.**
 
 ## Visuelles Upgrade V1–V3 (ohne externe Assets, vor G1)
 

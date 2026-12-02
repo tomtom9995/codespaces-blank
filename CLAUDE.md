@@ -13,7 +13,7 @@ Projekt: mobiler Restaurant-Simulator als Web-App (TypeScript + Vite + Three.js)
 - `src/render/`: Three.js, liest nur den Sim-Zustand.
 - `src/ui/`: HTML/CSS-Overlay, spricht über Commands/Events mit der Sim.
 - `src/input/`: Gesten (DOM-freie Logik in `gestures.ts`, DOM-Bindung in `touch.ts`).
-- Keine weiteren Frameworks (kein React, keine Game-Engine), keine externen Assets.
+- Keine weiteren Frameworks (kein React, keine Game-Engine). Externe Assets nur CC0 und nur über die Pipeline: Rohdateien nach `assets/models/`, dann `npm run assets` (schreibt `public/models/` + Manifest). Fehlende Modelle → prozedurale Grundform.
 
 ## Sim-Module (`src/sim/`)
 - `state.ts` Zustand/Typen, `sim.ts` Tick, `world.ts` Bauen/Sitzplätze, `pathfinding.ts` A*, `movement.ts` Laufen

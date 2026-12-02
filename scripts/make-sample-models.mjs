@@ -1,8 +1,9 @@
 // Generates small sample GLB models from three.js primitives (no external assets),
-// to exercise the model pipeline. Usage: node scripts/make-sample-models.mjs
+// to exercise the model pipeline. Writes raw files to assets/models/ – then run `npm run assets`.
+// Usage: node scripts/make-sample-models.mjs
 import { Document, NodeIO } from '@gltf-transform/core';
 import * as THREE from 'three';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 function addMesh(doc, scene, buffer, geometry, color, position = [0, 0, 0]) {
@@ -27,18 +28,14 @@ const models = {
   },
 };
 
-const manifestPath = 'public/models/manifest.json';
-const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const io = new NodeIO();
 for (const [file, build] of Object.entries(models)) {
   const doc = new Document();
   const buffer = doc.createBuffer();
   const scene = doc.createScene();
   build(doc, scene, buffer);
-  const out = `public/models/${file}`;
+  const out = `assets/models/${file}`;
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, await io.writeBinary(doc));
-  if (!manifest.files.includes(file)) manifest.files.push(file);
   console.log('wrote', out);
 }
-writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');

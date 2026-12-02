@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { CATALOG, type ObjectType } from '../sim/catalog';
 
 export interface ModelEntry {
@@ -45,9 +46,18 @@ export class ModelLibrary {
     this.loader.setMeshoptDecoder(MeshoptDecoder);
   }
 
-  /** Hook for G1d: lets the renderer attach a KTX2 loader once it exists. */
-  get gltfLoader(): GLTFLoader {
-    return this.loader;
+  /**
+   * Enables KTX2/Basis textures (KHR_texture_basisu). The transcoder in
+   * public/basis/ is only downloaded when a model actually uses KTX2.
+   */
+  enableKtx2(renderer: unknown): void {
+    const ktx2 = new KTX2Loader().setTranscoderPath('./basis/');
+    try {
+      ktx2.detectSupport(renderer as never);
+      this.loader.setKTX2Loader(ktx2);
+    } catch (err) {
+      console.warn('KTX2 nicht verfügbar', err);
+    }
   }
 
   private available(): Promise<Set<string>> {
