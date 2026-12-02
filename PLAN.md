@@ -454,7 +454,7 @@ Reihenfolge nach Wirkung aufs Spielgefühl:
 | [x] N4 | Deko-Plätze vorplatziert (Brunnen, Regale …), ausgegraut, per Kauf freischalten |
 | [x] N5 | Bar ab Stufe 2 (vorplatziert, ausgegraut): puffert wartende Gäste, braucht Barkeeper |
 | [x] N6 | Bildungspyramide: Schulungen für das Personal (Grundlagen → Fach → Meister), kosten Geld und Zeit |
-| [ ] N7 | Keller-Club ausbauen: Barpersonal, Security, DJs buchen oder fest anstellen, Club-Nächte wählbar |
+| [x] N7 | Keller-Club ausbauen: Barpersonal, Security, DJs buchen oder fest anstellen, Club-Nächte wählbar |
 | [x] N8 | Lieferdienst (à la Lieferando): eigener Liefer-Manager und Fahrer, Plattformgebühr, Bestellungen nebenher |
 
 ## Offene Spielwünsche (nach den Grafik-Paketen, `src/sim` erlaubt)
@@ -639,3 +639,10 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - 👑 Meisterkurs (1.200 €, 2 Tage weg, ab 4★ und Restaurant-Stufe 3: +1★, 15 % schneller, Köche +Qualität).
   - Kurse starten am nächsten Morgen; wer auf Schulung ist, fehlt im Lokal (auch Empfang, Bar, Lieferdienst).
   - UI als Pyramide in der Personal-Karte; Kosten als „Weiterbildung“ im Bericht. SAVE_VERSION 15.
+
+- **2026-12-02 · N7 erledigt:** Keller-Club mit Crew (`sim/business.ts`):
+  - Club-Nächte: nur Samstag, Fr+Sa, Do–Sa oder täglich, mit Wochentags-Zug (Samstag am vollsten).
+  - Barpersonal 0–4 (85 € pro Nacht, ~45 Gäste je Kraft; ohne Bar keine Getränke).
+  - Security 0–3 (110 € pro Nacht, ~1 pro 70 Gäste; fehlt sie, drohen Schlägereien mit 400 € Schaden und Rufverlust).
+  - DJ: keiner (Zug 0,55), Resident (70 € pro Tag fest, 0,9) oder Gast-DJ (260 € pro Nacht, 1,2).
+  - Ereignisse der Club-Nacht stehen im Bericht. SAVE_VERSION 16 (alte Clubs bekommen eine Crew passend zu den alten Pauschalkosten).
