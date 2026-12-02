@@ -30,6 +30,8 @@ import { runOnboarding } from './ui/onboarding';
 import { loadingScreen } from './ui/loading';
 import { mountStaffCard } from './ui/staffCard';
 import { mountFinancePanel } from './ui/financePanel';
+import { mountCareerPanel } from './ui/careerPanel';
+import { FEATURE_NAMES, levelInfo } from './sim/career';
 import { blockedObjects } from './sim/world';
 import { button, el } from './ui/dom';
 import { mountModal } from './ui/sheet';
@@ -136,6 +138,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onCheck: () => checkPanel.open(sim),
     onOperations: () => operationsPanel.open(sim),
     onCash: () => financePanel.open(sim),
+    onCareer: () => careerPanel.open(sim),
     onClock: () => {
       const se = SEASON_INFO[season(sim)];
       const w = WEATHER_INFO[sim.calendar.weather];
@@ -185,10 +188,12 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
       toast('🎥 Kamera folgt – zum Beenden wischen');
     },
   });
+  const careerPanel = mountCareerPanel(uiRoot);
   const financePanel = mountFinancePanel(uiRoot, {
     onTakeLoan: (product) => {
       run({ type: 'takeLoan', product }, '🏦 Kredit ausgezahlt');
       financePanel.refresh(sim);
+      careerPanel.refresh(sim);
     },
     onRepayLoan: (id) => {
       run({ type: 'repayLoan', id }, 'Kredit abgelöst');
@@ -336,6 +341,13 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
         case 'skillUp':
           toast(`${e.name} ist besser geworden: ${'★'.repeat(e.skill)}`);
           break;
+        case 'levelUp': {
+          const l = levelInfo(sim);
+          const perks = [Number.isFinite(l.maxTables) ? `bis ${l.maxTables} Tische` : 'unbegrenzt Tische', ...l.unlocks.map((f) => FEATURE_NAMES[f])];
+          toast(`🎉 Neue Stufe: ${l.icon} ${l.name} – ${perks.join(', ')}`);
+          sound.play('day');
+          break;
+        }
         case 'goalReached':
           toast(`🏅 Ziel erreicht: ${e.goal}`);
           sound.play('day');
@@ -459,7 +471,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
       if (game.mode === 'build') buildBar.setAffordable(sim.cash);
     }
     hud.setClock(weekdayName(sim), clockText(sim), WEATHER_INFO[sim.calendar.weather].icon, sim.phase === 'running' && !doorsOpen(sim));
-    hud.setRating(sim.rating);
+    hud.setRating(sim.rating, levelInfo(sim).icon);
     if (frameNo % 10 === 0) {
       const q = queuedGroups(sim);
       const urgency = q.reduce((m, g) => Math.max(m, g.patienceMax > 0 ? 1 - g.patience / g.patienceMax : 0), 0);

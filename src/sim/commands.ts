@@ -198,6 +198,8 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   maxLoans: 'Erst einen Kredit abbezahlen',
   dealRunning: 'Du hast schon einen Bezugsvertrag bei diesem Partner',
   blocksPath: 'Versperrt den Weg – Kellner und Gäste kämen nicht mehr durch',
+  tableLimit: 'Mehr Tische passen in dieser Stufe nicht – steig auf (Ziele unter ★)',
+  levelLocked: 'Noch gesperrt – erst in einer höheren Stufe (Ziele unter ★)',
   invalid: 'Gerade nicht möglich',
   menuFull: 'Die Karte ist voll (max. 8 Gerichte)',
   known: 'Rezept schon bekannt',

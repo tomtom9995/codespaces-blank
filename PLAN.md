@@ -449,12 +449,13 @@ Reihenfolge nach Wirkung aufs Spielgefühl:
 | Status | Schritt | Inhalt |
 |---|---|---|
 | [x] N1 | Unschärfe nur am Rand; Foyer mit Teppich, Empfangspult und Garderobe (nicht bebaubar); WC-Türen; Kellereingang mit Club-Schild |
-| [ ] N2 | Karriere: klein starten (max. ~5 Tische), klares Ziel je Stufe, Ausbauten erst ab Stufe, Fixkosten-Vorschau vor jedem Kauf |
+| [x] N2 | Karriere: klein starten (max. ~5 Tische), klares Ziel je Stufe, Ausbauten erst ab Stufe, Fixkosten-Vorschau vor jedem Kauf |
 | [ ] N3 | Umzug: mittleres Lokal (Innenstadt) oder großes Lokal (Hafen), je mit eigenen Story-Strängen |
 | [ ] N4 | Deko-Plätze vorplatziert (Brunnen, Regale …), ausgegraut, per Kauf freischalten |
 | [ ] N5 | Bar ab Stufe 2 (vorplatziert, ausgegraut): puffert wartende Gäste, braucht Barkeeper |
 | [ ] N6 | Bildungspyramide: Schulungen für das Personal (Grundlagen → Fach → Meister), kosten Geld und Zeit |
 | [ ] N7 | Keller-Club ausbauen: Barpersonal, Security, DJs buchen oder fest anstellen, Club-Nächte wählbar |
+| [ ] N8 | Lieferdienst (à la Lieferando): eigener Liefer-Manager und Fahrer, Plattformgebühr, Bestellungen nebenher |
 
 ## Offene Spielwünsche (nach den Grafik-Paketen, `src/sim` erlaubt)
 - [ ] Passanten und Gäste weichen einander aus, statt durcheinander zu laufen (Kollision bzw. Reservierung von Zellen).
@@ -614,3 +615,10 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Drag & Drop zum Aufräumen: Ein Tisch nimmt beim Verschieben oder Drehen seine Stühle mit (`moveGroup`, `planGroupMove`); die Vorschau zeigt das ganze Set; Hinweis „gedrückt halten & ziehen“ in der Auswahlkarte.
 
 - **2026-12-02 · N1 erledigt:** Tilt-Shift nur noch an den äußeren 20 % oben und unten und schwächer. Foyer 3×3 hinter der Tür (`FOYER`, reserviert) mit Teppich, Empfangspult und Garderobe (`FOYER_FURNITURE` als Einbauten) sowie Schild „Bitte warten“. Alte Möbel dort werden beim Laden voll erstattet (SAVE_VERSION 11). Zwei WC-Türen an der linken Wand. Kellereingang an der Straßenecke: vernagelte Luke, offene Treppe bzw. Neon-Schild „CLUB“.
+
+- **2026-12-02 · N2 erledigt:** Karriere-Stufen (`sim/career.ts`):
+  - 🌱 Neueröffnung (max. 5 Tische) → 💬 Geheimtipp (8, Terrasse, Nebengeschäft) → 🔥 Stadtgespräch (12, Biergarten, Keller, Großkredit) → 🏆 Institution (unbegrenzt, Club).
+  - Je drei Ziele (Bewertung, Gäste, Gewinn seit Eröffnung); Aufstieg am Tagesende mit Toast.
+  - Panel „Dein Weg“ (Bewertungs-Chip antippen) mit Ziel-Fortschritt, Fixkosten pro Tag und Break-even-Gästen.
+  - Gesperrte Ausbauten zeigen „🔒 Ab Stufe X“; der Großkredit ist erst ab Stufe 3 verfügbar.
+  - Alte Spielstände und die Demo bekommen die Stufe, die zu ihrem Ausbau passt (SAVE_VERSION 12).

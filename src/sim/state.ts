@@ -1,3 +1,4 @@
+import { levelFor } from './career';
 import { createFinance, type FinanceState } from './deals';
 import { CATALOG, footprint, type ObjectType, type Rotation } from './catalog';
 import { CONFIG, type StaffRole } from './config';
@@ -41,7 +42,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 
 export interface PlacedObject {
   id: number;
@@ -242,7 +243,8 @@ export type SimEvent =
   | { type: 'goalReached'; goal: string }
   | { type: 'feedback'; text: string; good: boolean }
   | { type: 'story'; id: string }
-  | { type: 'gameOver' };
+  | { type: 'gameOver' }
+  | { type: 'levelUp'; level: number; name: string };
 
 export interface SimStats {
   guestsServed: number;
@@ -413,6 +415,8 @@ export interface SimState {
   loans: Loan[];
   totals: Totals;
   finance: FinanceState;
+  /** Career level (1 = small new opening … 4 = institution) and when each was reached. */
+  career: { level: number; history: { level: number; day: number }[] };
   /** Why the game ended: three loss days, or the bank pulled the plug. */
   gameOverReason: 'loss' | 'insolvency' | null;
   /** Events emitted since the last drain (consumed by UI/render). */
@@ -534,6 +538,7 @@ export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SE
     loans: [],
     totals: emptyTotals(),
     finance: createFinance(),
+    career: { level: 1, history: [{ level: 1, day: 1 }] },
     gameOverReason: null,
     events: [],
   };
@@ -677,6 +682,13 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     }
     save.objects = keep;
     save.version = 11;
+  }
+  if (save.version === 11) {
+    // v11 → v12: career levels. Existing restaurants get the level their build-up needs.
+    save.career = { level: 1, history: [] };
+    const lvl = levelFor(save as unknown as SimState);
+    save.career = { level: lvl, history: [{ level: lvl, day: (save.day as number) ?? 1 }] };
+    save.version = 12;
   }
   return save;
 }

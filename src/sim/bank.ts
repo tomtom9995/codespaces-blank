@@ -1,4 +1,5 @@
 import type { Loan, LoanProductId, SimState } from './state';
+import { isUnlocked, unlockLevel } from './career';
 
 /** Bank products: fixed amount and term, daily interest depends on the rating. */
 export const LOAN_PRODUCTS: Record<LoanProductId, { name: string; icon: string; amount: number; days: number; baseRate: number; hint: string }> = {
@@ -59,7 +60,9 @@ export function loanOffers(state: SimState): LoanOffer[] {
     const rate = dailyRate(state, product);
     const payment = round2(annuity(p.amount, rate, p.days));
     const blocked =
-      state.loans.length >= MAX_LOANS
+      product === 'big' && !isUnlocked(state, 'bigLoan')
+        ? `Erst ab Stufe ${unlockLevel('bigLoan')}`
+        : state.loans.length >= MAX_LOANS
         ? `Höchstens ${MAX_LOANS} Kredite gleichzeitig`
         : p.amount > room
           ? 'Über deinem Kreditrahmen'
