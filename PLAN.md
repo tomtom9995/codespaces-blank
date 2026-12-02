@@ -241,7 +241,7 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | [x] S2a | Story: Fußball-EM, Hochzeits-Großbuchung, Streik | S2 |
 | [x] S2b | Story: Erbschaft/Investor, Lebensmittelpreise, Food-Truck-Festival | S2 |
 | [x] S2c | Stammgäste mit Namen und Mini-Quests, Image-Kopplung an Zutaten und Preise | S2 |
-| [ ] S3a | prozedurale Musik (Tageszeit, Andrang, Club, Stinger), Lautstärke Musik/Effekte | S3 |
+| [x] S3a | prozedurale Musik (Tageszeit, Andrang, Club, Stinger), Lautstärke Musik/Effekte | S3 |
 | [ ] S4a | Vorlesen per Web Speech API (Story, Gäste, Oberkellner), abschaltbar, Untertitel bleiben | S4 |
 | [ ] S4b | optional: natürliche KI-Stimmen (vorher Kosten, Key und Proxy mit dem Nutzer klären) | S4 |
 
@@ -497,13 +497,13 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
 - [x] **Image-Kopplung:** Billigzutaten bzw. Premium verschieben das Image automatisch ein wenig, ebenso Preise.
 
 ### S3 Musik
-- [ ] Ruhige, prozedurale Hintergrundmusik über WebAudio, ohne Dateien. Alternativ CC0-Loops unter `public/audio/` (nur nach Rückfrage).
-- [ ] Die Stimmung folgt dem Spiel:
+- [x] Ruhige, prozedurale Hintergrundmusik über WebAudio, ohne Dateien. Alternativ CC0-Loops unter `public/audio/` (nur nach Rückfrage).
+- [x] Die Stimmung folgt dem Spiel:
   - Tempo und Instrumente nach Tageszeit: morgens leicht, abends jazzig
   - voller Laden = dichter
   - Story-Ereignis = kurzer Stinger
   - Club-Nacht = Beat
-- [ ] Eigene Lautstärke für Musik und Effekte im Optionsmenü, gemerkt in localStorage. Musik startet erst nach der ersten Berührung (iOS).
+- [x] Eigene Lautstärke für Musik und Effekte im Optionsmenü, gemerkt in localStorage. Musik startet erst nach der ersten Berührung (iOS).
 
 ### S4 KI-Stimmen
 - [ ] **Erste Stufe, ohne Kosten und ohne Server:** Web Speech API (`speechSynthesis`) mit deutscher Stimme des Geräts.
@@ -677,3 +677,9 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Drei Stammgäste mit Namen (`sim/regulars.ts`, eigene deterministische Zufallsquelle, damit die Haupt-Sequenz unverändert bleibt). Morgens gelegentlich ein Wunsch (Gericht auf die Karte oder Ambiente 60 %); erfüllt → Treue +1, Ruf +2; nach 7 Tagen offen → Treue −1. Treue über dem Start bringt Gäste (+1,5 % je Punkt).
   - Image driftet jeden Abend zu Zutaten- und Preisniveau.
   - Tab „Stamm“ im Restaurant-Check mit Herzen, Wünschen und Image-Skala (Ist und Ziel). SAVE_VERSION 19.
+
+- **2026-12-02 · S3a erledigt:** Prozedurale Musik (`ui/music.ts`, WebAudio, keine Dateien):
+  - Tag: Bossa mit E-Piano, Bass und Besen; abends langsamer und jazziger (9er-Akkorde); geschlossen: ruhige Flächen.
+  - Andrang beschleunigt das Tempo und bringt mehr Noten und Besen.
+  - Club-Nacht: gedämpfter Kick ab 21 Uhr. Stinger bei Aufstieg und Tagesende.
+  - Eigener Regler „Musik: an/leise/aus“ (Standard leise), pausiert im Hintergrund.

@@ -9,6 +9,8 @@ export interface OptionsHandlers {
   onToggleSound(): boolean;
   onResetTips(): void;
   soundLabel(): string;
+  onToggleMusic(): void;
+  musicLabel(): string;
 }
 
 export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
@@ -17,8 +19,13 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
     h.onToggleSound();
     label();
   });
+  const music = button('btn wide', '', () => {
+    h.onToggleMusic();
+    label();
+  });
   const label = () => {
     sound.textContent = h.soundLabel();
+    music.textContent = h.musicLabel();
   };
   let armed = false;
   const reset = button('btn wide bad', '🗑️ Neues Spiel', () => {
@@ -48,6 +55,7 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
     sheet.close();
   });
   sheet.body.append(
+    music,
     sound,
     gfx,
     tips,
