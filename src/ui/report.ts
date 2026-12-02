@@ -137,6 +137,28 @@ function complaintLines(r: DayReport): HTMLElement[] {
   return out;
 }
 
+/** Branch results of the night and the company's total cash. */
+function branchLines(r: DayReport): HTMLElement[] {
+  const b = r.branches ?? [];
+  if (b.length === 0) return [];
+  const out: HTMLElement[] = [el('div', 'section-title', '🏬 Filialen')];
+  for (const x of b) {
+    out.push(el('div', `report-line ${x.profit >= 0 ? '' : 'bad'}`));
+    const row = out.at(-1)!;
+    row.append(el('span', '', `${x.name} (${x.served} Gäste)`), el('span', '', formatSigned(x.profit)));
+    if (x.cash < 0) out.push(el('div', 'report-sub bad', `⚠️ ${x.name} ist im Minus – Geld überweisen, sonst droht die Schließung.`));
+  }
+  const total = r.cash + b.reduce((a, x) => a + x.cash, 0);
+  out.push(line0('Firmenkasse gesamt', formatMoney(total), 'total'));
+  return out;
+}
+
+function line0(label: string, value: string, cls = ''): HTMLElement {
+  const r = el('div', `report-line ${cls}`);
+  r.append(el('span', '', label), el('span', '', value));
+  return r;
+}
+
 export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame(): void }) {
   const modal = mountModal(root);
   const line = (label: string, value: string, cls = '', chip: HTMLElement | null = null) => {
@@ -203,6 +225,7 @@ export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame
         ...((r.loanIn ?? 0) > 0 ? [line('Geld aufgenommen', formatSigned(r.loanIn))] : []),
         ...((r.loanRepay ?? 0) > 0 ? [line('Tilgung', formatSigned(-r.loanRepay))] : []),
         line('Kasse', formatMoney(r.cash), r.cash < 0 ? 'bad' : ''),
+        ...branchLines(r),
         ...(r.notes ?? []).map((n) => el('div', 'report-sub bad', n)),
         ...complaintLines(r),
       ];

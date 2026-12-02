@@ -395,6 +395,8 @@ export interface DayReport extends DayStats {
   /** Overall rating after this day, 0..5. */
   rating: number;
   cash: number;
+  /** Results of the branches tonight (only with branches). */
+  branches?: { name: string; profit: number; served: number; cash: number }[];
 }
 
 export type SimPhase = 'running' | 'report' | 'gameOver';

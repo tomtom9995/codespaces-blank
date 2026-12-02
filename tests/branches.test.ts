@@ -62,3 +62,15 @@ describe('branches', () => {
     expect(applyCommand(s, { type: 'branchTransfer', id, amount: -99999 })).toEqual({ ok: false, error: 'noCash' });
   });
 });
+
+describe('branches in the day report', () => {
+  it('the report lists each branch with its result', () => {
+    const s = company();
+    applyCommand(s, { type: 'openBranch', location: freeLocations(s)[0]! });
+    autoplay(s, 1);
+    const r = s.reports.at(-1)!;
+    expect(r.branches).toHaveLength(1);
+    expect(r.branches![0]!.name).toBe(s.branches[0]!.name);
+    expect(r.branches![0]!.served).toBeGreaterThan(0);
+  });
+});
