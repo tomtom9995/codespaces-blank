@@ -14,6 +14,10 @@ export function tabs<T extends string>(items: readonly [T, string][], onChange: 
     set(id: T) {
       for (const [k, b] of buttons) b.classList.toggle('active', k === id);
     },
+    /** Shows or hides one tab. */
+    show(id: T, on: boolean) {
+      buttons.get(id)?.classList.toggle('hidden', !on);
+    },
   };
 }
 

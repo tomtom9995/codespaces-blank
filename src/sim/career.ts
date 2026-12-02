@@ -62,7 +62,7 @@ export const LEVELS: readonly CareerLevel[] = [
     level: 3,
     icon: '🔥',
     name: 'Stadtgespräch',
-    blurb: 'Abends ist es voll. Biergarten, Keller, größere Kredite und eigene Filialen.',
+    blurb: 'Abends ist es voll. Biergarten, Keller und größere Kredite.',
     maxTables: 12,
     unlocks: ['garden', 'cellar', 'bigLoan'],
     goals: [rating(3.9), served(1500), profit(8000)],

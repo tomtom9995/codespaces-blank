@@ -561,3 +561,24 @@ export function ensurePass(state: SimState): void {
     state.cash = cash;
   }
 }
+
+/** Where another stove goes: next to the kitchen along its wall, never in front of the pass. */
+export function stoveSpot(state: SimState): { x: number; z: number } | null {
+  const first = state.objects.find((o) => o.type === 'stove');
+  const counters = state.objects.filter((o) => o.type === 'counter');
+  let best: { x: number; z: number; score: number } | null = null;
+  for (let z = 0; z < state.grid.depth; z++)
+    for (let x = 0; x < state.grid.width; x++) {
+      if (canPlace(state, 'stove', x, z, 0) !== null) continue;
+      const front = counters.some((c) => Math.abs(c.z - z) <= 1 && x >= c.x - 1 && x <= c.x + 1);
+      const score = (first ? Math.abs(z - first.z) * 3 + Math.abs(x - first.x) : z) + (front ? 100 : 0);
+      if (!best || score < best.score) best = { x, z, score };
+    }
+  return best && { x: best.x, z: best.z };
+}
+
+/** Cooks without a stove of their own (one cook works per stove). */
+export function cooksWithoutStove(state: SimState): number {
+  const stoves = state.objects.filter((o) => o.type === 'stove').length;
+  return Math.max(0, state.staff.filter((m) => m.role === 'cook').length - stoves);
+}

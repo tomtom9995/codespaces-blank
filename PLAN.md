@@ -474,7 +474,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P0b-5 | Auslastung sichtbar (1) | HUD: Tische belegt/gesamt, Wartende, offene Bestellungen; Auslastung je Mitarbeiter mit Ampel (Liste und Figur); Engpass im Klartext |
 | [x] P0b-6 | Auslastung sichtbar (2) | Heatmap (beliebte/gemiedene Tische, Laufwege), Tagesverlauf der Auslastung als Diagramm im Bericht |
 | [x] P0b-7 | Wochen-Schichtplan | Raster Mitarbeiter × Tage, „wie letzte Woche“, Bedarf je Schicht mit Warnung, Folgen für die Stimmung, „Plan vorschlagen“ |
-| [ ] P0c | Audit-Maßnahmen | Maßnahmen aus `docs/design-audit.md` umsetzen (ggf. mehrere PRs, z. B. Kartenzahlung als Ereignis) |
+| [~] P0c | Audit-Maßnahmen | Maßnahmen aus `docs/design-audit.md` umsetzen (ggf. mehrere PRs, z. B. Kartenzahlung als Ereignis) |
 | [ ] P1a | Layout-Test | Screenshots iPhone hoch / iPad quer / Mac-Fenster, Erkennung überlappender, abgeschnittener oder herausragender Bedienelemente, schlägt im CI fehl |
 | [ ] P1b | Textregel + Text-Check | Regel in CLAUDE.md; Check meldet verdächtige UI-Texte („sollte“, TODO, Claude, Platzhalter, überlange Buttons) |
 | [ ] P1c | Sprachdateien de/en | Alle Texte in Sprachdateien, kein fest verdrahteter Text; Sprachwahl |
@@ -1075,3 +1075,11 @@ Danach (bestehender Backlog)
   - Kellner 6/Köche 7: deutlich mehr verlorene Gäste (≈210 statt 134).
   - 4/5: 142 verlorene Gäste, mehr Gewinn (4262 statt 3885 €), Stufe 3 im Schnitt an Tag 13,6 statt 14,8.
 - **Tests:** `tests/weekplan.test.ts`.
+
+**P0c-1 erledigt (Kleinkram aus dem Audit):**
+- **Automatische Pausen:** Personal geht nach mindestens 3 Stunden im Dienst in ruhigen Phasen selbst in die Pause (Auslastung unter 35 %, keine Kollegin derselben Rolle in Pause). Nach 6 Stunden geht es beim nächsten freien Moment. „Pause schicken“ bleibt als Eingriff.
+- **Herd beim Koch:** Sind alle Herde belegt, bieten die Koch-Bewerbungen „Einstellen + Herd“ an. Der Herd kommt automatisch an die Küche (`stoveSpot`, vorher nur im Bot).
+- **Aufräum-Stil:** Option gestrichen, Aufräumen stellt immer platzsparend.
+- **Filialen:** Der Reiter ist ausgeblendet, außer man hat schon eine Filiale. Das Ziel „Filiale eröffnen“ ist ersetzt durch „Wochenplan ohne Lücken – und jeder hat frei“.
+- **Öffnungszeiten:** zeigen Lohn pro Stunde und den geschätzten Umsatz der ersten und letzten Stunde (aus gestern und der Andrangskurve).
+- **Tests:** `tests/p0c1.test.ts`.

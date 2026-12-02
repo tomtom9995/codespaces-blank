@@ -11,7 +11,7 @@ import { moveBlocked } from './relocation';
 import { runTicks } from './sim';
 import { autoDecide } from './story';
 import type { SimState } from './state';
-import { canPlace, canPlaceSet, setParts } from './world';
+import { canPlace, canPlaceSet, setParts, stoveSpot } from './world';
 import { footprint } from './catalog';
 import { ambienceScore } from './feedback';
 
@@ -66,17 +66,7 @@ function morning(s: SimState): void {
   // One stove per cook (only one cook works at a stove), counters for the pass.
   const stoves = s.objects.filter((o) => o.type === 'stove').length;
   if (stoves < count('cook') && s.cash > reserve + 700) {
-    // Next to the kitchen along its wall, never in front of the pass.
-    const first = s.objects.find((o) => o.type === 'stove');
-    const counters = s.objects.filter((o) => o.type === 'counter');
-    let best: { x: number; z: number; score: number } | null = null;
-    for (let z = 0; z < 16; z++)
-      for (let x = 0; x < 12; x++) {
-        if (canPlace(s, 'stove', x, z, 0) !== null) continue;
-        const front = counters.some((c) => Math.abs(c.z - z) <= 1 && x >= c.x - 1 && x <= c.x + 1);
-        const score = (first ? Math.abs(z - first.z) * 3 + Math.abs(x - first.x) : z) + (front ? 100 : 0);
-        if (!best || score < best.score) best = { x, z, score };
-      }
+    const best = stoveSpot(s);
     if (best) applyCommand(s, { type: 'place', object: 'stove', x: best.x, z: best.z, rot: 0 });
   }
   // Card payment once guests ask for it.
