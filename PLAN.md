@@ -218,7 +218,7 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 
 | Schritt | Inhalt | Paket |
 |---|---|---|
-| [ ] V1a | Sonne mit klaren PCFSoft-Schatten, enges Shadow-Frustum, weniger Hemisphere-/Umgebungslicht, warmes Sonnenlicht, kühlere Schatten | V1 |
+| [x] V1a | Sonne mit klaren PCFSoft-Schatten, enges Shadow-Frustum, weniger Hemisphere-/Umgebungslicht, warmes Sonnenlicht, kühlere Schatten | V1 |
 | [ ] V1b | Fake-AO (Kontaktschatten-Decals, Wandecken), Stehlampen mit PointLight (Hoch), Start-Zoom ~80 % Breite, flacherer Winkel beim Reinzoomen, „+X €“ größer mit Kontur und Pop | V1 |
 | [ ] V2a | Kulisse: Gehweg, Straße mit prozedural fahrenden Autos, Bäume/Hecken, 2–3 Fassaden, Laternen, Rand-Fade, Himmelsfarbe | V2 |
 | [ ] V2b | Passanten (einige biegen als Gäste ab, rein visuell), Rasen bzw. Terrasse mit Sonnenschirmen oder Beeten | V2 |
@@ -249,6 +249,12 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 
 ### Fortschritts-Notizen
 _(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.)_
+
+- 2026-12-02 · **V1a erledigt:**
+  - Wärmere, stärkere Sonne und schwächeres, kühles Hemisphere- und IBL-Fülllicht (`environmentIntensity` 0,12).
+  - Shadow-Frustum eng um Raum, Terrasse und Garten (±12).
+  - Vergleich per `node scripts/compare-shot.mjs <name> [ticks]` (feste Kamera, Demo, Seed 7).
+  - Offen für V2: Licht und Himmel berücksichtigen das Wetter noch nicht (Regen = trotzdem Sonne).
 
 ## Visuelles Upgrade V1–V3 (ohne externe Assets, vor G1)
 

@@ -60,11 +60,13 @@ export function createView(
   // Soft image-based lighting for nicer shading of every material.
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.25;
+  // Little ambient IBL: shading comes mostly from the sun → more contrast.
+  scene.environmentIntensity = 0.12;
 
   // Frame the main room (12×16); the lot around it is reachable by panning.
   const center = new THREE.Vector3(6, 0, 9);
-  const daylight = new DayLight(scene, center, Math.max(gridWidth, gridDepth));
+  // Shadows centre on the room plus terrace/garden.
+  const daylight = new DayLight(scene, new THREE.Vector3(9, 0, 9.5), Math.max(gridWidth, gridDepth));
 
   const lot = new LotLayer();
   const signs = new ReservationSigns();

@@ -13,14 +13,15 @@ interface Key {
 }
 
 /** Key frames over the day: dawn, noon, golden hour, dusk, night. */
+// Warm sun, cool and weak fill light → clear contrast and readable shadows.
 const KEYS: Key[] = [
-  { h: 6, sky: [0x8fa7d8, 0xf4c7a8], sun: 0xffc59a, sunI: 0.7, hemi: 0xc9d4f0, hemiI: 0.7, elev: 0.25, bloom: 0.3, lamps: 0.6 },
-  { h: 9, sky: [0xa9d2f2, 0xf5ead8], sun: 0xfff1de, sunI: 1.8, hemi: 0xfff6ea, hemiI: 1.0, elev: 0.75, bloom: 0.2, lamps: 0.1 },
-  { h: 14, sky: [0x9ccdf2, 0xf6ecdc], sun: 0xffffff, sunI: 2.0, hemi: 0xfff8ee, hemiI: 1.05, elev: 1.15, bloom: 0.15, lamps: 0 },
-  { h: 18, sky: [0x9cb8e6, 0xf8d2a6], sun: 0xffc27a, sunI: 1.6, hemi: 0xffe7cf, hemiI: 0.9, elev: 0.5, bloom: 0.3, lamps: 0.4 },
-  { h: 20.5, sky: [0x3c3f78, 0xe39a7a], sun: 0xff9a6a, sunI: 0.7, hemi: 0x9a8fc0, hemiI: 0.4, elev: 0.15, bloom: 0.55, lamps: 0.9 },
-  { h: 22.5, sky: [0x151a38, 0x3b3466], sun: 0x8aa0ff, sunI: 0.25, hemi: 0x5a6aa8, hemiI: 0.4, elev: 0.35, bloom: 0.75, lamps: 1 },
-  { h: 27, sky: [0x0f1330, 0x2a2850], sun: 0x8aa0ff, sunI: 0.2, hemi: 0x4a5a98, hemiI: 0.35, elev: 0.4, bloom: 0.75, lamps: 1 },
+  { h: 6, sky: [0x8fa7d8, 0xf4c7a8], sun: 0xffc08a, sunI: 1.3, hemi: 0xa9b8e0, hemiI: 0.45, elev: 0.3, bloom: 0.3, lamps: 0.6 },
+  { h: 9, sky: [0xa9d2f2, 0xf5ead8], sun: 0xffe6c4, sunI: 2.8, hemi: 0xb8c8ea, hemiI: 0.55, elev: 0.8, bloom: 0.2, lamps: 0.1 },
+  { h: 14, sky: [0x9ccdf2, 0xf6ecdc], sun: 0xfff0d8, sunI: 3.1, hemi: 0xbccbea, hemiI: 0.6, elev: 1.05, bloom: 0.15, lamps: 0 },
+  { h: 18, sky: [0x9cb8e6, 0xf8d2a6], sun: 0xffbf78, sunI: 2.5, hemi: 0xb0b8e0, hemiI: 0.5, elev: 0.55, bloom: 0.3, lamps: 0.4 },
+  { h: 20.5, sky: [0x3c3f78, 0xe39a7a], sun: 0xff9a60, sunI: 1.0, hemi: 0x8a8fc8, hemiI: 0.32, elev: 0.25, bloom: 0.55, lamps: 0.9 },
+  { h: 22.5, sky: [0x151a38, 0x3b3466], sun: 0x8aa0ff, sunI: 0.35, hemi: 0x5a6aa8, hemiI: 0.3, elev: 0.4, bloom: 0.75, lamps: 1 },
+  { h: 27, sky: [0x0f1330, 0x2a2850], sun: 0x8aa0ff, sunI: 0.3, hemi: 0x4a5a98, hemiI: 0.28, elev: 0.4, bloom: 0.75, lamps: 1 },
 ];
 
 function lerpKey(h: number): Key {
@@ -65,14 +66,15 @@ export class DayLight {
     private readonly center: THREE.Vector3,
     size: number,
   ) {
-    this.hemi = new THREE.HemisphereLight(0xfff6ea, 0xd8b89a, 1.5);
+    // Cool sky fill, dark warm bounce from the floor.
+    this.hemi = new THREE.HemisphereLight(0xbccbea, 0x6e5a4a, 0.6);
     this.sun = new THREE.DirectionalLight(0xffffff, 2.5);
     this.sun.castShadow = true;
-    this.sun.shadow.radius = 5;
-    this.sun.shadow.bias = -0.0004;
-    this.sun.shadow.normalBias = 0.03;
-    const r = size * 0.95;
-    Object.assign(this.sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 80 });
+    this.sun.shadow.bias = -0.0003;
+    this.sun.shadow.normalBias = 0.025;
+    // Tight frustum around the restaurant (room, terrace, garden) = crisp shadows.
+    const r = Math.min(size * 0.6, 12);
+    Object.assign(this.sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 70 });
     this.sun.target.position.copy(center);
     scene.add(this.hemi, this.sun, this.sun.target);
     this.skyCanvas.width = 4;
