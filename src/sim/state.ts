@@ -33,7 +33,7 @@ export const DOOR_X = 6;
 
 /** Foyer behind the door: carpet, kept free for arriving guests (not buildable). */
 /** The starter shop: the front-left part of the main room. */
-export const SMALL_ROOM = { x0: 0, x1: 9, z0: 5, z1: MAIN_D } as const;
+export const SMALL_ROOM = { x0: 0, x1: 10, z0: 4, z1: MAIN_D } as const;
 
 export const FOYER = { x: DOOR_X - 1, z: MAIN_D - 3, w: 3, d: 3 } as const;
 /** Fixed foyer furniture: the host's reception desk and the cloakroom. */
@@ -49,7 +49,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 
 export interface PlacedObject {
   id: number;
@@ -359,7 +359,8 @@ export interface Totals {
 }
 
 export type TipPolicy = 'staff' | 'pool' | 'house';
-export type AnnexKind = 'kiosk' | 'cafe' | 'imbiss';
+/** Use of the shop next door: back room (more seats), sublet (rent income) or an own café. */
+export type AnnexKind = 'backroom' | 'sublet' | 'cafe';
 /** small = the starter shop (part of the room), full = the whole room. */
 export type Premises = 'small' | 'full';
 export type ClubNights = 'sat' | 'weekend' | 'thuSat' | 'daily';
@@ -370,7 +371,12 @@ export interface Expansions {
   terrace: { level: number; permitUntil: number };
   /** 0 = none, 1 = half, 2 = full garden. */
   garden: { level: number };
-  annex: { kind: AnnexKind | null; level: number };
+  annex: {
+    kind: AnnexKind | null;
+    level: number;
+    /** Staff member working in the café (not in the restaurant). Optional: older saves. */
+    staffId?: number;
+  };
   cellar: {
     dug: boolean;
     club: boolean;
@@ -830,6 +836,12 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     // v19 → v20: branches.
     save.branches = [];
     save.version = 20;
+  }
+  if (save.version === 20) {
+    // v20 → v21: the side business became "the shop next door"; kiosk and snack bar count as a café.
+    const a = (save.expansions as Expansions | undefined)?.annex as { kind: string | null; level: number } | undefined;
+    if (a && a.kind && a.kind !== 'cafe') a.kind = 'cafe';
+    save.version = 21;
   }
   // Branches carry full game states of their own: upgrade them too.
   if (Array.isArray(save.branches))

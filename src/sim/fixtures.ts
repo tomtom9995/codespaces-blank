@@ -6,7 +6,7 @@
 import { CATALOG, type ObjectType, type Rotation } from './catalog';
 import type { SimState } from './state';
 import { blocksAccess, footprintCells, objectById } from './world';
-import { cellBuildable, reservedCells } from './zones';
+import { cellBuildable, hasBackroom, reservedCells } from './zones';
 
 interface Spot {
   type: ObjectType;
@@ -20,7 +20,7 @@ export const FIXTURE_LEVEL: Partial<Record<ObjectType, number>> = { shelf: 1, aq
 const SPOTS: readonly Spot[] = [
   { type: 'bar', at: [[9, 13, 0], [1, 12, 0], [9, 12, 0], [0, 10, 0], [6, 5, 0], [0, 12, 0]] },
   { type: 'shelf', at: [[0, 3, 0], [0, 4, 0], [0, 6, 0], [0, 8, 0]] },
-  { type: 'shelf', at: [[11, 3, 0], [11, 4, 0], [11, 6, 0], [8, 8, 0], [8, 9, 0]] },
+  { type: 'shelf', at: [[11, 3, 0], [11, 4, 0], [11, 6, 0], [9, 6, 0], [9, 8, 0], [8, 8, 0]] },
   { type: 'aquarium', at: [[9, 0, 0], [6, 0, 0], [4, 0, 0], [7, 7, 1], [0, 10, 1]] },
   { type: 'fountain', at: [[9, 9, 0], [1, 9, 0], [5, 10, 0], [9, 4, 0]] },
 ];
@@ -42,7 +42,11 @@ function fits(state: SimState, type: ObjectType, x: number, z: number, rot: Rota
 
 /** Adds the fixtures that are not there yet, wherever a candidate spot is free. */
 export function placeFixtures(state: SimState): void {
+  // The starter shop stays uncluttered: only shelves along the walls. The
+  // back room makes space for bar and aquarium, the fountain needs a big room.
+  const small = state.premises === 'small';
   for (const spot of SPOTS) {
+    if (small && (spot.type === 'fountain' || (!hasBackroom(state) && spot.type !== 'shelf'))) continue;
     const have = state.objects.filter((o) => o.type === spot.type).length;
     const wanted = SPOTS.filter((s) => s.type === spot.type).length;
     if (have >= wanted) continue;

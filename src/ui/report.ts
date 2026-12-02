@@ -229,7 +229,7 @@ export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame
           ? [line(`  davon Lieferdienst 🛵 (${r.deliveryOrders}×)`, formatMoney(r.deliveryRevenue), 'sub-line')]
           : []),
         ...(r.tipsHouse > 0 ? [line('Trinkgeld (Haus)', formatSigned(r.tipsHouse))] : []),
-        ...(r.annex !== 0 ? [line('Nebengeschäft', formatSigned(r.annex))] : []),
+        ...(r.annex !== 0 ? [line('Ladenlokal nebenan', formatSigned(r.annex))] : []),
         ...(r.club !== 0 ? [line(`Keller-Club (${r.clubGuests} Gäste)`, formatSigned(r.club))] : []),
         line('Wareneinsatz', formatSigned(-r.foodCost)),
         line('Löhne', formatSigned(-r.wages)),

@@ -1,65 +1,91 @@
 import { isWeekend, season, weekdayIndex, type Season } from './calendar';
 import { nextFloat } from './rng';
-import type { AnnexKind, ClubDj, ClubNights, SimState } from './state';
+import type { AnnexKind, ClubDj, ClubNights, SimState, Staff } from './state';
 
 export interface AnnexDef {
   kind: AnnexKind;
   name: string;
   icon: string;
   description: string;
+  /** One-off conversion cost. */
   cost: number;
-  /** Profit per day at level 1 before modifiers. */
+  /** Café: profit per day at level 1 before modifiers. Sublet: rent income per day. */
   base: number;
   seasons: Record<Season, number>;
 }
 
+/**
+ * The shop next door becomes free (from level 2). Three ways to use it, each
+ * with a real trade-off: more seats in the small shop, a safe income, or more
+ * money that ties up one of your people.
+ */
 export const ANNEXES: Readonly<Record<AnnexKind, AnnexDef>> = {
-  kiosk: {
-    kind: 'kiosk',
-    name: 'Kiosk',
-    icon: '🗞️',
-    description: 'Zeitungen, Snacks, Getränke – klein, aber verlässlich.',
-    cost: 1500,
-    base: 55,
-    seasons: { spring: 1, summer: 1.1, autumn: 1, winter: 0.9 },
+  backroom: {
+    kind: 'backroom',
+    name: 'Hinterzimmer',
+    icon: '🚪',
+    description: 'Durchbruch zum Lager hinter der Küche: ein ganzer Raum mehr für Tische. Nur im kleinen Ladenlokal, kostet etwas mehr Miete.',
+    cost: 2400,
+    base: 0,
+    seasons: { spring: 1, summer: 1, autumn: 1, winter: 1 },
+  },
+  sublet: {
+    kind: 'sublet',
+    name: 'Untervermieten',
+    icon: '🔑',
+    description: 'Ein Friseur zieht ein und zahlt jeden Tag Miete an dich. Sicher, aber wenig.',
+    cost: 300,
+    base: 42,
+    seasons: { spring: 1, summer: 1, autumn: 1, winter: 1 },
   },
   cafe: {
     kind: 'cafe',
-    name: 'Café to go',
+    name: 'Eigenes Café',
     icon: '☕',
-    description: 'Kaffee und Kuchen zum Mitnehmen – läuft im Winter am besten.',
+    description: 'Kaffee und Kuchen zum Mitnehmen – bringt am meisten, aber eine Person aus deinem Team steht dort statt im Restaurant.',
     cost: 3000,
-    base: 110,
+    base: 120,
     seasons: { spring: 1, summer: 0.85, autumn: 1.1, winter: 1.2 },
   },
-  imbiss: {
-    kind: 'imbiss',
-    name: 'Imbiss',
-    icon: '🌭',
-    description: 'Schnelles Essen auf die Hand – im Sommer ein Renner.',
-    cost: 4500,
-    base: 170,
-    seasons: { spring: 1, summer: 1.25, autumn: 0.95, winter: 0.75 },
-  },
 };
-export const ANNEX_KINDS: AnnexKind[] = ['kiosk', 'cafe', 'imbiss'];
+export const ANNEX_KINDS: AnnexKind[] = ['backroom', 'sublet', 'cafe'];
 export const MAX_ANNEX_LEVEL = 3;
 const ANNEX_FACTOR = [0, 1, 1.6, 2.1];
+/** Extra share of the full rent the back room costs per day. */
+export const BACKROOM_RENT = 0.15;
 
 export function annexUpgradeCost(state: SimState): number {
   const a = state.expansions.annex;
-  return a.kind ? Math.round(ANNEXES[a.kind].cost * 0.6 * a.level) : 0;
+  return a.kind === 'cafe' ? Math.round(ANNEXES.cafe.cost * 0.6 * a.level) : 0;
 }
 
-/** Today's profit of the side business (0 if none). */
+/** The person running the café (null = nobody, it stays closed). */
+export function cafeWorker(state: SimState): Staff | null {
+  const a = state.expansions.annex;
+  if (a.kind !== 'cafe' || !a.staffId) return null;
+  return state.staff.find((m) => m.id === a.staffId) ?? null;
+}
+
+/** Why a use of the shop next door is not possible (German), or null. */
+export function annexBlocked(state: SimState, kind: AnnexKind): string | null {
+  if (kind === 'backroom' && state.premises !== 'small') return 'Nur im kleinen Ladenlokal – hier hast du schon den ganzen Raum';
+  return null;
+}
+
+/** Today's result of the shop next door (0 if none / back room). */
 export function runAnnex(state: SimState): number {
   const a = state.expansions.annex;
-  if (!a.kind) return 0;
+  if (!a.kind || a.kind === 'backroom') return 0;
   const def = ANNEXES[a.kind];
+  if (a.kind === 'sublet') return def.base;
   const f = ANNEX_FACTOR[a.level] ?? 1;
-  const demand =
-    def.base * f * (isWeekend(state) ? 1.25 : 0.95) * def.seasons[season(state)] * (0.75 + 0.08 * state.rating) * (0.8 + nextFloat(state.rng) * 0.4);
   const running = def.base * 0.3 * f;
+  const worker = cafeWorker(state);
+  // Nobody there: closed, the running costs stay.
+  if (!worker || worker.sick) return -Math.round(running * 0.5);
+  const skill = 0.75 + 0.07 * worker.skill;
+  const demand =
+    def.base * f * skill * (isWeekend(state) ? 1.25 : 0.95) * def.seasons[season(state)] * (0.75 + 0.08 * state.rating) * (0.8 + nextFloat(state.rng) * 0.4);
   return Math.round(demand - running);
 }
 

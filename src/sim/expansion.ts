@@ -1,9 +1,20 @@
-import { ANNEXES, CLUB_CREW, CELLAR_DIG_COST, CLUB_BUILD_COST, MAX_ANNEX_LEVEL, MAX_CLUB_LEVEL, annexUpgradeCost, clubUpgradeCost } from './business';
+import { ANNEXES, annexBlocked, CLUB_CREW, CELLAR_DIG_COST, CLUB_BUILD_COST, MAX_ANNEX_LEVEL, MAX_CLUB_LEVEL, annexUpgradeCost, clubUpgradeCost } from './business';
 import { MAX_CLOSE, MIN_OPEN, season } from './calendar';
-import type { AnnexKind, ClubDj, ClubNights, SimState, TipPolicy } from './state';
+import { SMALL_ROOM, type AnnexKind, type ClubDj, type ClubNights, type SimState, type TipPolicy } from './state';
 import { isUnlocked } from './career';
+import { placeFixtures } from './fixtures';
 
-export type ExpansionError = 'noCash' | 'maxLevel' | 'winter' | 'needsTerrace' | 'needsCellar' | 'invalid' | 'hours' | 'levelLocked' | 'needsMove';
+export type ExpansionError =
+  | 'noCash'
+  | 'maxLevel'
+  | 'winter'
+  | 'needsTerrace'
+  | 'needsCellar'
+  | 'invalid'
+  | 'hours'
+  | 'levelLocked'
+  | 'needsMove'
+  | 'backroomInUse';
 
 export const TERRACE_COSTS = [900, 700];
 export const GARDEN_COSTS = [2800, 2200];
@@ -61,20 +72,54 @@ export function buildGarden(state: SimState): ExpansionError | null {
   return null;
 }
 
+/** Use the shop next door – or convert it to another use (pays the new use's cost). */
 export function openAnnex(state: SimState, kind: AnnexKind): ExpansionError | null {
   const a = state.expansions.annex;
   if (!isUnlocked(state, 'annex')) return 'levelLocked';
-  if (a.kind) return 'invalid';
+  if (a.kind === kind || annexBlocked(state, kind)) return 'invalid';
+  // Closing the back room: only once it is empty again.
+  if (a.kind === 'backroom' && backroomObjects(state) > 0) return 'backroomInUse';
   const err = pay(state, ANNEXES[kind].cost);
   if (err) return err;
+  if (a.kind === 'backroom') removeBackroomFixtures(state);
   a.kind = kind;
   a.level = 1;
+  delete a.staffId;
+  // New room: the fixtures that did not fit before get their spots.
+  if (kind === 'backroom') placeFixtures(state);
+  return null;
+}
+
+const inBackroom = (o: { x: number; z: number }) => o.z < SMALL_ROOM.z0 && o.x < SMALL_ROOM.x1;
+
+/** Own objects standing in the back room (it can only be given up when empty). */
+export function backroomObjects(state: SimState): number {
+  return state.objects.filter((o) => inBackroom(o) && !o.locked).length;
+}
+
+/** Greyed-out fixtures go back to storage with the room. */
+function removeBackroomFixtures(state: SimState): void {
+  const gone = new Set(state.objects.filter((o) => inBackroom(o) && o.locked).map((o) => o.id));
+  state.objects = state.objects.filter((o) => !gone.has(o.id));
+  for (let i = 0; i < state.occupancy.length; i++) if (gone.has(state.occupancy[i]!)) state.occupancy[i] = 0;
+}
+
+/** Who works in the café (null = nobody). */
+export function setCafeWorker(state: SimState, id: number | null): ExpansionError | null {
+  const a = state.expansions.annex;
+  if (a.kind !== 'cafe') return 'invalid';
+  if (id === null) {
+    delete a.staffId;
+    return null;
+  }
+  if (!state.staff.some((m) => m.id === id)) return 'invalid';
+  a.staffId = id;
   return null;
 }
 
 export function upgradeAnnex(state: SimState): ExpansionError | null {
   const a = state.expansions.annex;
-  if (!a.kind) return 'invalid';
+  if (a.kind !== 'cafe') return 'invalid';
   if (a.level >= MAX_ANNEX_LEVEL) return 'maxLevel';
   const err = pay(state, annexUpgradeCost(state));
   if (err) return err;

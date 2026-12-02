@@ -16,6 +16,7 @@ import {
   setHours,
   setTipPolicy,
   upgradeAnnex,
+  setCafeWorker,
   type ExpansionError,
 } from './expansion';
 import { MAX_PRICE, MIN_PRICE, addToMenu, learnRecipe, removeFromMenu, type MenuError } from './menu';
@@ -29,7 +30,9 @@ import { cancelDelivery, setDeliveryPaused, signDelivery } from './delivery';
 import { bookCourse } from './training';
 import { autoArrange, type ArrangeStyle } from './arrange';
 import { setShift, type Shift } from './shifts';
-import { planMove, type MoveId } from './relocation';
+import { MOVE_LEVEL, planMove, type MoveId } from './relocation';
+import { LEVELS, levelInfo, pathToLevel, remainingPath, unlockLevel } from './career';
+import { hasBackroom } from './zones';
 import {
   blockedObjects,
   moveGroup,
@@ -83,6 +86,7 @@ export type Command =
   | { type: 'buildGarden' }
   | { type: 'openAnnex'; kind: AnnexKind }
   | { type: 'upgradeAnnex' }
+  | { type: 'cafeWorker'; id: number | null }
   | { type: 'digCellar' }
   | { type: 'buildClub' }
   | { type: 'setClub'; nights: ClubNights; entry: number; barStaff?: number; security?: number; dj?: ClubDj }
@@ -236,6 +240,8 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
       return done(openAnnex(state, cmd.kind));
     case 'upgradeAnnex':
       return done(upgradeAnnex(state));
+    case 'cafeWorker':
+      return done(setCafeWorker(state, cmd.id));
     case 'digCellar':
       return done(digCellar(state));
     case 'buildClub':
@@ -298,17 +304,47 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   tableLimit: 'Mehr Tische passen in dieser Stufe nicht – steig auf (Ziele unter ★)',
   levelLocked: 'Noch gesperrt – erst in einer höheren Stufe (Ziele unter ★)',
   needsMove: 'Dafür ist das Ladenlokal zu klein – erst umziehen (★ → Umzug)',
+  backroomInUse: 'Erst das Hinterzimmer leer räumen',
   invalid: 'Gerade nicht möglich',
   menuFull: 'Die Karte ist voll (max. 8 Gerichte)',
   known: 'Rezept schon bekannt',
   lastMain: 'Mindestens ein Hauptgericht muss bleiben',
   locked: 'Diese Fläche gehört dir noch nicht (🏢 Ausbau)',
+  storage: 'Das ist noch Lager, nicht dein Gastraum',
   maxLevel: 'Schon voll ausgebaut',
   winter: 'Im Winter gibt es keine Terrassen-Genehmigung',
   needsTerrace: 'Erst die Terrasse einrichten',
   needsCellar: 'Erst den Keller ausbauen',
   hours: 'Öffnungszeiten ungültig (mind. 6 Stunden)',
 };
+
+/**
+ * Error text with the concrete way forward where there is one (level goals
+ * left, back room, moving) – a bare "too small" leaves the player stuck.
+ */
+export function errorText(state: SimState, err: CommandError): string {
+  const level = state.career.level;
+  const backroomLevel = unlockLevel('annex');
+  switch (err) {
+    case 'tableLimit': {
+      const max = levelInfo(state).maxTables;
+      const next = LEVELS[level];
+      if (!next) return ERROR_TEXT.tableLimit;
+      return `Auf Stufe ${level} sind ${max} Tische erlaubt. Mehr ab ${pathToLevel(state, level + 1)}`;
+    }
+    case 'storage':
+      if (state.premises !== 'small') return ERROR_TEXT.storage;
+      if (hasBackroom(state)) return `Das ist Lager. Mehr Platz gibt es mit dem Umzug${level >= MOVE_LEVEL ? ' (★ → Umzug)' : ` ab ${pathToLevel(state, MOVE_LEVEL)}`}`;
+      if (level >= backroomLevel) return 'Das ist Lager – mit dem Hinterzimmer wird es dein Raum (🏢 Ausbau → Ladenlokal nebenan)';
+      return `Das ist Lager. Ein Hinterzimmer gibt es ab ${pathToLevel(state, backroomLevel)}`;
+    case 'needsMove':
+      return level >= MOVE_LEVEL ? 'Dafür ist das Ladenlokal zu klein – erst umziehen (★ → Umzug)' : `Dafür ist das Ladenlokal zu klein. Umziehen kannst du ab ${pathToLevel(state, MOVE_LEVEL)}`;
+    case 'levelLocked':
+      return `${ERROR_TEXT.levelLocked.split(' (')[0]} – ${remainingPath(state) || 'Ziele unter ★'}`;
+    default:
+      return ERROR_TEXT[err];
+  }
+}
 
 /**
  * Furniture nobody can reach may still count as "in use" (a dirty table no one

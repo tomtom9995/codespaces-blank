@@ -11,7 +11,7 @@ describe('small start and moving', () => {
   it('the starter shop is small: the back and right part is storage', () => {
     const s = createNewGame(4);
     expect(s.premises).toBe('small');
-    expect(canPlace(s, 'plant', 10, 2, 0)).toBe('locked');
+    expect(canPlace(s, 'plant', 10, 2, 0)).toBe('storage');
     expect(applyCommand(s, { type: 'buildGarden' }).ok).toBe(false);
   });
 

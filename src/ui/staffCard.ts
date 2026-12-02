@@ -40,7 +40,7 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
       return;
     }
     const reasons = moraleForecast(s, m);
-    const key = [m.shift, m.sick, m.trainings.join(), m.trainingDays, m.trainingPending, Math.round(s.cash / 100), m.skill, m.xp, m.wage, Math.round(m.morale * 50), m.doneToday, m.breakTicks > 0, m.breakUsed, taskText(s, m), fireArmed, m.talkedDay, m.offDay, m.unhappyNights, reasons.map((r) => r.label).join()].join('|');
+    const key = [m.shift, m.sick, m.trainings.join(), m.trainingDays, m.trainingPending, Math.round(s.cash / 100), m.skill, m.xp, m.wage, Math.round(m.morale * 50), m.doneToday, m.breakTicks > 0, m.breakUsed, taskText(s, m), fireArmed, m.talkedDay, m.offDay, m.unhappyNights, s.expansions.annex.staffId, reasons.map((r) => r.label).join()].join('|');
     if (key === lastKey) return;
     lastKey = key;
     sheet.setTitle(`${ROLE_ICON[m.role]} ${m.name}`);
@@ -58,6 +58,7 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
     const info = el('div', 'staff-head-info');
     info.append(el('div', 'row-title', `${ROLE_NAMES[m.role]} · ${skillStars(m.skill)}`));
     if (m.sick) info.append(el('div', 'row-sub bad-text', '🤒 Heute krankgemeldet (Lohn läuft weiter)'));
+    if (s.expansions.annex.kind === 'cafe' && s.expansions.annex.staffId === m.id) info.append(el('div', 'row-sub', '☕ Arbeitet im Café nebenan (🏢 Ausbau)'));
     head.append(portrait(m), info);
     skill.append(head);
     if (m.skill < 5) {

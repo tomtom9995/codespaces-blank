@@ -107,9 +107,26 @@ export function reservedCells(state: SimState): number[] {
   return cells;
 }
 
+/** The starter shop has turned the storage behind the kitchen into a back room. */
+export function hasBackroom(state: SimState): boolean {
+  return state.premises === 'small' && state.expansions.annex.kind === 'backroom';
+}
+
+/** Usable part of the main room (null = all of it). */
+export function premisesRect(state: SimState): { x0: number; x1: number; z0: number; z1: number } | null {
+  if (state.premises !== 'small') return null;
+  return hasBackroom(state) ? { ...SMALL_ROOM, z0: 0 } : SMALL_ROOM;
+}
+
+/** Changes whenever the usable room changes (for caches). */
+export function premisesKey(state: SimState): string {
+  return `${state.premises}${hasBackroom(state) ? '+back' : ''}`;
+}
+
 /** Main-room cells that belong to the storage behind the wall while in the small starter shop. */
 export function outsidePremises(state: SimState, x: number, z: number): boolean {
-  if (state.premises !== 'small') return false;
+  const r = premisesRect(state);
+  if (!r) return false;
   if (x >= MAIN_W || z >= MAIN_D || x < 0 || z < 0) return false;
-  return x < SMALL_ROOM.x0 || x >= SMALL_ROOM.x1 || z < SMALL_ROOM.z0 || z >= SMALL_ROOM.z1;
+  return x < r.x0 || x >= r.x1 || z < r.z0 || z >= r.z1;
 }

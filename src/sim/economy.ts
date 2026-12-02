@@ -1,5 +1,5 @@
 import { runBranches } from './branches';
-import { runAnnex, runClub } from './business';
+import { BACKROOM_RENT, runAnnex, runClub } from './business';
 import { dayLengthTicks, formatHour, hourOfDay, hoursFactor, rollWeather } from './calendar';
 import { CONFIG } from './config';
 import { LOCATIONS } from './content';
@@ -20,6 +20,7 @@ import { SHIFT_INFO, morningSickCalls } from './shifts';
 import { regularsEvening, regularsMorning } from './regulars';
 import { checkCareer } from './career';
 import { overdraftInterest, overdraftLimit, refreshOffers, settleDeals } from './deals';
+import { hasBackroom } from './zones';
 
 /** A line for tonight's report and the news log. */
 function note(state: SimState, icon: string, text: string): void {
@@ -36,8 +37,8 @@ export function dailyWages(state: SimState): number {
 export const CARD_TERMINAL_PER_DAY = 4;
 
 export function dailyRent(state: SimState): number {
-  // The small starter shop is only part of the building: 60 % of the rent.
-  const size = state.premises === 'small' ? 0.6 : 1;
+  // The small starter shop is only part of the building: 60 % of the rent (the back room adds a bit).
+  const size = state.premises === 'small' ? 0.6 + (hasBackroom(state) ? BACKROOM_RENT : 0) : 1;
   return Math.round(LOCATIONS[state.setup.location].rentPerDay * storyRent(state) * size);
 }
 
