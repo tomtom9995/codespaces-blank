@@ -388,3 +388,102 @@ export function undoPlacement(state: SimState, ids: number[]): Result<SellError>
   }
   return { ok: true, id: ids[0] ?? 0 };
 }
+
+// ------------------------------------------------------------------ move a table with its chairs
+
+export interface MovePart {
+  id: number;
+  type: ObjectType;
+  x: number;
+  z: number;
+  rot: Rotation;
+}
+
+/** The table plus the chairs that belong to it (or just the object). */
+export function moveGroupOf(state: SimState, id: number): number[] {
+  const o = objectById(state, id);
+  if (!o) return [];
+  if (!isTable(o.type)) return [id];
+  const chairs = computeSeating(state).find((t) => t.tableId === id)?.chairIds ?? [];
+  return [id, ...chairs];
+}
+
+/**
+ * Where every piece of the group ends up when the lead object goes to (x, z)
+ * with rotation `rot`: chairs keep their place around the table and turn with it.
+ */
+export function planGroupMove(state: SimState, id: number, x: number, z: number, rot: Rotation): MovePart[] {
+  const lead = objectById(state, id);
+  if (!lead) return [];
+  const old = footprint(lead.type, lead.rot);
+  const next = footprint(lead.type, rot);
+  const ocx = lead.x + old.w / 2;
+  const ocz = lead.z + old.d / 2;
+  const ncx = x + next.w / 2;
+  const ncz = z + next.d / 2;
+  const k = (((rot - lead.rot) % 4) + 4) % 4;
+  const parts: MovePart[] = [];
+  for (const pid of moveGroupOf(state, id)) {
+    const o = objectById(state, pid);
+    if (!o) continue;
+    if (pid === id) {
+      parts.push({ id: pid, type: o.type, x, z, rot });
+      continue;
+    }
+    const f = footprint(o.type, o.rot);
+    let dx = o.x + f.w / 2 - ocx;
+    let dz = o.z + f.d / 2 - ocz;
+    // Quarter turns about the vertical axis (same direction as the renderer's rotation.y).
+    for (let i = 0; i < k; i++) [dx, dz] = [dz, -dx];
+    const r = ((o.rot + k) % 4) as Rotation;
+    const nf = footprint(o.type, r);
+    parts.push({ id: pid, type: o.type, x: Math.round(ncx + dx - nf.w / 2), z: Math.round(ncz + dz - nf.d / 2), rot: r });
+  }
+  return parts;
+}
+
+/** Validates a group move as if the group were not there. */
+export function canMoveGroup(state: SimState, parts: readonly MovePart[]): PlaceError | SellError | null {
+  if (parts.some((p) => objectBusy(state, p.id))) return 'inUse';
+  const saved: [number, number][] = [];
+  state.occupancy.forEach((v, i) => {
+    if (parts.some((p) => p.id === v)) saved.push([i, v]);
+  });
+  for (const [i] of saved) state.occupancy[i] = 0;
+  const cash = state.cash;
+  state.cash = Number.MAX_SAFE_INTEGER;
+  try {
+    const seen = new Set<number>();
+    for (const p of parts) {
+      const err = canPlace(state, p.type, p.x, p.z, p.rot, false);
+      if (err) return err;
+      for (const c of footprintCells(state, p.type, p.x, p.z, p.rot) ?? []) {
+        if (seen.has(c)) return 'occupied';
+        seen.add(c);
+      }
+    }
+    const cells = parts.map((p) => ({ type: p.type, cells: footprintCells(state, p.type, p.x, p.z, p.rot) ?? [] }));
+    if (blocksAccess(state, cells)) return 'blocksPath';
+    return null;
+  } finally {
+    state.cash = cash;
+    for (const [i, v] of saved) state.occupancy[i] = v;
+  }
+}
+
+/** Moves a table together with its chairs (or a single object) for free. */
+export function moveGroup(state: SimState, id: number, x: number, z: number, rot: Rotation): Result<PlaceError | SellError> {
+  if (!objectById(state, id)) return { ok: false, error: 'notFound' };
+  const parts = planGroupMove(state, id, x, z, rot);
+  const err = canMoveGroup(state, parts);
+  if (err) return { ok: false, error: err };
+  for (let i = 0; i < state.occupancy.length; i++) if (parts.some((p) => p.id === state.occupancy[i])) state.occupancy[i] = 0;
+  for (const p of parts) {
+    const o = objectById(state, p.id)!;
+    o.x = p.x;
+    o.z = p.z;
+    o.rot = p.rot;
+    for (const c of footprintCells(state, p.type, p.x, p.z, p.rot) ?? []) state.occupancy[c] = p.id;
+  }
+  return { ok: true, id };
+}

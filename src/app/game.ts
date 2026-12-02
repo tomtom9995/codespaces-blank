@@ -2,7 +2,7 @@ import { CATALOG, footprint, isTable, type ObjectType, type Rotation } from '../
 import { ERROR_TEXT, applyCommand, type Command, type CommandResult } from '../sim/commands';
 import { DIRS, cellOf } from '../sim/grid';
 import type { SimState } from '../sim/state';
-import { canPlace, canPlaceSet, objectAt, objectById, setParts, type SetPart } from '../sim/world';
+import { canMoveGroup, canPlace, canPlaceSet, moveGroupOf, objectAt, objectById, planGroupMove, setParts, type SetPart } from '../sim/world';
 import type { View } from '../render/renderer';
 import { itemCost, itemName, type BuildBar, type BuildItem } from '../ui/buildBar';
 import { formatMoney, formatSigned } from '../ui/format';
@@ -252,7 +252,8 @@ export class GameController {
     if (!o) return;
     this.movingId = id;
     this.moveRot = o.rot;
-    this.view.objects.setHidden(id);
+    // A table is moved together with its chairs.
+    this.view.objects.setHidden(moveGroupOf(this.sim, id));
     this.ui.selection.setMoving(true);
   }
 
@@ -266,21 +267,10 @@ export class GameController {
   private previewMove(cell: Cell): void {
     const t = this.moveTarget(cell);
     if (!t) return;
-    // Validate as if the object were not there.
-    const o = objectById(this.sim, this.movingId);
-    const cells: number[] = [];
-    if (o) {
-      this.sim.occupancy.forEach((v, i) => {
-        if (v === o.id) cells.push(i);
-      });
-      for (const c of cells) this.sim.occupancy[c] = 0;
-    }
-    const cash = this.sim.cash;
-    this.sim.cash = Number.MAX_SAFE_INTEGER;
-    const err = canPlace(this.sim, t.type, t.x, t.z, t.rot);
-    this.sim.cash = cash;
-    if (o) for (const c of cells) this.sim.occupancy[c] = o.id;
-    this.view.ghost.show(t, err === null);
+    const parts = planGroupMove(this.sim, this.movingId, t.x, t.z, t.rot);
+    const err = canMoveGroup(this.sim, parts);
+    this.view.ghost.showParts(parts, err === null);
+    this.ui.buildBar.setHint?.(err ? ERROR_TEXT[err] : 'Loslassen zum Abstellen', err ? 'bad' : 'ok');
   }
 
   private dropMoving(cell: Cell): void {
@@ -332,7 +322,9 @@ export class GameController {
     const { w, d } = footprint(o.type, o.rot);
     this.view.outline.show(o.x, o.z, w, d);
     const refund = Math.floor(def.cost / 2);
-    const info = def.seats ? `${def.seats} Plätze` : def.ambience ? `Ambiente +${def.ambience}` : `Wert ${formatMoney(def.cost)}`;
+    const base = def.seats ? `${def.seats} Plätze` : def.ambience ? `Ambiente +${def.ambience}` : `Wert ${formatMoney(def.cost)}`;
+    // Drag & drop hint: hold to pick up; a table takes its chairs along.
+    const info = `${base} · gedrückt halten & ziehen zum Verschieben${isTable(o.type) ? ' (mit Stühlen)' : ''}`;
     this.ui.selection.show(`${def.icon} ${def.name}`, info, `Verkaufen +${formatMoney(refund)}`);
   }
 

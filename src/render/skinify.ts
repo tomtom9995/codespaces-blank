@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { floatGeometry } from './floatGeometry';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
@@ -32,7 +33,7 @@ export function skinify(body: THREE.Object3D, colorOf: (m: THREE.MeshStandardMat
   meshes.forEach((m, i) => {
     const mat = m.material as THREE.MeshStandardMaterial;
     roughness += mat.roughness;
-    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    const g = floatGeometry(m.geometry);
     for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
     if (!g.attributes.normal) g.computeVertexNormals();
     g.clearGroups();

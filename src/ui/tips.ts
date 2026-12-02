@@ -32,7 +32,7 @@ const TIPS: Tip[] = [
   },
   {
     id: 'build',
-    text: 'Unter 🔨 stellst du Tische, Stühle und Deko auf. Deko hebt das Ambiente – wichtig für Feinschmecker.',
+    text: 'Unter 🔨 stellst du Tisch-Sets und Deko auf. Deko hebt das Ambiente – wichtig für Feinschmecker.',
     when: (s) => s.dayTick > 900 || s.day > 1,
   },
   {

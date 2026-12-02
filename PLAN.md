@@ -594,3 +594,7 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Unerreichbare Möbel lassen sich trotz „in Benutzung“ verschieben oder verkaufen.
   - Tests: `tests/access.test.ts`.
 - **2026-12-02 · Bugfix Reservierung:** Eine Reservierung blieb auf „angekommen“, wenn die Gruppe vor dem Hinsetzen wieder ging, etwa weil die Geduld in der Schlange riss. Der Tisch blieb dann den ganzen Abend blockiert (Schild „📅 18:30“ um 22 Uhr). Jetzt wird der Tisch freigegeben (Status „wieder gegangen“). Spätestens eine Stunde nach der Reservierungszeit gibt es eine Sicherheitsfreigabe.
+- **2026-12-02 · Nutzerwünsche:**
+  - Bugfix Pflanzen als Schatten: Komprimierte GLB-Modelle (Int16-Koordinaten) wurden beim Zusammenfassen bzw. Skinning auf ±1 abgeschnitten. Neu: `render/floatGeometry.ts` wandelt vorher in Float32 um. Das betraf auch die Figuren.
+  - Baumenü nur noch mit Tisch-Sets (keine Einzeltische und -stühle).
+  - Drag & Drop zum Aufräumen: Ein Tisch nimmt beim Verschieben oder Drehen seine Stühle mit (`moveGroup`, `planGroupMove`); die Vorschau zeigt das ganze Set; Hinweis „gedrückt halten & ziehen“ in der Auswahlkarte.

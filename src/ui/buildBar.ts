@@ -64,7 +64,9 @@ export function mountBuildBar(root: HTMLElement, h: BuildBarHandlers) {
     items.clear();
     const list: BuildItem[] = [];
     if (category === 'seating') list.push({ kind: 'set', id: 'set4' }, { kind: 'set', id: 'set2' });
-    for (const t of OBJECT_TYPES) if (CATALOG[t].category === category) list.push({ kind: 'object', type: t });
+    // Tables and chairs only come as sets (table with matching chairs).
+    const setOnly = new Set<string>(['table2', 'table4', 'chair']);
+    for (const t of OBJECT_TYPES) if (CATALOG[t].category === category && !setOnly.has(t)) list.push({ kind: 'object', type: t });
     for (const it of list) {
       const btn = makeItem(it);
       items.set(itemKey(it), { btn, item: it });
