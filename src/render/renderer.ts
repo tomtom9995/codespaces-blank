@@ -3,6 +3,7 @@ import { PMREMGenerator, PostProcessing, WebGPURenderer } from 'three/webgpu';
 import { pass } from 'three/tsl';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EnvironmentLight } from './environment';
 import { CameraRig } from './cameraRig';
 import { DayLight } from './daylight';
 import { createCellMarker } from './floor';
@@ -85,6 +86,8 @@ export async function createView(
 
   // Frame the main room (12×16); the lot around it is reachable by panning.
   const center = new THREE.Vector3(6, 0, 9);
+  // HDRI image-based light (day/sunset); the room environment above is the fallback.
+  const envLight = new EnvironmentLight(scene);
   // Shadows centre on the room plus terrace/garden.
   const daylight = new DayLight(scene, new THREE.Vector3(9, 0, 9.5), Math.max(gridWidth, gridDepth));
 
@@ -129,6 +132,7 @@ export async function createView(
     daylight.sun.shadow.mapSize.set(cfg.shadowSize, cfg.shadowSize);
     daylight.sun.shadow.map?.dispose();
     daylight.sun.shadow.map = null;
+    envLight.setEnabled(q !== 'low');
     resize();
   };
 
@@ -187,6 +191,7 @@ export async function createView(
       // TSL bloom is a bit softer than the old UnrealBloomPass: scale up to match.
       bloomPass.strength.value = daylight.bloom * 1.5;
       objects.updateLamps(daylight.lamps);
+      envLight.update(daylight.hour, daylight.sun.intensity);
       lot.setDaylight(daylight.lamps, daylight.sun.intensity);
       if (QUALITY_SETTINGS[q].bloom) post.render();
       else renderer.render(scene, rig.camera);

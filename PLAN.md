@@ -228,8 +228,8 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | [x] G1b | Qualitätsstufen Niedrig/Mittel/Hoch: Auto-Wahl per FPS-Messung, manuell, localStorage | G1 |
 | [x] G1c | GLB-Registry Objekttyp → Modell unter `public/models/`, Fallback auf Grundformen, CC0-Quellen in der PR-Beschreibung | G1 |
 | [x] G1d | `npm run assets` (gltf-transform: Meshopt, KTX2/WebP), Loader konfiguriert | G1 |
-| [~] G2a | HDRI-Umgebungslicht ≤ 1k, Sonnenstand nach Spielzeit, warme Innenlampen und Fensterlicht am Abend | G2 |
-| [ ] G2b | weiche Schatten und Kontaktschatten unter Möbeln und Figuren (auf V1b aufbauend) | G2 |
+| [x] G2a | HDRI-Umgebungslicht ≤ 1k, Sonnenstand nach Spielzeit, warme Innenlampen und Fensterlicht am Abend | G2 |
+| [~] G2b | weiche Schatten und Kontaktschatten unter Möbeln und Figuren (auf V1b aufbauend) | G2 |
 | [ ] G3a | GTAO + Bloom + FXAA/SMAA, Debug-Schalter je Effekt | G3 |
 | [ ] G3b | Tilt-Shift nach Zoom, warme Farbkorrektur, Vignette, Zuordnung zu Hoch/Mittel | G3 |
 | [ ] G4a | animierte GLB-Figuren (Gehen/Stehen/Sitzen/Essen) mit `AnimationMixer`, nur sichtbare animieren | G4 |
@@ -331,6 +331,12 @@ _(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.
   - KTX2 *erzeugen* braucht das Tool `toktx` und ist optional.
   - `npm run models:sample` erzeugt die Beispielpflanze neu.
   - **G1 komplett.**
+- 2026-12-02 · **G2a erledigt:**
+  - Bildbasiertes Licht aus zwei CC0-HDRIs von Poly Haven in 1k: `public/hdri/day_1k.hdr`, `sunset_1k.hdr`, Nachweis in `CREDITS.md`.
+  - `src/render/environment.ts` wählt nach Uhrzeit Tag- oder Sonnenuntergangs-HDRI. Die Intensität folgt Sonne und Nacht.
+  - Hintergrund bleibt der stilisierte Verlauf. Stufe Niedrig lädt keine HDRI, Fallback bleibt die prozedurale RoomEnvironment.
+  - Sonnenstand, warme Innenlampen und Fensterlicht stammen schon aus V1/V3.
+  - Download: je ca. 1,4 MB, die Sonnenuntergangs-HDRI erst ab 17:30.
 
 ## Visuelles Upgrade V1–V3 (ohne externe Assets, vor G1)
 

@@ -55,6 +55,8 @@ function lerpKey(h: number): Key {
 export class DayLight {
   readonly sun: THREE.DirectionalLight;
   readonly hemi: THREE.HemisphereLight;
+  /** Current in-game hour as last set. */
+  hour = 13;
   /** 0..1 – how strongly lamps and windows glow. */
   lamps = 0;
   bloom = 0.2;
@@ -99,6 +101,7 @@ export class DayLight {
   setHour(hour: number): void {
     if (Math.abs(hour - this.lastHour) < 0.1) return;
     this.lastHour = hour;
+    this.hour = hour;
     const k = lerpKey(hour);
     const dim = { sun: 1, clouds: 0.62, rain: 0.32, snow: 0.45 }[this.weather];
     const grey = { sun: 0, clouds: 0.35, rain: 0.65, snow: 0.5 }[this.weather];
