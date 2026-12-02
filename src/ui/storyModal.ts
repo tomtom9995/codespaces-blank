@@ -5,7 +5,7 @@ import { formatMoney } from './format';
 import { mountModal } from './sheet';
 
 /** Plague-Inc-style decision cards: kicker, headline, text and choices. */
-export function mountStoryModal(root: HTMLElement, onDecide: (option: number) => boolean) {
+export function mountStoryModal(root: HTMLElement, onDecide: (option: number) => boolean, speak: (text: string) => void = () => {}) {
   const modal = mountModal(root);
   modal.card.classList.add('story-card');
   let shownFor = '';
@@ -17,6 +17,7 @@ export function mountStoryModal(root: HTMLElement, onDecide: (option: number) =>
       modal.close();
       return;
     }
+    speak(`${o.title}. ${o.text}`);
     modal.card.replaceChildren(
       el('div', 'story-kicker', 'Ergebnis'),
       el('div', 'story-title', o.title),
@@ -58,6 +59,7 @@ export function mountStoryModal(root: HTMLElement, onDecide: (option: number) =>
         list.append(b);
       });
       modal.card.replaceChildren(head, el('div', 'story-title', ev.title), el('p', 'story-text', text), list);
+      speak(`${ev.kicker}. ${ev.title}. ${text}`);
       modal.open();
     },
   };

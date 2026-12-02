@@ -35,6 +35,7 @@ import { FEATURE_NAMES, levelInfo } from './sim/career';
 import { blockedObjects, computeSeating } from './sim/world';
 import { clubOpenTonight } from './sim/business';
 import { Music } from './ui/music';
+import { Voice } from './ui/voice';
 import { button, el } from './ui/dom';
 import { mountModal } from './ui/sheet';
 import { BenchRecorder, budgetLines, pageBytes } from './app/bench';
@@ -99,6 +100,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   const sound = new Sound();
   // Audio may only start after a user gesture (iOS).
   const music = new Music();
+  const voice = new Voice();
   document.addEventListener(
     'pointerdown',
     () => {
@@ -262,6 +264,8 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     soundLabel: () => sound.label,
     onToggleMusic: () => music.toggle(),
     musicLabel: () => music.label,
+    onToggleVoice: () => voice.toggle(),
+    voiceLabel: () => voice.label,
   });
   const report = mountReport(uiRoot, {
     onNextDay: () => {
@@ -274,11 +278,15 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onNewGame: newGame,
   });
 
-  const story = mountStoryModal(uiRoot, (option) => {
-    const r = run({ type: 'decide', option });
-    persist();
-    return r.ok;
-  });
+  const story = mountStoryModal(
+    uiRoot,
+    (option) => {
+      const r = run({ type: 'decide', option });
+      persist();
+      return r.ok;
+    },
+    (text) => voice.say(text, 'narrator'),
+  );
 
   game = new GameController(sim, view, {
     buildBar,
@@ -379,6 +387,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           break;
         case 'regularWish':
           toast(`💭 Stammgast ${e.name}: ${e.text}`);
+          voice.say(`${e.text.replace(/^Wünscht sich/, 'Ich wünsche mir')}, bitte!`, 'guest');
           break;
         case 'staffSick':
           toast(`🤒 ${e.name} hat sich heute krankgemeldet`);
@@ -400,6 +409,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           const perks = [Number.isFinite(l.maxTables) ? `bis ${l.maxTables} Tische` : 'unbegrenzt Tische', ...l.unlocks.map((f) => FEATURE_NAMES[f])];
           toast(`🎉 Neue Stufe: ${l.icon} ${l.name} – ${perks.join(', ')}`);
           music.stinger('up');
+          voice.say(`Neue Stufe: ${l.name}.`, 'narrator');
           sound.play('day');
           break;
         }

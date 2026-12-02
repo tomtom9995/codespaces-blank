@@ -11,6 +11,8 @@ export interface OptionsHandlers {
   soundLabel(): string;
   onToggleMusic(): void;
   musicLabel(): string;
+  onToggleVoice(): void;
+  voiceLabel(): string;
 }
 
 export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
@@ -23,7 +25,12 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
     h.onToggleMusic();
     label();
   });
+  const voice = button('btn wide', '', () => {
+    h.onToggleVoice();
+    label();
+  });
   const label = () => {
+    voice.textContent = h.voiceLabel();
     sound.textContent = h.soundLabel();
     music.textContent = h.musicLabel();
   };
@@ -56,6 +63,7 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
   });
   sheet.body.append(
     music,
+    voice,
     sound,
     gfx,
     tips,

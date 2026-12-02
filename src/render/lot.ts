@@ -58,6 +58,8 @@ export class LotLayer {
       const target = v.x * nx + v.y * nz > 0.2 ? CUT : 1;
       w.level += (target - w.level) * k;
       w.group.scale.y = w.level;
+      // The cap keeps a constant height.
+      for (const c of w.group.children) if (c.userData.capTrim) c.scale.y = 1 / Math.max(0.05, w.level);
     }
   }
 
@@ -164,10 +166,15 @@ export class LotLayer {
         m.castShadow = true;
         m.receiveShadow = true;
         grp.add(m);
+        // Cap trim: anchored at its top so it keeps its height when the wall is cut down
+        // (a squashed 2 cm strip flickers when zooming).
         const trimGeo = new THREE.BoxGeometry(horizontal ? len + 0.02 : t + 0.04, 0.1, horizontal ? t + 0.04 : len + 0.02);
-        trimGeo.translate(0, WALL_H - 0.05, 0);
+        trimGeo.translate(0, -0.05, 0);
         const trim = new THREE.Mesh(trimGeo, trimMat);
         trim.position.copy(m.position);
+        trim.position.y += WALL_H;
+        trim.userData.keep = true;
+        trim.userData.capTrim = true;
         grp.add(trim);
         const base = new THREE.Mesh(
           new THREE.BoxGeometry(horizontal ? len : t + 0.03, 0.14, horizontal ? t + 0.03 : len).translate(0, 0.07, 0),
@@ -281,8 +288,11 @@ export class LotLayer {
       else m.position.set(x1 + t / 2, -0.02, from + len / 2);
       m.castShadow = true;
       m.receiveShadow = true;
-      const top = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? len : t + 0.04, 0.1, horizontal ? t + 0.04 : len).translate(0, WALL_H - 0.05, 0), trimMat);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? len + 0.02 : t + 0.04, 0.1, horizontal ? t + 0.04 : len + 0.02).translate(0, -0.05, 0), trimMat);
       top.position.copy(m.position);
+      top.position.y += WALL_H;
+      top.userData.keep = true;
+      top.userData.capTrim = true;
       grp.add(m, top);
       g.add(grp);
       this.walls.push({ side, group: grp, level: side === 'back' ? 1 : CUT });
