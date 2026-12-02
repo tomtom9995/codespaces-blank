@@ -1,3 +1,4 @@
+import { PAYMENT } from './payment';
 import { runBranches } from './branches';
 import { BACKROOM_RENT, runAnnex, runClub } from './business';
 import { dayLengthTicks, formatHour, hourOfDay, hoursFactor, rollWeather } from './calendar';
@@ -37,7 +38,6 @@ export function dailyWages(state: SimState): number {
   return Math.round(state.staff.reduce((sum, s) => sum + s.wage * planInfo(todayPlan(state, s)).wage, 0) * hoursFactor(state));
 }
 
-export const CARD_TERMINAL_PER_DAY = 4;
 
 export function dailyRent(state: SimState): number {
   // The small starter shop is only part of the building: 60 % of the rent (the back room adds a bit).
@@ -168,7 +168,7 @@ export function endDay(state: SimState): DayReport {
   ds.club = club.profit;
   ds.clubGuests = club.guests;
   if (club.note) ds.notes.push(club.note);
-  const card = state.cardPayment ? CARD_TERMINAL_PER_DAY : 0;
+  const card = PAYMENT[state.payment].daily;
   ds.cardFees = round2(ds.cardFees + card);
   state.cash -= card;
   state.cash += ds.annex + ds.club;

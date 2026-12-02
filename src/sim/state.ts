@@ -49,7 +49,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 23;
 
 export interface PlacedObject {
   id: number;
@@ -128,6 +128,9 @@ export interface Group {
   satisfaction: number;
   /** Satisfaction components when the group left (for feedback). */
   scores: SatisfactionScores | null;
+  /** Share of this visit owed to campaigns / running promotions (attribution for the report). */
+  adShare?: number;
+  promoShare?: number;
 }
 
 export interface SatisfactionScores {
@@ -295,6 +298,8 @@ export interface SimStats {
   gourmetsDelighted: number;
 }
 
+export type PaymentMode = 'cash' | 'terminal' | 'pos';
+
 export interface DayStats {
   /** Names hired today (optional: older saves). */
   hired?: string[];
@@ -303,6 +308,12 @@ export interface DayStats {
   /** Half-hourly share of tables in use and average staff load (0..1). */
   loadCurve?: number[];
   staffCurve?: number[];
+  /**
+   * What marketing brought today (expected values from the arrival factors):
+   * guests, their revenue, guests turned away or lost, discounts given.
+   */
+  ads?: { guests: number; revenue: number; lost: number };
+  promos?: { guests: number; revenue: number; lost: number; discount: number };
   /** Opening hour of the first curve sample (samples every half hour). */
   curveStart?: number;
   revenue: number;
@@ -492,7 +503,8 @@ export interface SimState {
   nextHours: { open: number; close: number };
   calendar: CalendarState;
   tipPolicy: TipPolicy;
-  cardPayment: boolean;
+  /** How guests pay: cash only, card terminal or a leased till system. */
+  payment: PaymentMode;
   expansions: Expansions;
   story: StoryState;
   phase: SimPhase;
@@ -628,7 +640,7 @@ export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SE
     nextHours: { open: 11, close: 23 },
     calendar: { startSeason, startWeekday, weather: 'clouds', temperature: 10 },
     tipPolicy: 'staff',
-    cardPayment: false,
+    payment: 'cash',
     expansions: {
       terrace: { level: 0, permitUntil: 0 },
       garden: { level: 0 },
@@ -723,7 +735,7 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     save.nextHours = { open: 11, close: 23 };
     save.calendar = { startSeason: 'autumn', startWeekday: 0, weather: 'clouds', temperature: 12 };
     save.tipPolicy = 'staff';
-    save.cardPayment = false;
+    save.cardPayment = false; // becomes `payment` in v23
     save.expansions = {
       terrace: { level: 0, permitUntil: 0 },
       garden: { level: 0 },
@@ -871,6 +883,15 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     if (e?.terrace.level === 1 && heaterIn((o) => o.z >= MAIN_D && o.x < MAIN_W)) e.terrace.level = 2;
     if (e?.garden.level === 1 && heaterIn((o) => o.x >= MAIN_W && o.z < MAIN_D)) e.garden.level = 2;
     save.version = 22;
+  }
+  if (save.version === 22) {
+    // v22 → v23: card payment is a contract now (asked by guests, see story `card_question`).
+    const on = save.cardPayment === true;
+    save.payment = on ? 'terminal' : 'cash';
+    delete save.cardPayment;
+    const story = save.story as { flags?: string[] } | undefined;
+    if (on && story?.flags && !story.flags.includes('paymentAsked')) story.flags.push('paymentAsked');
+    save.version = 23;
   }
   // Branches carry full game states of their own: upgrade them too.
   if (Array.isArray(save.branches))

@@ -48,6 +48,17 @@ export function mountMarketingPanel(root: HTMLElement, h: MarketingHandlers) {
 
   const renderAds = (s: SimState) => {
     content.append(el('div', 'panel-foot', 'Kanäle lassen sich kombinieren. Jeder weitere bringt etwas weniger dazu. Kosten fallen jeden Abend an.'));
+    const y = s.reports.at(-1);
+    if (y?.ads && y.ads.guests >= 0.5) {
+      const net = y.ads.revenue - y.marketing;
+      content.append(
+        el(
+          'div',
+          `need-advice ${net >= 0 ? '' : 'warn'}`,
+          `📊 Gestern: ca. ${Math.round(y.ads.guests)} Gäste und ${formatMoney(y.ads.revenue)} Umsatz durch Werbung, Kosten ${formatMoney(y.marketing)}.${y.ads.lost >= 1 ? ` ${Math.round(y.ads.lost)} davon fanden keinen Platz.` : ''}`,
+        ),
+      );
+    }
     for (const c of CAMPAIGNS) {
       const on = s.campaigns.includes(c.id);
       const target = Object.keys(c.mixShift)

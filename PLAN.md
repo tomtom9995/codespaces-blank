@@ -1083,3 +1083,18 @@ Danach (bestehender Backlog)
 - **Filialen:** Der Reiter ist ausgeblendet, außer man hat schon eine Filiale. Das Ziel „Filiale eröffnen“ ist ersetzt durch „Wochenplan ohne Lücken – und jeder hat frei“.
 - **Öffnungszeiten:** zeigen Lohn pro Stunde und den geschätzten Umsatz der ersten und letzten Stunde (aus gestern und der Andrangskurve).
 - **Tests:** `tests/p0c1.test.ts`.
+
+**P0c-2 erledigt (Kasse & Werbung):**
+- **Kartenzahlung als Entscheidung:** Wenn an einem Tag mindestens 2 Gäste nach Karte fragen, kommt am nächsten Morgen das Ereignis „Gäste fragen nach Kartenzahlung“ (`src/sim/payment.ts`). Zur Wahl:
+  - 💳 Kartenterminal: 4 €/Tag + 1,5 %.
+  - 🖥️ Kassensystem: 12 €/Tag + 1 %, einmalig 250 €, Kassieren 45 % schneller.
+  - 💶 Nur Bargeld: Ärger der Kartenzahler halbiert (−0,04 statt −0,08), weil das Schild an der Tür hängt.
+  - Danach jederzeit unter Betrieb › Kasse änderbar.
+- **Spielstände:** `SAVE_VERSION` 23, `cardPayment` wird zu `payment` (an → Terminal).
+- **Werbewirkung im Bericht:** Jede Ankunft trägt ihren Werbe- und Aktionsanteil (`1 − 1/Faktor`, `marketingShares`). Der Bericht zeigt dazu:
+  - Gäste, Umsatz und das Ergebnis nach Wareneinsatz,
+  - wie viele davon wieder gingen (volle Tische),
+  - bei Aktionen zusätzlich den verschenkten Rabatt.
+  - Im Werbe-Menü steht die Zeile „Gestern: …“.
+- **Trinkgeld-Anlass:** Ab Tag 3, sobald 15 € Trinkgeld zusammenkommen, fragt das Team „Wem gehört das Trinkgeld?“. Die drei Regeln wirken sofort auf die Stimmung.
+- **Tests:** `tests/p0c2.test.ts`.

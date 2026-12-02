@@ -27,7 +27,8 @@ import {
   season,
   weekdayName,
 } from '../sim/calendar';
-import { CARD_TERMINAL_PER_DAY, dailyWages } from '../sim/economy';
+import { dailyWages } from '../sim/economy';
+import { PAYMENT } from '../sim/payment';
 import { nextStageLevel, outdoorCost } from '../sim/expansion';
 import { OUTDOOR_STAGES, outdoorDayCost, stageInfo, type OutdoorZone } from '../sim/outdoor';
 import type { Command } from '../sim/commands';
@@ -148,16 +149,18 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
     }
     content.append(el('div', 'panel-foot', `Heute bisher ${formatMoney(s.dayStats.tips)} Trinkgeld.`));
     content.append(el('div', 'section-title', 'Bezahlen'));
-    const on = s.cardPayment;
-    const b = button(`choice toggle ${on ? 'selected' : ''}`, '', () => run({ type: 'setCardPayment', on: !on }));
-    const head = el('div', 'toggle-head');
-    head.append(el('div', 'choice-title', '💳 Kartenzahlung annehmen'), el('span', `switch ${on ? 'on' : ''}`));
-    b.append(
-      head,
-      el('div', 'choice-sub', `${formatMoney(CARD_TERMINAL_PER_DAY)}/Tag Terminal + 1,5 % Gebühr`),
-      el('div', 'choice-desc', 'Viele Gäste – vor allem Feinschmecker – zahlen lieber mit Karte. Nur Bargeld nervt sie.'),
-    );
-    content.append(b);
+    content.append(el('div', 'choice-desc', 'Viele Gäste – vor allem Feinschmecker – zahlen lieber mit Karte. Was passt zu deinem Lokal?'));
+    for (const mode of ['cash', 'terminal', 'pos'] as const) {
+      const p = PAYMENT[mode];
+      const setupDue = mode === 'pos' && !s.story.flags.includes('posInstalled');
+      const b = button(`choice ${s.payment === mode ? 'selected' : ''}`, '', () => run({ type: 'setPayment', mode }, `${p.icon} ${p.name}`));
+      b.append(
+        el('div', 'choice-title', `${p.icon} ${p.name}`),
+        el('div', 'choice-sub', p.daily > 0 ? `${formatMoney(p.daily)}/Tag · ${String(p.fee * 100).replace('.', ',')} % Gebühr${setupDue ? ` · einmalig ${formatMoney(p.setup)}` : ''}` : 'keine Kosten'),
+        el('div', 'choice-desc', p.text),
+      );
+      content.append(b);
+    }
   };
 
   const renderExpand = (s: SimState) => {
@@ -428,7 +431,7 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
     bar.show('branches', s.branches.length > 0);
     if (tab === 'branches' && s.branches.length === 0) tab = 'hours';
     const e = s.expansions;
-    const key = `${tab}|${JSON.stringify(s.nextHours)}|${s.tipPolicy}|${s.cardPayment}|${JSON.stringify(e)}|${s.day}|${Math.floor(s.cash / 100)}|${Math.floor(s.dayStats.tips)}|${s.career.level}|${s.setup.name}|${s.branches.map((b) => `${b.id}:${Math.floor(b.state.cash)}:${managerOf(b)}`).join()}`;
+    const key = `${tab}|${JSON.stringify(s.nextHours)}|${s.tipPolicy}|${s.payment}|${JSON.stringify(e)}|${s.day}|${Math.floor(s.cash / 100)}|${Math.floor(s.dayStats.tips)}|${s.career.level}|${s.setup.name}|${s.branches.map((b) => `${b.id}:${Math.floor(b.state.cash)}:${managerOf(b)}`).join()}`;
     if (key === lastKey) return;
     lastKey = key;
     bar.set(tab);

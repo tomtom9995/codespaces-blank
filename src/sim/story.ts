@@ -1,3 +1,4 @@
+import { PAYMENT, setPayment } from './payment';
 import { recipeOf } from './menu';
 import { ROLE_NAMES, fireStaff, raiseWage } from './staff';
 import { hygieneTrained } from './training';
@@ -834,6 +835,73 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
       { label: 'Nicht dabei', hint: 'Normales Wochenende', apply: (s) => result(s, 'Kein Truck', '', '🚚') },
     ],
   },
+  // ---------------------------------------------------- P0c: card payment as a decision
+  card_question: {
+    id: 'card_question',
+    icon: '💳',
+    kicker: 'An der Kasse',
+    title: 'Gäste fragen nach Kartenzahlung',
+    text: (s) =>
+      `Gestern wollten ${s.reports.at(-1)?.complaints.payment ?? 'einige'} Gäste mit Karte zahlen und mussten zum Geldautomaten. Zwei Anbieter haben schon Prospekte dagelassen.`,
+    options: () =>
+      (['terminal', 'pos', 'cash'] as const).map((mode) => {
+        const p = PAYMENT[mode];
+        return {
+          label: `${p.icon} ${p.name}`,
+          hint:
+            mode === 'cash'
+              ? 'keine Kosten · Kartenzahler etwas verärgert'
+              : `${p.daily} €/Tag + ${String(p.fee * 100).replace('.', ',')} %${p.setup ? ` · ${p.setup} € Einrichtung · schneller kassieren` : ''}`,
+          ...(p.setup ? { cost: p.setup } : {}),
+          apply: (st: SimState) => {
+            setPayment(st, mode);
+            if (mode === 'cash') {
+              image(st, -0.05);
+              result(st, 'Nur Barzahlung', 'Ein Schild an der Tür sagt es allen. Kartenzahler murren, aber sie wissen Bescheid.', '💶');
+            } else result(st, `${p.name} ist da`, mode === 'pos' ? 'Kassieren am Tisch geht jetzt ruck, zuck.' : 'Ab heute geht auch Karte.', p.icon);
+          },
+        };
+      }),
+  },
+
+  tip_question: {
+    id: 'tip_question',
+    icon: '🫙',
+    kicker: 'Teamsitzung',
+    title: 'Wem gehört das Trinkgeld?',
+    text: (s) =>
+      `Gestern kamen ${Math.round(s.reports.at(-1)?.tips ?? 0)} € Trinkgeld zusammen. Die Küche fragt, warum nur der Service etwas davon hat. Die Kellner sehen das anders.`,
+    options: () => [
+      {
+        label: '🤵 Kellner behalten es',
+        hint: 'Kellner glücklich · Küche etwas enttäuscht',
+        apply: (st: SimState) => {
+          st.tipPolicy = 'staff';
+          for (const m of st.staff) if (m.role === 'cook') m.morale = clamp(m.morale - 0.04, 0, 1);
+          result(st, 'Trinkgeld bleibt beim Service', 'Die Kellner strahlen, in der Küche wird gemurrt.', '🤵');
+        },
+      },
+      {
+        label: '🫙 Topf fürs ganze Team',
+        hint: 'alle zufrieden · Kellner bekommen weniger',
+        apply: (st: SimState) => {
+          st.tipPolicy = 'pool';
+          for (const m of st.staff) if (m.role !== 'waiter') m.morale = clamp(m.morale + 0.05, 0, 1);
+          result(st, 'Ein Topf für alle', 'Ab heute wird geteilt. Die Küche fühlt sich gesehen.', '🫙');
+        },
+      },
+      {
+        label: '🏦 Das Haus behält es',
+        hint: 'mehr Geld · Kellner sauer',
+        apply: (st: SimState) => {
+          st.tipPolicy = 'house';
+          for (const m of st.staff) if (m.role === 'waiter') m.morale = clamp(m.morale - 0.08, 0, 1);
+          result(st, 'Das Trinkgeld geht in die Kasse', 'Die Kellner schauen dich lange an.', '🏦');
+        },
+      },
+    ],
+  },
+
   // ---------------------------------------------------- B5: supplier events
   supplier_sale: {
     id: 'supplier_sale',
@@ -1470,6 +1538,16 @@ export function decide(state: SimState, option: number): boolean {
 /** Evening hooks: the critic's verdict. */
 export function storyEvening(state: SimState): void {
   const st = state.story;
+  // Guests asked for card payment: tomorrow the decision is due.
+  if (!has(state, 'paymentAsked') && state.payment === 'cash' && (state.dayStats.complaints.payment ?? 0) >= 2) {
+    flag(state, 'paymentAsked');
+    schedule(state, 'card_question', 1);
+  }
+  // Once there is real tip money and a kitchen to share with: the team asks.
+  if (!has(state, 'tipAsked') && state.day >= 3 && state.dayStats.tips >= 15 && state.staff.some((m) => m.role === 'cook')) {
+    flag(state, 'tipAsked');
+    schedule(state, 'tip_question', has(state, 'paymentAsked') && !st.seen.includes('card_question') ? 2 : 1);
+  }
   if (has(state, 'criticToday')) {
     st.flags = st.flags.filter((f) => f !== 'criticToday');
     const sat = avgSatisfaction(state);

@@ -73,3 +73,28 @@ export function promotionSatisfaction(state: SimState): number {
 export function dailyMarketingCost(state: SimState): number {
   return activeCampaigns(state).reduce((a, c) => a + c.costPerDay, 0);
 }
+
+/**
+ * How much of an arrival right now is owed to marketing: the campaign share
+ * (1 − 1/factor) and the extra share of running promotions on top.
+ */
+export function marketingShares(state: SimState): { ad: number; promo: number } {
+  const c = campaignTraffic(state);
+  const m = marketingTraffic(state);
+  return { ad: 1 - 1 / c, promo: Math.max(0, 1 - c / m) };
+}
+
+type Tally = 'guests' | 'revenue' | 'lost';
+
+/** Adds to today's marketing attribution. */
+export function tallyMarketing(state: SimState, key: Tally, amount: number, ad: number, promo: number): void {
+  const ds = state.dayStats;
+  if (ad > 0) {
+    ds.ads ??= { guests: 0, revenue: 0, lost: 0 };
+    ds.ads[key] = Math.round((ds.ads[key] + amount * ad) * 100) / 100;
+  }
+  if (promo > 0) {
+    ds.promos ??= { guests: 0, revenue: 0, lost: 0, discount: 0 };
+    ds.promos[key] = Math.round((ds.promos[key] + amount * promo) * 100) / 100;
+  }
+}

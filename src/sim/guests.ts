@@ -1,3 +1,4 @@
+import { cardAccepted, cashOnlyPenalty, PAYMENT } from './payment';
 import { outdoorSatisfaction } from './outdoor';
 import { orderable, seasonalTraffic, seasonalWeight } from './seasonal';
 import { specialPrice, specialTraffic, specialWeight } from './special';
@@ -6,7 +7,7 @@ import { TICKS_PER_SECOND } from './clock';
 import { CONFIG } from './config';
 import { cellIndex, cellOf } from './grid';
 import { LOCATIONS, SEGMENTS, SEGMENT_IDS, type Course, type Segment } from './content';
-import { discountFor, guestMix, marketingTraffic, promotionSatisfaction } from './marketing';
+import { discountFor, guestMix, marketingShares, marketingTraffic, promotionSatisfaction, tallyMarketing } from './marketing';
 import { calendarTraffic, lastAdmissionTick, season, SEASON_INFO, TICKS_PER_HOUR } from './calendar';
 import { isOutdoorZone, zoneAt } from './zones';
 import { heldTables, markReservationSeated, stepReservations } from './reservations';
@@ -175,7 +176,10 @@ export function spawnGroup(
   opts: { segment?: Segment; reservationId?: number; force?: boolean } = {},
 ): Group | null {
   const queued = state.groups.filter((g) => g.phase === 'arriving' || g.phase === 'waiting').length;
+  // Booked tables came anyway; walk-ins are partly owed to marketing.
+  const share = opts.reservationId ? { ad: 0, promo: 0 } : marketingShares(state);
   if (queued >= CONFIG.maxWaitingGroups && !opts.force) {
+    tallyMarketing(state, 'lost', size, share.ad, share.promo);
     state.stats.guestsLost += size;
     state.dayStats.lost += size;
     // Passers-by who see a full queue walk on: lost, but they never ate here – no rating.
@@ -185,8 +189,7 @@ export function spawnGroup(
     return null;
   }
   recordAdmission(state, true);
-  {
-  }
+  tallyMarketing(state, 'guests', size, share.ad, share.promo);
   const group: Group = {
     id: state.nextId++,
     size,
@@ -212,6 +215,8 @@ export function spawnGroup(
     reservationId: opts.reservationId ?? 0,
     satisfaction: 0,
     scores: null,
+    ...(share.ad > 0 ? { adShare: share.ad } : {}),
+    ...(share.promo > 0 ? { promoShare: share.promo } : {}),
   };
   group.wantsCard = nextFloat(state.rng) < { budget: 0.4, normal: 0.6, gourmet: 0.8 }[group.segment];
   group.likesOutdoor = nextFloat(state.rng) < SEASON_INFO[season(state)].outdoorShare;
@@ -371,6 +376,16 @@ export function orderTaken(state: SimState, group: Group): void {
     return Math.round(price * discountFor(state, course) * specialPrice(state, id) * 100) / 100;
   });
   group.bill = Math.round(group.paid.reduce((a, b) => a + b, 0) * 100) / 100;
+  // What the promotions gave away on this order.
+  const given = dishes.reduce((a, id) => {
+    const price = state.menu.find((m) => m.recipeId === id)?.price ?? 0;
+    return a + price * specialPrice(state, id) * (1 - discountFor(state, recipeOf(state, id)?.course ?? 'main'));
+  }, 0);
+  if (given > 0) {
+    const ds = state.dayStats;
+    ds.promos ??= { guests: 0, revenue: 0, lost: 0, discount: 0 };
+    ds.promos.discount = Math.round((ds.promos.discount + given) * 100) / 100;
+  }
   recordMetrics(state, group, { orderWait: 1 - usedFraction(group) });
   setPhase(state, group, 'waitingFood');
   state.events.push({ type: 'orderTaken', groupId: group.id });
@@ -416,7 +431,7 @@ export function computeSatisfaction(state: SimState, group: Group): number {
   const w = seg.weights;
   const sum = sc.service * w.service + sc.food * w.food + sc.price * w.price + sc.ambience * w.ambience + sc.variety * w.variety;
   const host = hasHost(state) ? 0.04 : 0;
-  const card = group.wantsCard && !state.cardPayment ? -0.08 : 0;
+  const card = group.wantsCard && !cardAccepted(state) ? cashOnlyPenalty(state) : 0;
   const table = objectById(state, group.tableId);
   const zone = table ? zoneAt(table.x, table.z) : 'main';
   const outside = zone === 'terrace' || zone === 'garden';
@@ -440,14 +455,15 @@ export function groupPaid(state: SimState, group: Group): void {
   if (group.segment === 'gourmet' && group.satisfaction >= 0.8) state.stats.gourmetsDelighted += group.size;
   state.cash += group.bill;
   state.dayStats.revenue += group.bill;
+  tallyMarketing(state, 'revenue', group.bill, group.adShare ?? 0, group.promoShare ?? 0);
   group.dishes.forEach((id, i) => {
     const ds = state.dayStats;
     ds.dishes[id] = (ds.dishes[id] ?? 0) + 1;
     ds.dishRevenue[id] = Math.round(((ds.dishRevenue[id] ?? 0) + (group.paid[i] ?? 0)) * 100) / 100;
   });
   // Card payments cost a fee; cash-only annoys card payers.
-  if (group.wantsCard && state.cardPayment) {
-    const fee = Math.round(group.bill * 0.015 * 100) / 100;
+  if (group.wantsCard && cardAccepted(state)) {
+    const fee = Math.round(group.bill * PAYMENT[state.payment].fee * 100) / 100;
     state.cash -= fee;
     state.dayStats.cardFees += fee;
   } else if (group.wantsCard) {
@@ -492,6 +508,7 @@ export function startLeaving(state: SimState, group: Group, angry: boolean): voi
     group.satisfaction = 0;
     state.stats.guestsLost += group.size;
     state.dayStats.lost += group.size;
+    tallyMarketing(state, 'lost', group.size, group.adShare ?? 0, group.promoShare ?? 0);
     // An abandoned table still needs to be cleared if food was served.
     if (group.tableId && group.dishes.length > 0) {
       state.dirtyTables.push(group.tableId);
