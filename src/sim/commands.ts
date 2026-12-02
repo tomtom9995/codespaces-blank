@@ -2,7 +2,7 @@ import type { ObjectType, Rotation } from './catalog';
 import type { StaffRole } from './config';
 import { CAMPAIGNS, INGREDIENTS, PROMOTIONS, type CampaignId, type LocationId, type PromotionId } from './content';
 import { startNextDay } from './economy';
-import { openBranch, runBranches, switchBranch, transfer, type BranchError } from './branches';
+import { openBranch, switchBranch, transfer, type BranchError } from './branches';
 import { decide } from './story';
 import {
   bookPermit,
@@ -235,9 +235,7 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
     case 'decide':
       return decide(state, cmd.option) ? { ok: true } : fail('noCash');
     case 'startDay':
-      if (!startNextDay(state)) return fail('invalid');
-      runBranches(state);
-      return { ok: true };
+      return startNextDay(state) ? { ok: true } : fail('invalid');
     case 'openBranch': {
       const r = openBranch(state, cmd.location);
       return typeof r === 'string' ? fail(r) : { ok: true, id: r.id };

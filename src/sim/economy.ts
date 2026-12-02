@@ -1,3 +1,4 @@
+import { runBranches } from './branches';
 import { runAnnex, runClub } from './business';
 import { dayLengthTicks, formatHour, hourOfDay, hoursFactor, rollWeather } from './calendar';
 import { CONFIG } from './config';
@@ -205,6 +206,11 @@ export function endDay(state: SimState): DayReport {
     rating: state.rating,
     cash: round2(state.cash),
   };
+  // The branch managers close their day too.
+  if (state.branches.length > 0) {
+    runBranches(state);
+    report.branches = state.branches.map((b) => ({ name: b.name, profit: b.lastProfit, served: b.lastServed, cash: Math.round(b.state.cash) }));
+  }
   state.reports.push(report);
   const t = state.totals;
   t.days += 1;
