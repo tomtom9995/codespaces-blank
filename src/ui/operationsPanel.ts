@@ -1,3 +1,4 @@
+import { DELIVERY, deliveryManager, deliveryRate, openDeliveries } from '../sim/delivery';
 import { LEVELS, isUnlocked, unlockLevel, type Feature } from '../sim/career';
 import {
   ANNEXES,
@@ -230,6 +231,50 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
       }
     }
     content.append(card('🏪 Nebengeschäft', 'Ein zweites Standbein im Laden nebenan – bringt jeden Abend Gewinn.', aBox));
+
+    // Delivery platform
+    const dv = s.delivery;
+    const dBox = el('div', 'tab-content');
+    const yesterday = s.reports.at(-1);
+    if (!dv.signed) {
+      dBox.append(
+        el(
+          'div',
+          'choice-desc',
+          `Online-Bestellungen über ${DELIVERY.platform}: ${Math.round(DELIVERY.commission * 100)} % Provision, ${formatMoney(DELIVERY.dailyFee)} Grundgebühr pro Tag, Verpackung ${formatMoney(DELIVERY.packaging)} je Gericht. Braucht einen Liefer-Manager – gekocht wird in deiner Küche.`,
+        ),
+      );
+      const b = button('btn good', 'Vertrag abschließen', () => run({ type: 'signDelivery' }, `🛵 ${DELIVERY.platform}-Vertrag steht – jetzt einen Liefer-Manager einstellen`));
+      if (s.career.level < DELIVERY.level) {
+        b.disabled = true;
+        b.textContent = `🔒 Ab Stufe ${DELIVERY.level} (${LEVELS[DELIVERY.level - 1]!.name})`;
+      }
+      dBox.append(b);
+    } else {
+      const mgr = deliveryManager(s);
+      const status = !mgr
+        ? '⚠️ Kein Liefer-Manager – unter 👥 Bewerber einstellen'
+        : dv.paused
+          ? '⏸ Pausiert'
+          : `✅ Läuft · gerade ${openDeliveries(s)} Bestellungen in der Küche · ca. ${deliveryRate(s).toFixed(1).replace('.', ',')} pro Stunde`;
+      dBox.append(el('div', 'choice-desc', status));
+      if (yesterday && (yesterday.deliveryOrders ?? 0) > 0) {
+        dBox.append(
+          el(
+            'div',
+            'choice-desc',
+            `Gestern: ${yesterday.deliveryOrders} Bestellungen, ${formatMoney(yesterday.deliveryRevenue)} Umsatz, ${formatMoney(yesterday.deliveryFees)} Gebühren${yesterday.deliveryLate ? `, ${yesterday.deliveryLate}× zu spät` : ''}`,
+          ),
+        );
+      }
+      const actions = el('div', 'select-actions');
+      actions.append(
+        button('btn small', dv.paused ? '▶ Fortsetzen' : '⏸ Pausieren', () => run({ type: 'pauseDelivery', paused: !dv.paused }, dv.paused ? 'Lieferdienst läuft wieder' : 'Lieferdienst pausiert')),
+        button('btn small ghost', 'Vertrag kündigen', () => run({ type: 'cancelDelivery' }, 'Vertrag gekündigt')),
+      );
+      dBox.append(actions);
+    }
+    content.append(card('🛵 Lieferdienst', 'Zusätzliches Geld über eine Liefer-App – aber deine Köche kochen dafür mit.', dBox));
 
     // Cellar club
     const c = s.expansions.cellar;

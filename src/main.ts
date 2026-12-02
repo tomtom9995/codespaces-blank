@@ -313,6 +313,16 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     const door = cellOf(sim.grid, sim.entrance);
     for (const e of drainEvents(sim)) {
       switch (e.type) {
+        case 'deliveryOut': {
+          // The rider picks the order up at the counter.
+          const c = sim.objects.find((o) => o.type === 'counter') ?? sim.objects.find((o) => o.type === 'stove');
+          if (c) {
+            view.floating.spawn(`🛵 ${formatSigned(e.amount)}`, c.x, c.z, '#e9732e');
+            view.coins.burst(c.x, c.z, e.amount);
+          }
+          sound.play('coin');
+          break;
+        }
         case 'payment':
           view.floating.spawn(formatSigned(e.amount), e.x, e.z);
           view.coins.burst(e.x, e.z, e.amount);

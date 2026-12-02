@@ -3,6 +3,7 @@ import { checkGoals } from './goals';
 import { TICKS_PER_HOUR } from './calendar';
 import { storyHourly } from './story';
 import { stepGuests } from './guests';
+import { stepDelivery } from './delivery';
 import { reopenSkippedTasks, stepStaff } from './staff';
 import type { SimState } from './state';
 
@@ -15,6 +16,7 @@ export function stepSim(state: SimState): void {
   state.dayTick += 1;
   if (state.dayTick % TICKS_PER_HOUR === 0) storyHourly(state);
   stepGuests(state);
+  stepDelivery(state);
   stepStaff(state);
   reopenSkippedTasks(state);
   if (state.tick % 50 === 0) checkGoals(state);

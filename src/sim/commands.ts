@@ -23,6 +23,7 @@ import { repayLoan, takeLoan, type LoanError } from './bank';
 import { acceptDeal, cancelContract, type DealError } from './deals';
 import { startLeaving } from './guests';
 import { unlockFixture, type FixtureError } from './fixtures';
+import { cancelDelivery, setDeliveryPaused, signDelivery } from './delivery';
 import {
   blockedObjects,
   moveGroup,
@@ -52,6 +53,9 @@ export type Command =
   | { type: 'repayLoan'; id: number }
   | { type: 'acceptDeal'; id: number }
   | { type: 'unlockFixture'; id: number }
+  | { type: 'signDelivery' }
+  | { type: 'pauseDelivery'; paused: boolean }
+  | { type: 'cancelDelivery' }
   | { type: 'cancelDeal'; id: number }
   | { type: 'setPrice'; dish: string; price: number }
   | { type: 'learnRecipe'; id: string }
@@ -113,6 +117,18 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
     }
     case 'repayLoan': {
       const r = repayLoan(state, cmd.id);
+      return r === true ? { ok: true } : fail(r);
+    }
+    case 'signDelivery': {
+      const r = signDelivery(state);
+      return r === true ? { ok: true } : fail(r);
+    }
+    case 'pauseDelivery': {
+      const r = setDeliveryPaused(state, cmd.paused);
+      return r === true ? { ok: true } : fail(r);
+    }
+    case 'cancelDelivery': {
+      const r = cancelDelivery(state);
       return r === true ? { ok: true } : fail(r);
     }
     case 'unlockFixture': {

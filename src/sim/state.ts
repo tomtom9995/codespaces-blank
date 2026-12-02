@@ -1,3 +1,4 @@
+import { createDelivery, type DeliveryState } from './delivery';
 import { placeFixtures } from './fixtures';
 import { levelFor } from './career';
 import { createFinance, type FinanceState } from './deals';
@@ -43,7 +44,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 export interface PlacedObject {
   id: number;
@@ -189,6 +190,8 @@ export interface Order {
   costCharged: boolean;
   /** Average dish quality, set when cooking finishes. */
   quality: number;
+  /** Delivery order (no table): when it came in. */
+  delivery?: { createdTick: number };
 }
 
 export interface Candidate {
@@ -247,7 +250,8 @@ export type SimEvent =
   | { type: 'feedback'; text: string; good: boolean }
   | { type: 'story'; id: string }
   | { type: 'gameOver' }
-  | { type: 'levelUp'; level: number; name: string };
+  | { type: 'levelUp'; level: number; name: string }
+  | { type: 'deliveryOut'; amount: number };
 
 export interface SimStats {
   guestsServed: number;
@@ -291,6 +295,11 @@ export interface DayStats {
   notes: string[];
   /** Drinks sold at the bar to waiting guests. */
   barRevenue: number;
+  /** Delivery platform: orders, their value, commission + packaging + fee, late ones. */
+  deliveryOrders: number;
+  deliveryRevenue: number;
+  deliveryFees: number;
+  deliveryLate: number;
 }
 
 export type LoanProductId = 'small' | 'invest' | 'big';
@@ -422,6 +431,7 @@ export interface SimState {
   finance: FinanceState;
   /** Career level (1 = small new opening … 4 = institution) and when each was reached. */
   career: { level: number; history: { level: number; day: number }[] };
+  delivery: DeliveryState;
   /** Why the game ended: three loss days, or the bank pulled the plug. */
   gameOverReason: 'loss' | 'insolvency' | null;
   /** Events emitted since the last drain (consumed by UI/render). */
@@ -455,6 +465,10 @@ export function emptyDayStats(): DayStats {
     contracts: 0,
     notes: [],
     barRevenue: 0,
+    deliveryOrders: 0,
+    deliveryRevenue: 0,
+    deliveryFees: 0,
+    deliveryLate: 0,
   };
 }
 
@@ -545,6 +559,7 @@ export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SE
     totals: emptyTotals(),
     finance: createFinance(),
     career: { level: 1, history: [{ level: 1, day: 1 }] },
+    delivery: createDelivery(),
     gameOverReason: null,
     events: [],
   };
@@ -701,6 +716,13 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     save.dayStats = { ...emptyDayStats(), ...(save.dayStats as DayStats) };
     placeFixtures(save as unknown as SimState);
     save.version = 13;
+  }
+  if (save.version === 13) {
+    // v13 → v14: delivery platform.
+    save.dayStats = { ...emptyDayStats(), ...(save.dayStats as DayStats) };
+    save.reports = ((save.reports as DayReport[]) ?? []).map((r) => ({ ...emptyDayStats(), ...r }));
+    save.delivery = createDelivery();
+    save.version = 14;
   }
   return save;
 }

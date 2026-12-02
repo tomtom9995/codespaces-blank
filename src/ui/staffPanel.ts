@@ -11,6 +11,7 @@ const ROLE: Record<StaffRole, { plural: string; icon: string; job: string }> = {
   cook: { plural: 'Köche', icon: '👨‍🍳', job: 'Kocht am Herd – Können = Qualität & Tempo' },
   host: { plural: 'Empfang', icon: '💁', job: 'Begrüßt Gäste – sie warten geduldiger' },
   bartender: { plural: 'Bar', icon: '🍸', job: 'Steht an der Bar – Wartende trinken etwas und bleiben länger' },
+  delivery: { plural: 'Lieferdienst', icon: '🛵', job: 'Nimmt Online-Bestellungen an und packt sie – Können = mehr Bestellungen' },
 };
 
 export interface StaffHandlers {
@@ -70,7 +71,7 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
   };
 
   const renderTeam = (s: SimState) => {
-    for (const role of ['waiter', 'cook', 'host', 'bartender'] as const) {
+    for (const role of ['waiter', 'cook', 'host', 'bartender', 'delivery'] as const) {
       const r = ROLE[role];
       const members = s.staff.filter((m) => m.role === role);
       const section = el('div', 'panel-section');
@@ -85,7 +86,7 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
 
   const renderApplicants = (s: SimState) => {
     content.append(el('div', 'panel-foot', 'Jeden Morgen kommen neue Bewerbungen. Mehr Können = schneller und bessere Qualität.'));
-    for (const role of ['waiter', 'cook', 'host', 'bartender'] as const) {
+    for (const role of ['waiter', 'cook', 'host', 'bartender', 'delivery'] as const) {
       const r = ROLE[role];
       content.append(el('div', 'section-title', `${r.icon} ${ROLE_NAMES[role]}`));
       const list = s.candidates.filter((c) => c.role === role);

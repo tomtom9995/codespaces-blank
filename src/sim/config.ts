@@ -28,6 +28,7 @@ export const CONFIG = {
     cook: { base: 26, perSkill: 9 },
     host: { base: 20, perSkill: 5 },
     bartender: { base: 20, perSkill: 6 },
+    delivery: { base: 24, perSkill: 7 },
   } as const,
   maxStaffPerRole: 6,
   /** Consecutive loss days that end the game. */
