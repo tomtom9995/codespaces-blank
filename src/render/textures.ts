@@ -49,8 +49,15 @@ export function planks(a: number, b: number): THREE.CanvasTexture {
     const h = s / n;
     for (let i = 0; i < n; i++) {
       const base = i % 2 ? a : b;
-      c.fillStyle = shade(base, 0.94 + r() * 0.12);
+      c.fillStyle = shade(base, 0.9 + r() * 0.16);
       c.fillRect(0, i * h, s, h);
+      // A few knots.
+      for (let k = 0; k < 2; k++) {
+        c.fillStyle = shade(base, 0.75);
+        c.beginPath();
+        c.ellipse(r() * s, i * h + h * (0.3 + r() * 0.4), 4 + r() * 4, 2 + r() * 2, 0, 0, Math.PI * 2);
+        c.fill();
+      }
       for (let g = 0; g < 14; g++) {
         c.strokeStyle = shade(base, 0.86 + r() * 0.1);
         c.lineWidth = 1;
@@ -77,7 +84,8 @@ export function tiles(a: number, b: number, checker: boolean): THREE.CanvasTextu
     for (let y = 0; y < n; y++) {
       for (let x = 0; x < n; x++) {
         const base = checker ? ((x + y) % 2 ? a : b) : a;
-        c.fillStyle = shade(base, 0.97 + r() * 0.06);
+        // Slight variation per tile, now and then a noticeably different one.
+        c.fillStyle = shade(base, r() < 0.15 ? 0.88 + r() * 0.05 : 0.95 + r() * 0.08);
         c.fillRect(x * t, y * t, t, t);
         const g = c.createLinearGradient(x * t, y * t, x * t + t, y * t + t);
         g.addColorStop(0, 'rgba(255,255,255,0.08)');

@@ -21,6 +21,21 @@ export class LotLayer {
   readonly group = new THREE.Group();
   private key = '';
   private walls: { side: Side; group: THREE.Group; level: number }[] = [];
+  /** Shared material of the window light patches; brightness follows the day. */
+  private readonly sunPatchMat = new THREE.MeshBasicMaterial({
+    color: 0xfff1c8,
+    transparent: true,
+    opacity: 0.2,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+  });
+
+  /** `lamps` 0 = day … 1 = night, `sun` = sun intensity: window light fades at night and in bad weather. */
+  setDaylight(lamps: number, sun: number): void {
+    // Strong sun → bright patches; overcast/rain or evening → they fade.
+    this.sunPatchMat.opacity = 0.22 * Math.max(0, 1 - lamps * 1.6) * Math.min(1, sun / 2.6);
+  }
 
   update(sim: SimState): void {
     const e = sim.expansions;
@@ -122,6 +137,7 @@ export class LotLayer {
     const wallMat = mat(PALETTE.wall);
     const trimMat = mat(PALETTE.wallTrim);
     const windowMat = glowMat(0xffe3a8, 0.9);
+    const panelMat = mat(PALETTE.wood);
     const t = 0.2;
     const make = (side: Side, segments: [number, number][], windows: number[]) => {
       const grp = new THREE.Group();
@@ -148,10 +164,28 @@ export class LotLayer {
         );
         base.position.copy(m.position);
         grp.add(base);
+        // Wooden wainscoting on the inner face with a top rail.
+        const inner = side === 'back' || side === 'left' ? 1 : -1;
+        const off = t / 2 + 0.015;
+        const panel = new THREE.Mesh(
+          new THREE.BoxGeometry(horizontal ? len : 0.03, 0.75, horizontal ? 0.03 : len).translate(0, 0.375, 0),
+          panelMat,
+        );
+        const rail = new THREE.Mesh(
+          new THREE.BoxGeometry(horizontal ? len : 0.06, 0.06, horizontal ? 0.06 : len).translate(0, 0.78, 0),
+          trimMat,
+        );
+        for (const piece of [panel, rail]) {
+          piece.position.copy(m.position);
+          if (horizontal) piece.position.z += inner * off;
+          else piece.position.x += inner * off;
+          piece.receiveShadow = true;
+          grp.add(piece);
+        }
       }
       for (const w of windows) {
         const horizontal = side === 'back' || side === 'front';
-        const win = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? 1.3 : 0.24, 0.75, horizontal ? 0.24 : 1.3).translate(0, 1.15, 0), windowMat);
+        const win = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? 1.9 : 0.24, 0.85, horizontal ? 0.24 : 1.9).translate(0, 1.27, 0), windowMat);
         const fixed = side === 'back' ? -0.1 : side === 'left' ? -0.1 : side === 'front' ? MAIN_D : MAIN_W;
         if (horizontal) win.position.set(w, -0.02, fixed);
         else win.position.set(fixed, -0.02, w);
@@ -159,6 +193,18 @@ export class LotLayer {
       }
       this.group.add(grp);
       this.walls.push({ side, group: grp, level: side === 'back' || side === 'left' ? 1 : CUT });
+      // Sunlight falling through the windows onto the floor (daytime only).
+      if (side === 'back' || side === 'left') {
+        for (const w of windows) {
+          const patch = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.6).rotateX(-Math.PI / 2), this.sunPatchMat);
+          if (side === 'back') patch.position.set(w + 0.4, 0.015, 1.0);
+          else {
+            patch.rotation.y = Math.PI / 2;
+            patch.position.set(1.0, 0.015, w + 0.4);
+          }
+          this.group.add(patch);
+        }
+      }
     };
     make('back', [[-0.2, MAIN_W + 0.1]], [2.5, 6, 9.5]);
     make('left', [[0, MAIN_D]], [3, 8, 13]);
@@ -191,18 +237,18 @@ export class LotLayer {
 
   private buildStructure(sim: SimState): void {
     for (const b of LAYOUTS[sim.layout].blocks) {
-      const ao = contactShadow(b.w + 0.9, b.d + 0.9, 0.6);
+      const ao = contactShadow(b.kind === 'pillar' ? 1.1 : b.w + 0.9, b.kind === 'pillar' ? 1.1 : b.d + 0.9, 0.6);
       ao.position.set(b.x + b.w / 2, 0.012, b.z + b.d / 2);
       this.group.add(ao);
       if (b.kind === 'pillar') {
-        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 2.4, 16), mat(PALETTE.wall));
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.23, 2.4, 16), mat(PALETTE.wall));
         p.position.set(b.x + 0.5, 1.2, b.z + 0.5);
         p.castShadow = true;
         p.receiveShadow = true;
         this.group.add(p);
         // Caps slightly larger and above the shaft ends to avoid z-fighting.
         for (const y of [0.06, 2.42]) {
-          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.12, 0.78), mat(PALETTE.wallTrim));
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.12, 0.54), mat(PALETTE.wallTrim));
           cap.position.set(b.x + 0.5, y, b.z + 0.5);
           this.group.add(cap);
         }

@@ -28,6 +28,8 @@ const bodyGeo = new THREE.CapsuleGeometry(0.17, 0.22, 4, 10);
 const legGeo = new THREE.CapsuleGeometry(0.06, 0.22, 3, 6).translate(0, -0.14, 0);
 const armGeo = new THREE.CapsuleGeometry(0.05, 0.2, 3, 6).translate(0, -0.12, 0);
 const headGeo = new THREE.SphereGeometry(0.15, 10, 8);
+const eyeGeo = new THREE.SphereGeometry(0.022, 6, 4);
+const mouthGeo = new THREE.BoxGeometry(0.06, 0.012, 0.01);
 const hatGeo = new THREE.CylinderGeometry(0.13, 0.11, 0.18, 8);
 const apronGeo = new THREE.BoxGeometry(0.26, 0.28, 0.04);
 
@@ -83,8 +85,17 @@ export class PeopleLayer {
       const swing = moving ? Math.sin(time * 11 + a.phase) * 0.7 : 0;
       a.legs[0].rotation.x = p.sitting ? -1.4 : swing;
       a.legs[1].rotation.x = p.sitting ? -1.4 : -swing;
-      a.arms[0].rotation.x = p.busy && !moving ? -0.9 + Math.sin(time * 6) * 0.2 : -swing * 0.8;
-      a.arms[1].rotation.x = swing * 0.8;
+      if (p.sitting && p.busy) {
+        // Eating: fork to the mouth, other hand on the table.
+        a.arms[0].rotation.x = -1.5 + Math.sin(time * 4 + a.phase) * 0.45;
+        a.arms[1].rotation.x = -0.9;
+      } else if (p.sitting) {
+        a.arms[0].rotation.x = -0.7;
+        a.arms[1].rotation.x = -0.7;
+      } else {
+        a.arms[0].rotation.x = p.busy && !moving ? -0.9 + Math.sin(time * 6) * 0.2 : -swing * 0.8;
+        a.arms[1].rotation.x = swing * 0.8;
+      }
 
       if (p.icon !== a.iconKey) {
         a.iconKey = p.icon;
@@ -135,6 +146,15 @@ export class PeopleLayer {
     head.position.y = 0.92;
     head.castShadow = true;
     root.add(head);
+    // A hint of a face: two eyes and a little mouth.
+    for (const dx of [-0.055, 0.055]) {
+      const eye = new THREE.Mesh(eyeGeo, mat(0x2a2224));
+      eye.position.set(dx, 0.95, 0.135);
+      root.add(eye);
+    }
+    const mouth = new THREE.Mesh(mouthGeo, mat(0x9a4a44));
+    mouth.position.set(0, 0.88, 0.142);
+    root.add(mouth);
     if (p.outfit === 'cook') {
       const hat = new THREE.Mesh(hatGeo, mat(0xffffff));
       hat.position.y = 1.1;

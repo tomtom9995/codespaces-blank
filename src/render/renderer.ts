@@ -168,6 +168,7 @@ export function createView(
       }
       bloom.strength = daylight.bloom;
       objects.updateLamps(daylight.lamps);
+      lot.setDaylight(daylight.lamps, daylight.sun.intensity);
       if (q === 'high') composer.render(dt);
       else renderer.render(scene, rig.camera);
     },
