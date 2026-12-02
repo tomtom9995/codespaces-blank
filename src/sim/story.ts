@@ -517,6 +517,173 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
       },
     ],
   },
+  // ---------------------------------------------------- S2a: football, wedding, strike
+  em_start: {
+    id: 'em_start',
+    icon: '⚽',
+    kicker: 'Sommermärchen?',
+    title: 'Die Fußball-EM beginnt',
+    text: () => 'Ganz Deutschland fiebert mit. Ein großer Fernseher fürs Public Viewing bringt an Spieltagen Fans – die trinken viel und essen wenig, und Feinschmecker meiden den Trubel.',
+    when: (s) => season(s) === 'summer' && s.day >= 3,
+    once: true,
+    weight: 3,
+    options: () => [
+      {
+        label: 'Großbild-TV kaufen',
+        hint: '−400 € · Public Viewing an Spieltagen',
+        cost: 400,
+        apply: (s) => {
+          s.cash -= 400;
+          flag(s, 'emTv');
+          for (const d of [2, 5, 9]) schedule(s, 'em_match', d, 17);
+          schedule(s, 'em_final', 13, 19);
+          result(s, 'Der Fernseher hängt', 'An Spieltagen wird es voll und laut.', '📺');
+        },
+      },
+      {
+        label: 'Kein Fußball bei uns',
+        hint: 'Ruhiger Abend für Genießer',
+        apply: (s) => {
+          s.story.image = Math.min(1, s.story.image + 0.05);
+          schedule(s, 'em_final', 13, 19);
+          result(s, 'Fußballfreie Zone', 'Wer in Ruhe essen will, kommt zu dir.', '🍷');
+        },
+      },
+    ],
+  },
+  em_match: {
+    id: 'em_match',
+    icon: '📺',
+    kicker: 'Spieltag',
+    title: 'Heute spielt Deutschland',
+    text: () => 'Die Fans stehen schon vor der Tür. Wie willst du den Abend fahren?',
+    options: () => [
+      {
+        label: 'Fan-Menü: Bier & Würstchen',
+        hint: 'Viel Andrang, einfaches Essen',
+        apply: (s) => {
+          addModifier(s, { id: 'emMatch', label: 'Public Viewing', icon: '📺', traffic: 1.4, budgetShift: 0.25, gourmetShift: -0.2, quality: -0.03 }, 1);
+          result(s, 'Tor! Tor! Tor!', 'Die Bude ist voll, die Küche kommt kaum hinterher.', '⚽');
+        },
+      },
+      {
+        label: 'Normale Karte, Ton leise',
+        hint: 'Etwas mehr Gäste, Qualität bleibt',
+        apply: (s) => {
+          addModifier(s, { id: 'emMatch', label: 'Fußball im Hintergrund', icon: '📺', traffic: 1.15 }, 1);
+          result(s, 'Ein ruhiger Spieltag', '', '📺');
+        },
+      },
+    ],
+  },
+  em_final: {
+    id: 'em_final',
+    icon: '🏆',
+    kicker: 'Finale',
+    title: 'Deutschland steht im Finale!',
+    text: (s) => (has(s, 'emTv') ? 'Dein Lokal ist ausgebucht. Jetzt entscheidet das Spiel über die Stimmung der Stadt.' : 'Die ganze Stadt schaut das Finale – bei dir bleibt es ruhig.'),
+    options: (s) => [
+      {
+        label: 'Daumen drücken',
+        hint: 'Sieg: Party · Niederlage: Frust',
+        apply: (st) => {
+          const tv = has(st, 'emTv');
+          if (chance(st, 0.5)) {
+            addModifier(st, { id: 'emWin', label: 'Europameister!', icon: '🏆', traffic: tv ? 1.5 : 1.15, satisfaction: 0.04 }, 2);
+            rep(st, tv ? 6 : 2);
+            result(st, 'Europameister!', tv ? 'Bis in die Nacht wird bei dir gefeiert.' : 'Die Stadt feiert – ein paar Feiernde landen auch bei dir.', '🎉');
+          } else {
+            addModifier(st, { id: 'emLoss', label: 'Finale verloren', icon: '😢', traffic: 0.85 }, 2);
+            result(st, 'Knapp verloren', 'Die Stimmung ist im Keller, zwei Tage bleiben die Leute zu Hause.', '😢');
+          }
+          void s;
+        },
+      },
+    ],
+  },
+  wedding: {
+    id: 'wedding',
+    icon: '💍',
+    kicker: 'Großbuchung',
+    title: 'Ein Brautpaar will dein ganzes Lokal',
+    text: () => 'Hochzeit mit 60 Gästen, Festpreis-Menü 3.200 €. Dafür ist das Lokal einen Abend für normale Gäste geschlossen – und Küche und Team arbeiten am Limit.',
+    when: (s) => s.day >= 6 && s.rating >= 3.3,
+    weight: 2,
+    options: () => [
+      {
+        label: 'Zusagen',
+        hint: '+3.200 € · Team gestresst · ein Abend exklusiv',
+        apply: (s) => {
+          s.cash += 3200;
+          s.dayStats.story += 3200;
+          addModifier(s, { id: 'wedding', label: 'Hochzeitsfeier (geschlossene Gesellschaft)', icon: '💍', traffic: 0.1 }, 1);
+          for (const m of s.staff) m.morale = clamp(m.morale - 0.08, 0, 1);
+          const good = s.staff.filter((m) => m.role === 'cook').reduce((a, m) => a + m.skill, 0) >= 4;
+          if (good) {
+            rep(s, 6);
+            result(s, 'Traumhochzeit', 'Das Brautpaar ist begeistert und erzählt es überall.', '💐');
+          } else {
+            rep(s, -4);
+            result(s, 'Holprige Feier', 'Die Küche war überfordert, die Suppe kalt. Bezahlt wird trotzdem.', '😬');
+          }
+        },
+      },
+      {
+        label: 'Absagen',
+        hint: 'Normaler Betrieb · Ruf leicht −',
+        apply: (s) => {
+          rep(s, -2);
+          result(s, 'Abgesagt', 'Das Paar feiert woanders – und erzählt das auch.', '💔');
+        },
+      },
+    ],
+  },
+  strike: {
+    id: 'strike',
+    icon: '✊',
+    kicker: 'Gewerkschaft',
+    title: 'Dein Team fordert 10 % mehr Lohn',
+    text: () => 'Die Gewerkschaft hat dein Personal organisiert. Ohne Lohnerhöhung droht morgen ein Warnstreik.',
+    when: (s) => s.staff.length >= 4 && s.day >= 10,
+    once: true,
+    weight: 2,
+    options: () => [
+      {
+        label: 'Nachgeben: +10 % für alle',
+        hint: 'Löhne +10 %, Stimmung +',
+        apply: (s) => {
+          for (const m of s.staff) {
+            m.wage = Math.round(m.wage * 1.1);
+            m.morale = clamp(m.morale + 0.1, 0, 1);
+          }
+          result(s, 'Einigung', 'Das Team ist zufrieden – die Lohnkosten steigen.', '🤝');
+        },
+      },
+      {
+        label: 'Verhandeln',
+        hint: '50 %: +5 % · sonst Streik',
+        apply: (s) => {
+          if (chance(s, 0.5)) {
+            for (const m of s.staff) m.wage = Math.round(m.wage * 1.05);
+            result(s, 'Kompromiss', '5 % mehr – beide Seiten können damit leben.', '🤝');
+          } else {
+            addModifier(s, { id: 'strike', label: 'Warnstreik (Notbesetzung)', icon: '✊', traffic: 0.35, satisfaction: -0.1 }, 1);
+            for (const m of s.staff) m.morale = clamp(m.morale - 0.05, 0, 1);
+            result(s, 'Verhandlung gescheitert', 'Morgen läuft nur eine Notbesetzung.', '✊');
+          }
+        },
+      },
+      {
+        label: 'Aussitzen',
+        hint: 'Streiktag · Stimmung −− · Kündigungen möglich',
+        apply: (s) => {
+          addModifier(s, { id: 'strike', label: 'Streik (Notbesetzung)', icon: '✊', traffic: 0.25, satisfaction: -0.12 }, 2);
+          for (const m of s.staff) m.morale = clamp(m.morale - 0.2, 0, 1);
+          result(s, 'Streik!', 'Zwei Tage Notbetrieb, das Team ist sauer. Wer unzufrieden ist, kündigt bald.', '✊');
+        },
+      },
+    ],
+  },
   // ---------------------------------------------------- location storylines
   old_christmas: {
     id: 'old_christmas',
