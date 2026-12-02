@@ -239,7 +239,7 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | [x] S1a | Personal-Detailkarte (Infos, Stimmung mit Grund, aktuelle Aufgabe, Aktionen, Kamera folgt) | S1 |
 | [x] S1b | optional: Schichtplan, Pausen, Krankmeldungen, Porträt | S1 |
 | [x] S2a | Story: Fußball-EM, Hochzeits-Großbuchung, Streik | S2 |
-| [ ] S2b | Story: Erbschaft/Investor, Lebensmittelpreise, Food-Truck-Festival | S2 |
+| [x] S2b | Story: Erbschaft/Investor, Lebensmittelpreise, Food-Truck-Festival | S2 |
 | [ ] S2c | Stammgäste mit Namen und Mini-Quests, Image-Kopplung an Zutaten und Preise | S2 |
 | [ ] S3a | prozedurale Musik (Tageszeit, Andrang, Club, Stinger), Lautstärke Musik/Effekte | S3 |
 | [ ] S4a | Vorlesen per Web Speech API (Story, Gäste, Oberkellner), abschaltbar, Untertitel bleiben | S4 |
@@ -459,15 +459,15 @@ Reihenfolge nach Wirkung aufs Spielgefühl:
 
 ## Offene Spielwünsche (nach den Grafik-Paketen, `src/sim` erlaubt)
 - [ ] Passanten und Gäste weichen einander aus, statt durcheinander zu laufen (Kollision bzw. Reservierung von Zellen).
-- [ ] Weitere Story-Stränge, zum Beispiel Fußball-EM mit Public Viewing, Erbschaft oder Filialangebot, Gewerkschaft und Streik, Lebensmittelpreise, Hochzeitsfeier als Großbuchung.
+- [x] Weitere Story-Stränge, zum Beispiel Fußball-EM mit Public Viewing, Erbschaft oder Filialangebot, Gewerkschaft und Streik, Lebensmittelpreise, Hochzeitsfeier als Großbuchung (S2a/S2b).
 - [ ] Image-Ebene vertiefen: Speisekarte bzw. Zutaten verschieben das Image automatisch (Billigzutaten → Imbiss, Premium → Feinschmecker).
 - [x] Personal antippen → Detailkarte (Name, Können, Stimmung, aktuelle Aufgabe), Pausen (S1a). Schichten offen (S1b).
 
 ### Ideen für später
-- [ ] Mehrere Restaurants / Filialen, Standortwechsel
-- [ ] Größere bzw. erweiterbare Räume
-- [ ] Lieferanten-Ereignisse (Sonderangebote, Engpässe), Kritiker-Besuche
-- [ ] Personal antippen → Detailkarte, Schichten/Pausen
+- [ ] Mehrere Restaurants / Filialen (Standortwechsel per Umzug: erledigt, N3)
+- [x] Größere bzw. erweiterbare Räume (kleines Ladenlokal → Umzug, N3)
+- [ ] Lieferanten-Ereignisse (Sonderangebote, Engpässe) – Kritiker-Besuch gibt es schon als Story-Ereignis
+- [x] Personal antippen → Detailkarte, Schichten/Pausen (S1a/S1b)
 
 ## Inhalts-Pakete S1–S4 (nach V1–V3, vor oder parallel zu G1–G5)
 
@@ -490,9 +490,9 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Finale mit Ausgang per Würfel.
 - [x] **Hochzeits-Großbuchung:** ein Abend exklusiv mit Festpreis-Menü. Absage riskiert Ruf, Annahme bedeutet Stress für Küche und Personal.
 - [x] **Streik bzw. Gewerkschaft:** Team fordert mehr Lohn – nachgeben, verhandeln oder aussitzen (Kündigungen).
-- [ ] **Erbschaft bzw. Investor:** Geldspritze gegen Gewinnbeteiligung oder Auflagen.
-- [ ] **Lebensmittelpreise steigen:** Einsatz +X % für Wochen – Preise anheben oder Marge opfern.
-- [ ] **Food-Truck-Festival:** eigenen Truck mieten (Nebengeschäft auf Zeit).
+- [x] **Erbschaft bzw. Investor:** Geldspritze gegen Gewinnbeteiligung oder Auflagen.
+- [x] **Lebensmittelpreise steigen:** Einsatz +X % für Wochen – Preise anheben oder Marge opfern.
+- [x] **Food-Truck-Festival:** eigenen Truck mieten (Nebengeschäft auf Zeit).
 - [ ] **Stammgast-Geschichten:** wiederkehrende Gäste mit Namen, eigenen Wünschen und Mini-Quests.
 - [ ] **Image-Kopplung:** Billigzutaten bzw. Premium verschieben das Image automatisch ein wenig, ebenso Preise.
 
@@ -666,3 +666,9 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Hochzeit: +3.200 €, ein Abend geschlossen, Team-Stimmung −; Ergebnis hängt an den Köchen. Absage kostet etwas Ruf.
   - Streik: Nachgeben (+10 % Lohn), Verhandeln (50 %: +5 %, sonst Warnstreik) oder Aussitzen (2 Tage Notbetrieb, Stimmung −−).
   - Außerdem: Fälschlich abgehakte S2–S4-Punkte in PLAN.md wieder auf offen gesetzt. Nächster Schritt: S2b.
+
+- **2026-12-02 · S2b erledigt:**
+  - Investor: 15.000 € gegen 25 % vom Tagesgewinn für 30 Tage plus Premium-Zutaten, oder Gegenangebot 10.000 € für 15 % (60 %). Neues Modifier-Feld `profitShare`.
+  - Erbschaft von Großtante Erna: 4.000 € oder 1.500 € plus Ernas Rezepte (Qualität und Ruf).
+  - Lebensmittelpreise +15 % für 14 Tage: Karte +10 %, Marge opfern oder billiger einkaufen.
+  - Food-Truck-Festival: 500 € Miete, Ertrag nach Kochkönnen und Ruf, Köche müde.
