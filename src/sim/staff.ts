@@ -105,7 +105,62 @@ export function hireCandidate(state: SimState, candidateId: number): Staff | 'no
   const s = hireStaff(state, c.role, { name: c.name, skill: c.skill, wage: c.wage });
   if (!s) return 'staffLimit';
   state.candidates = state.candidates.filter((x) => x.id !== candidateId);
+  (state.dayStats.hired ??= []).push(s.name);
   return s;
+}
+
+/**
+ * Quitting comes with a warning: below `warn` a person thinks about leaving
+ * (visible in the list and above their head); after `nights` nights in a row
+ * below `critical` they hand in their notice. A talk or a day off can turn it.
+ */
+export const QUIT = { warn: 0.3, critical: 0.15, nights: 3 } as const;
+
+/** Thinking about quitting (shown as a warning). */
+export function wantsToQuit(s: Staff): boolean {
+  return s.morale < QUIT.warn;
+}
+
+/** How many more bad nights until they quit (null = not at risk). */
+export function nightsLeft(s: Staff): number | null {
+  if (s.morale >= QUIT.critical) return null;
+  return Math.max(1, QUIT.nights - (s.unhappyNights ?? 0));
+}
+
+export type TalkAction = 'talk' | 'dayOff';
+export type TalkResult = 'better' | 'noChange' | 'notFound' | 'talkedToday' | 'dayOffTaken';
+
+/** Success chance of a talk: lower when the pay is the problem (talk does not pay rent). */
+export function talkChance(s: Staff): number {
+  const pay = s.wage / fairWage(s.role, s.skill) - 1;
+  return pay < -0.05 ? 0.35 : 0.65;
+}
+
+export function talkTo(state: SimState, id: number, action: TalkAction): TalkResult {
+  const s = state.staff.find((m) => m.id === id);
+  if (!s) return 'notFound';
+  if (action === 'dayOff') {
+    if ((s.offDay ?? -1) >= state.day) return 'dayOffTaken';
+    // Tomorrow off: a sure lift, but the person is missing for a day.
+    s.offDay = state.day + 1;
+    s.morale = Math.min(1, s.morale + 0.2);
+    s.unhappyNights = 0;
+    return 'better';
+  }
+  if (s.talkedDay === state.day) return 'talkedToday';
+  s.talkedDay = state.day;
+  if (nextFloat(state.rng) < talkChance(s)) {
+    s.morale = Math.min(1, s.morale + 0.15);
+    s.unhappyNights = 0;
+    return 'better';
+  }
+  s.morale = Math.max(0, s.morale - 0.02);
+  return 'noChange';
+}
+
+/** Severance when you let someone go: three days' wages. */
+export function severance(s: Staff): number {
+  return Math.round(s.wage * 3);
 }
 
 /** +12 % wage, noticeably better mood. */
@@ -117,11 +172,18 @@ export function raiseWage(state: SimState, id: number): boolean {
   return true;
 }
 
-export function fireStaff(state: SimState, id: number): boolean {
+export function fireStaff(state: SimState, id: number, pay = true): boolean {
   const s = state.staff.find((m) => m.id === id);
   if (!s) return false;
   releaseTask(state, s);
   state.staff = state.staff.filter((m) => m.id !== id);
+  if (pay) {
+    // Severance, and the team notices.
+    const cost = severance(s);
+    state.cash -= cost;
+    state.dayStats.story -= cost;
+    for (const m of state.staff) m.morale = Math.max(0, m.morale - 0.03);
+  }
   return true;
 }
 

@@ -27,7 +27,7 @@ export function shiftHours(state: SimState, shift: Shift): [number, number] {
 
 /** In the restaurant right now: on shift, not sick, not on a course. */
 export function onDuty(state: SimState, s: Staff): boolean {
-  if (s.sick || inTraining(s)) return false;
+  if (s.sick || inTraining(s) || s.offDay === state.day) return false;
   const [from, to] = shiftHours(state, s.shift ?? 'full');
   const h = hourOfDay(state);
   return h >= from && h < to;

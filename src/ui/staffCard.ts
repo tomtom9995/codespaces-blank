@@ -3,7 +3,7 @@ import { formatHour } from '../sim/calendar';
 import { courseBlocked, coursesFor } from '../sim/training';
 import { CONFIG } from '../sim/config';
 import { moraleForecast } from '../sim/economy';
-import { fairWage, ROLE_NAMES, taskText } from '../sim/staff';
+import { QUIT, fairWage, nightsLeft, ROLE_NAMES, severance, talkChance, taskText, wantsToQuit, type TalkAction } from '../sim/staff';
 import type { SimState, Staff } from '../sim/state';
 import { button, el } from './dom';
 import { formatMoney, formatSigned } from './format';
@@ -14,6 +14,7 @@ export interface StaffCardHandlers {
   onRaise(id: number): void;
   onBreak(id: number): void;
   onFire(id: number): void;
+  onTalk(id: number, action: TalkAction): void;
   onFollow(id: number): void;
   onCourse(id: number, course: string): void;
   onShift(id: number, shift: Shift): void;
@@ -39,7 +40,7 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
       return;
     }
     const reasons = moraleForecast(s, m);
-    const key = [m.shift, m.sick, m.trainings.join(), m.trainingDays, m.trainingPending, Math.round(s.cash / 100), m.skill, m.xp, m.wage, Math.round(m.morale * 50), m.doneToday, m.breakTicks > 0, m.breakUsed, taskText(s, m), fireArmed, reasons.map((r) => r.label).join()].join('|');
+    const key = [m.shift, m.sick, m.trainings.join(), m.trainingDays, m.trainingPending, Math.round(s.cash / 100), m.skill, m.xp, m.wage, Math.round(m.morale * 50), m.doneToday, m.breakTicks > 0, m.breakUsed, taskText(s, m), fireArmed, m.talkedDay, m.offDay, m.unhappyNights, reasons.map((r) => r.label).join()].join('|');
     if (key === lastKey) return;
     lastKey = key;
     sheet.setTitle(`${ROLE_ICON[m.role]} ${m.name}`);
@@ -84,7 +85,22 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
       list.append(li);
     }
     const total = reasons.reduce((a, r) => a + r.delta, 0);
-    mood.append(list, el('div', 'row-sub', `Über Nacht: Stimmung ${total >= 0 ? 'steigt' : 'sinkt'}${m.morale + total < 0.08 ? ' – Kündigung droht!' : ''}`));
+    const left = nightsLeft(m);
+    mood.append(
+      list,
+      el('div', 'row-sub', `Über Nacht: Stimmung ${total >= 0 ? 'steigt' : 'sinkt'}${m.morale + total < QUIT.critical ? ` – kündigt nach ${left ?? QUIT.nights} schlechten ${(left ?? QUIT.nights) === 1 ? 'Nacht' : 'Nächten'}!` : ''}`),
+    );
+    // Talk: the reaction before someone hands in their notice.
+    const talk = el('div', `talk-box${wantsToQuit(m) ? ' warn' : ''}`);
+    if (wantsToQuit(m)) talk.append(el('div', 'row-title', `⚠️ ${m.name} denkt an Kündigung`));
+    const talkBtn = button('btn', `💬 Gespräch (Chance ${Math.round(talkChance(m) * 100)} %)`, () => h.onTalk(m.id, 'talk'));
+    talkBtn.disabled = m.talkedDay === s.day;
+    if (talkBtn.disabled) talkBtn.textContent = '💬 Heute schon gesprochen';
+    const offBtn = button('btn', '🌴 Morgen frei geben (sicher, fehlt 1 Tag)', () => h.onTalk(m.id, 'dayOff'));
+    offBtn.disabled = (m.offDay ?? -1) >= s.day;
+    if (offBtn.disabled) offBtn.textContent = '🌴 Freier Tag ist vergeben';
+    talk.append(talkBtn, offBtn);
+    mood.append(talk);
     out.push(mood);
 
     // Pay.
@@ -164,7 +180,7 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
         h.onFollow(m.id);
         sheet.close();
       }),
-      button('btn bad', fireArmed ? 'Wirklich entlassen?' : 'Entlassen', () => {
+      button('btn bad', fireArmed ? `Wirklich? Abfindung ${formatMoney(severance(m))}` : 'Entlassen', () => {
         if (!fireArmed) {
           fireArmed = true;
           lastKey = '';

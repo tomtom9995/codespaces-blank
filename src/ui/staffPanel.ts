@@ -1,5 +1,5 @@
 import { CONFIG, type StaffRole } from '../sim/config';
-import { fairWage, ROLE_NAMES } from '../sim/staff';
+import { fairWage, nightsLeft, ROLE_NAMES, wantsToQuit } from '../sim/staff';
 import type { SimState, Staff } from '../sim/state';
 import { button, el } from './dom';
 import { formatMoney } from './format';
@@ -55,17 +55,20 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
     // Tapping the name opens the detail card.
     main.classList.add('tappable');
     main.addEventListener('click', () => h.onDetails(m.id));
+    const warn = wantsToQuit(m);
+    if (warn) row.classList.add('quit-warn');
     main.append(
-      el('div', 'row-title', `${m.name} ›`),
+      el('div', 'row-title', `${warn ? '⚠️ ' : ''}${m.name} ›`),
       el('div', 'row-sub', `${skillStars(m.skill)} · ${formatMoney(m.wage)}/Tag${m.wage < fair ? ' (unter fair)' : ''}`),
     );
-    head.append(
-      main,
-      button('btn small', '+12 % Lohn', () => h.onRaise(m.id)),
-      button('btn small ghost', 'Entlassen', () => h.onFire(m.id)),
-    );
+    // Firing (with severance) and talks live in the detail card.
+    head.append(main, warn ? button('btn small bad', '💬 Reden', () => h.onDetails(m.id)) : button('btn small', '+12 % Lohn', () => h.onRaise(m.id)));
     const mood = el('div', 'mood-line');
-    mood.append(el('span', 'mood-text', moodText(m.morale)), meter(m.morale));
+    const left = nightsLeft(m);
+    mood.append(
+      el('span', 'mood-text', warn ? (left !== null ? `Will kündigen – noch ${left} ${left === 1 ? 'Nacht' : 'Nächte'}` : 'Denkt an Kündigung') : moodText(m.morale)),
+      meter(m.morale),
+    );
     row.append(head, mood);
     return row;
   };

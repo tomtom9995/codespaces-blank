@@ -1,3 +1,4 @@
+import { ROLE_NAMES } from '../sim/staff';
 import { COMPLAINT_LABELS } from '../sim/feedback';
 import type { DayReport } from '../sim/state';
 import { button, el } from './dom';
@@ -137,6 +138,28 @@ function complaintLines(r: DayReport): HTMLElement[] {
   return out;
 }
 
+/** Team news first: quits are the one thing that must never be missed. */
+function teamLines(r: DayReport): HTMLElement[] {
+  const t = r.team;
+  if (!t) return [];
+  const out: HTMLElement[] = [];
+  for (const q of t.quit) {
+    const b = el('div', 'report-alert');
+    b.append(el('div', 'report-alert-title', `🚪 ${q.name} (${ROLE_NAMES[q.role]}) hat gekündigt`), el('div', '', `Grund: ${q.reason}`));
+    out.push(b);
+  }
+  const news: string[] = [];
+  if (t.warned.length) news.push(`⚠️ ${t.warned.join(', ')} ${t.warned.length === 1 ? 'denkt' : 'denken'} an Kündigung – unter 👥 Personal reden`);
+  if (t.hired.length) news.push(`👋 Neu im Team: ${t.hired.join(', ')}`);
+  const diff = Math.round((t.morale - t.moraleBefore) * 100);
+  if (t.quit.length || news.length || Math.abs(diff) >= 3) {
+    out.push(el('div', 'section-title', '👥 Personal'));
+    for (const n of news) out.push(el('div', `report-sub${n.startsWith('⚠️') ? ' bad' : ''}`, n));
+    out.push(line0('Stimmung im Team', `${Math.round(t.morale * 100)} % ${diff > 0 ? `▲ +${diff}` : diff < 0 ? `▼ ${diff}` : '•'}`, diff < -2 ? 'bad' : ''));
+  }
+  return out;
+}
+
 /** Branch results of the night and the company's total cash. */
 function branchLines(r: DayReport): HTMLElement[] {
   const b = r.branches ?? [];
@@ -199,6 +222,7 @@ export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame
         modal.card.replaceChildren(el('div', 'modal-title', `Tagesbericht – Tag ${r.day}`), t.el, ...body, next);
       };
       const today = (): HTMLElement[] => [
+        ...teamLines(r),
         line('Umsatz', formatMoney(r.revenue), '', trendChip(history, 'revenue')),
         ...((r.barRevenue ?? 0) > 0 ? [line('  davon Bar 🍸', formatMoney(r.barRevenue), 'sub-line')] : []),
         ...((r.deliveryOrders ?? 0) > 0

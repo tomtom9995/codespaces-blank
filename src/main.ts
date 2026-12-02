@@ -4,6 +4,7 @@ import { parseParams } from './app/params';
 import { toPersonViews } from './app/people';
 import { clearSave, getPref, loadGame, saveGame, setPref } from './app/save';
 import { decodeSave, encodeSave } from './app/saveCode';
+import { ROLE_NAMES } from './sim/staff';
 import { AutoQuality, QUALITY_LABEL, autoStart, storedQuality, type QualityPref } from './app/quality';
 import { updateGlow } from './render/meshes';
 import { bindTouchInput } from './input/touch';
@@ -222,6 +223,12 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
       staffCard.refresh(sim);
     },
     onFire: (id) => run({ type: 'fire', id }),
+    onTalk: (id, action) => {
+      const name = sim.staff.find((m) => m.id === id)?.name ?? '';
+      const r = run({ type: 'talkTo', id, action });
+      if (r.ok) toast(r.id === 1 ? (action === 'dayOff' ? `🌴 ${name} freut sich auf den freien Tag` : `💬 ${name} fühlt sich ernst genommen 🙂`) : `💬 Das Gespräch mit ${name} brachte nichts 😕`);
+      staffCard.refresh(sim);
+    },
     onShift: (id, shift) => {
       run({ type: 'setShift', id, shift }, 'Schicht geändert');
       staffCard.refresh(sim);
@@ -432,7 +439,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           if (e.good) view.floating.spawn('😊', door.x, door.z - 1, '#2f8a4c');
           break;
         case 'staffQuit':
-          toast(`${e.name} hat gekündigt! 😤`);
+          toast(`🚪 ${e.name}${e.role ? ` (${ROLE_NAMES[e.role]})` : ''} hat gekündigt${e.reason ? ` – ${e.reason}` : ''}`);
           sound.play('angry');
           break;
         case 'skillUp':

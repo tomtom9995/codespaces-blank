@@ -10,7 +10,7 @@ import { emptyDayStats, type DayReport, type SimState } from './state';
 import { checkGoals } from './goals';
 import { generateReservations } from './reservations';
 import { storyDailyCost, storyEvening, storyMorning, storyProfitShare, storyRent } from './story';
-import { fairWage } from './staff';
+import { QUIT, ROLE_NAMES, fairWage, fireStaff, wantsToQuit } from './staff';
 import { payLoans } from './bank';
 import { runPlannedMove } from './relocation';
 import { autoArrange } from './arrange';
@@ -57,19 +57,39 @@ export function checkDayEnd(state: SimState): void {
  * Overnight mood update: fair pay and a reasonable workload keep staff happy.
  * Very unhappy staff quit.
  */
-function updateMorale(state: SimState): void {
+function updateMorale(state: SimState, report: DayReport): void {
+  const before = avgMorale(state);
+  const quit: NonNullable<DayReport['team']>['quit'] = [];
   for (const s of [...state.staff]) {
-    const delta = moraleForecast(state, s).reduce((a, r) => a + r.delta, 0);
+    const reasons = moraleForecast(state, s);
+    const delta = reasons.reduce((a, r) => a + r.delta, 0);
     s.morale = Math.max(0, Math.min(1, s.morale + delta));
     s.busyTicks = 0;
     s.doneToday = 0;
     s.breakUsed = false;
     s.breakTicks = 0;
-    if (s.morale < 0.08) {
-      state.staff = state.staff.filter((m) => m.id !== s.id);
-      state.events.push({ type: 'staffQuit', name: s.name });
+    s.unhappyNights = s.morale < QUIT.critical ? (s.unhappyNights ?? 0) + 1 : 0;
+    if (s.unhappyNights >= QUIT.nights) {
+      // The biggest minus is the reason they give.
+      const worst = [...reasons].sort((a, b) => a.delta - b.delta)[0];
+      const reason = worst && worst.delta < 0 ? worst.label : 'fühlt sich nicht wertgeschätzt';
+      fireStaff(state, s.id, false);
+      quit.push({ name: s.name, role: s.role, reason });
+      state.events.push({ type: 'staffQuit', name: s.name, role: s.role, reason });
+      state.story.log.unshift({ day: state.day, icon: '🚪', text: `${s.name} (${ROLE_NAMES[s.role]}) hat gekündigt – ${reason}` });
     }
   }
+  report.team = {
+    quit,
+    warned: state.staff.filter((m) => wantsToQuit(m)).map((m) => m.name),
+    hired: [...(report.hired ?? [])],
+    morale: Math.round(avgMorale(state) * 100) / 100,
+    moraleBefore: Math.round(before * 100) / 100,
+  };
+}
+
+function avgMorale(state: SimState): number {
+  return state.staff.length ? state.staff.reduce((a, m) => a + m.morale, 0) / state.staff.length : 0;
 }
 
 export interface MoraleReason {
@@ -221,7 +241,7 @@ export function endDay(state: SimState): DayReport {
   t.tips = round2(t.tips + report.tips);
   t.interest = round2(t.interest + report.loanInterest);
   if (state.reports.length > 30) state.reports.shift();
-  updateMorale(state);
+  updateMorale(state, report);
   // Overnight the staff tidies up and goes back to the door.
   state.tasks = [];
   state.dirtyTables = [];
