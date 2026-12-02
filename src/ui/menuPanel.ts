@@ -68,6 +68,11 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
           : `Ein Gericht ${Math.round((1 - SPECIAL.price) * 100)} % günstiger anbieten: wird viel öfter bestellt und lockt ein paar Tage lang zusätzliche Gäste.`,
       ),
     );
+    for (const r of s.regulars) {
+      if (r.wish?.kind !== 'special') continue;
+      const d = recipeOf(s, r.wish.recipe);
+      if (d) content.append(el('div', 'panel-foot', `${r.icon} ${r.name} hätte gern ${d.icon} ${d.name} als Tagesgericht`));
+    }
     const chips = el('div', 'special-chips');
     for (const m of s.menu) {
       const r = recipeOf(s, m.recipeId);
@@ -151,7 +156,7 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
 
   const render = (s: SimState) => {
     sim = s;
-    const key = `${tab}|${s.menu.map((m) => m.recipeId + m.price).join()}|${s.knownRecipes.length}|${s.ingredientLevel}|${Math.floor(s.cash / 50)}|${s.special?.recipeId ?? ''}|${specialFreshness(s)}`;
+    const key = `${tab}|${s.menu.map((m) => m.recipeId + m.price).join()}|${s.knownRecipes.length}|${s.ingredientLevel}|${Math.floor(s.cash / 50)}|${s.special?.recipeId ?? ''}|${specialFreshness(s)}|${s.regulars.map((r) => r.wish?.kind ?? '').join()}`;
     if (key === lastKey) return;
     lastKey = key;
     bar.set(tab);
