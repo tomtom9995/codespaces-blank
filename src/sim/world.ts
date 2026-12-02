@@ -130,8 +130,8 @@ export function blocksAccess(state: SimState, parts: readonly { type: ObjectType
   try {
     const reach = reachableCells(state, true);
     if (blockedObjects(state, reach, true).some((o) => !before.has(o.id))) return true;
-    // The new table / stove / counter itself must be reachable (a chair may lean on its table).
-    return parts.some((p) => needsAccess(p.type) && p.type !== 'chair' && !touches(state, p.cells, reach));
+    // Every new table, chair, stove and counter must be reachable – guests need to get to their chair.
+    return parts.some((p) => needsAccess(p.type) && !touches(state, p.cells, reach));
   } finally {
     for (const [c, v] of saved) state.occupancy[c] = v;
   }

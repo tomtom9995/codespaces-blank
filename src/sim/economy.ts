@@ -12,6 +12,7 @@ import { storyDailyCost, storyEvening, storyMorning, storyProfitShare, storyRent
 import { fairWage } from './staff';
 import { payLoans } from './bank';
 import { runPlannedMove } from './relocation';
+import { autoArrange } from './arrange';
 import { settleDelivery } from './delivery';
 import { advanceTrainings, startTrainings } from './training';
 import { SHIFT_INFO, morningSickCalls } from './shifts';
@@ -239,6 +240,10 @@ export function startNextDay(state: SimState): boolean {
   if (state.phase !== 'report') return false;
   // A move planned for tonight happens before the doors open.
   runPlannedMove(state);
+  if (state.plannedTidy) {
+    state.plannedTidy = false;
+    autoArrange(state);
+  }
   state.phase = 'running';
   state.day += 1;
   state.dayTick = 0;

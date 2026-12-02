@@ -415,6 +415,8 @@ export interface SimState {
   premises: Premises;
   /** Move planned for tonight (relocation id) or null. */
   plannedMove: 'city' | 'harbor' | null;
+  /** Tidy-up planned for tonight (guests were seated when asked). */
+  plannedTidy?: boolean;
   /** Door cell on the front edge; guests spawn and despawn here. */
   entrance: number;
   /** Cell just inside the door where groups queue. */
