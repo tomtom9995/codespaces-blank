@@ -190,6 +190,14 @@ export class GameController {
       this.dropMoving(cell);
       return;
     }
+    // Tap on a person: the camera follows them.
+    const person = this.view.pickPerson(sx, sy);
+    if (person) {
+      this.deselect();
+      this.view.rig.follow(() => this.view.people.positionOf(person));
+      this.ui.toast('🎥 Kamera folgt – zum Beenden wischen');
+      return;
+    }
     const id = this.view.pickObject(sx, sy) || (cell ? (objectAt(this.sim, cell.x, cell.z)?.id ?? 0) : 0);
     if (id) this.select(id);
     else this.deselect();

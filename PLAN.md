@@ -234,7 +234,7 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | [x] G3b | Tilt-Shift nach Zoom, warme Farbkorrektur, Vignette, Zuordnung zu Hoch/Mittel | G3 |
 | [x] G4a | animierte GLB-Figuren (Gehen/Stehen/Sitzen/Essen) mit `AnimationMixer`, nur sichtbare animieren | G4 |
 | [x] G4b | Partikel: Dampf, Münzen beim Bezahlen; Passanten auf die neuen Figuren umstellen | G4 |
-| [~] G5a | Zoom Übersicht → Nahaufnahme mit Winkelkurve, sanftes Nachgleiten, Tippen auf Gast = Kamera folgt | G5 |
+| [x] G5a | Zoom Übersicht → Nahaufnahme mit Winkelkurve, sanftes Nachgleiten, Tippen auf Gast = Kamera folgt | G5 |
 | [ ] G5b | Performance-Budget messen und einhalten (Mittel ≥ 45 fps, < 200 Draw Calls, < 15 MB), `?bench=1` | G5 |
 | [ ] S1a | Personal-Detailkarte (Infos, Stimmung mit Grund, aktuelle Aufgabe, Aktionen, Kamera folgt) | S1 |
 | [ ] S1b | optional: Schichtplan, Pausen, Krankmeldungen, Porträt | S1 |
@@ -561,3 +561,5 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
 > **Prüfung**
 > - npm run shot vor/nach (gleiche Kamera, ?scenario=demo), Screenshots nebeneinander in die PR-Beschreibung.
 > - Stufe Mittel weiter ≥ 45 fps.
+
+- **2026-12-02 · G5a erledigt:** Kamera gleitet nach dem Wischen sanft aus (Geschwindigkeit aus den letzten Pan-Schritten, exponentiell gebremst). Tippen auf Gast oder Personal → Kamera folgt der Figur (Toast „Kamera folgt“), Wischen beendet das Folgen. Zoom-Winkelkurve (56° Übersicht → 36° Nahaufnahme) war schon da. Neu: `tests/camera.test.ts` (Raum-Fit, Winkelkurve, Nachgleiten, Folgen). Offen: G5b.

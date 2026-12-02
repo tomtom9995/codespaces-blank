@@ -105,11 +105,56 @@ export class CameraRig {
     return this.ray.ray.intersectPlane(this.plane, out);
   }
 
+  /** Glide velocity (world units per second) after the finger lifts. */
+  private readonly panVel = new THREE.Vector3();
+  private lastPan = 0;
+  /** While set, the camera follows this moving point (e.g. a guest). */
+  private followFn: (() => THREE.Vector3 | null) | null = null;
+
   pan(fromX: number, fromY: number, toX: number, toY: number): void {
     const a = this.pickGround(fromX, fromY);
     const b = this.pickGround(toX, toY);
     if (!a || !b) return;
-    this.target.add(a.sub(b));
+    const delta = a.sub(b);
+    this.target.add(delta);
+    // Smoothed velocity for the glide after release.
+    const now = performance.now();
+    const dt = Math.max(0.008, (now - this.lastPan) / 1000);
+    if (dt < 0.1) this.panVel.lerp(delta.clone().divideScalar(dt), 0.5);
+    else this.panVel.set(0, 0, 0);
+    this.lastPan = now;
+    this.followFn = null;
+    this.update();
+  }
+
+  /** Follow a moving point until the player pans again. */
+  follow(fn: (() => THREE.Vector3 | null) | null): void {
+    this.followFn = fn;
+    this.panVel.set(0, 0, 0);
+  }
+
+  get following(): boolean {
+    return this.followFn !== null;
+  }
+
+  /** Per-frame: glide after a pan, or track the followed point smoothly. */
+  tick(dt: number): void {
+    if (this.followFn) {
+      const p = this.followFn();
+      if (!p) {
+        this.followFn = null;
+        return;
+      }
+      const k = 1 - Math.exp(-dt * 4);
+      this.target.x += (p.x - this.target.x) * k;
+      this.target.z += (p.z - this.target.z) * k;
+      this.update();
+      return;
+    }
+    if (performance.now() - this.lastPan < 60) return; // finger still down
+    if (this.panVel.lengthSq() < 0.01) return;
+    this.target.addScaledVector(this.panVel, dt);
+    this.panVel.multiplyScalar(Math.exp(-dt * 5));
     this.update();
   }
 

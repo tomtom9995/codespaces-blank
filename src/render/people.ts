@@ -69,6 +69,24 @@ export class PeopleLayer {
     this.actors.clear();
   }
 
+  /** Id of the person hit by a ray (0 = none). */
+  pick(ray: THREE.Raycaster): number {
+    const hit = ray.intersectObject(this.group, true).find((h) => !(h.object instanceof THREE.Sprite));
+    if (!hit) return 0;
+    for (const [id, a] of this.actors) {
+      let o: THREE.Object3D | null = hit.object;
+      while (o && o !== a.root) o = o.parent;
+      if (o) return id;
+    }
+    return 0;
+  }
+
+  /** Current world position of a person (for the follow camera). */
+  positionOf(id: number): THREE.Vector3 | null {
+    const a = this.actors.get(id);
+    return a ? a.root.position.clone() : null;
+  }
+
   /** Camera for visibility checks: off-screen people do not animate. */
   setCamera(camera: THREE.Camera): void {
     this.camera = camera;

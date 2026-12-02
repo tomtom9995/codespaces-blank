@@ -70,6 +70,8 @@ export interface View {
   coins: CoinBursts;
   /** Id of the object under a screen point (raycast on meshes), or 0. */
   pickObject(x: number, y: number): number;
+  /** Id of the person (guest/staff) under a screen point, or 0. */
+  pickPerson(x: number, y: number): number;
   setQuality(q: Quality): void;
   /** Debug: switch single post effects on/off. */
   setPost(flags: Partial<PostFlags>): void;
@@ -207,6 +209,11 @@ export async function createView(
       while (o && o.userData.objectId === undefined) o = o.parent;
       return (o?.userData.objectId as number | undefined) ?? 0;
     },
+    pickPerson: (x, y) => {
+      ndc.set((x / canvas.clientWidth) * 2 - 1, -(y / canvas.clientHeight) * 2 + 1);
+      raycaster.setFromCamera(ndc, rig.camera);
+      return people.pick(raycaster);
+    },
     setQuality,
     setPost: (f) => post.set(f),
     get postFlags() {
@@ -217,6 +224,7 @@ export async function createView(
     },
     resize,
     render: (dt: number) => {
+      rig.tick(dt);
       lot.updateWalls(rig, dt);
       traffic.update(dt);
       passersby.update(dt, performance.now() / 1000);
