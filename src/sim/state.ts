@@ -24,7 +24,7 @@ export const GRID_DEPTH = 19;
 export const MAIN_W = CONFIG.gridWidth;
 export const MAIN_D = CONFIG.gridDepth;
 export const DOOR_X = 6;
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export interface PlacedObject {
   id: number;
@@ -149,6 +149,12 @@ export interface Staff extends Walker {
   timer: number;
   /** Object the staff member is heading to / working at (stove, counter, table). */
   targetId: number;
+  /** Tasks finished today. */
+  doneToday: number;
+  /** Ticks of break left (0 = working). */
+  breakTicks: number;
+  /** One break per day. */
+  breakUsed: boolean;
 }
 
 export interface Order {
@@ -544,6 +550,15 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     save.story = createStory();
     save.dayStats = { ...emptyDayStats(), ...(save.dayStats as DayStats) };
     save.version = 8;
+  }
+  if (save.version === 8) {
+    // v8 → v9: staff detail card (tasks today, breaks).
+    for (const m of (save.staff as Staff[]) ?? []) {
+      m.doneToday = 0;
+      m.breakTicks = 0;
+      m.breakUsed = false;
+    }
+    save.version = 9;
   }
   return save;
 }

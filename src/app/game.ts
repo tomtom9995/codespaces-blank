@@ -19,6 +19,8 @@ export interface GameUi {
   toast(text: string): void;
   setMode(mode: Mode): void;
   play?(sound: 'place' | 'sell' | 'error'): void;
+  /** A person was tapped; return true when handled (e.g. staff card opened). */
+  personTapped?(id: number): boolean;
 }
 
 interface Cell {
@@ -194,6 +196,7 @@ export class GameController {
     const person = this.view.pickPerson(sx, sy);
     if (person) {
       this.deselect();
+      if (this.ui.personTapped?.(person)) return;
       this.view.rig.follow(() => this.view.people.positionOf(person));
       this.ui.toast('🎥 Kamera folgt – zum Beenden wischen');
       return;

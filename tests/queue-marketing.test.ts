@@ -6,7 +6,7 @@ import { isOutside, queueSpot, queuedGroups, spawnGroup } from '../src/sim/guest
 import { campaignTraffic, dailyMarketingCost, discountFor, guestMix, marketingTraffic } from '../src/sim/marketing';
 import { createNewGame } from '../src/sim/scenarios';
 import { stepSim } from '../src/sim/sim';
-import { createSimState, deserialize, serialize, type SimState } from '../src/sim/state';
+import { SAVE_VERSION, createSimState, deserialize, serialize, type SimState } from '../src/sim/state';
 import { placeObject } from '../src/sim/world';
 
 function step(s: SimState, n: number): void {
@@ -149,7 +149,7 @@ describe('save migration', () => {
     delete old.campaigns;
     delete old.promotions;
     const loaded = deserialize(JSON.stringify(old));
-    expect(loaded.version).toBe(8);
+    expect(loaded.version).toBe(SAVE_VERSION);
     expect(loaded.campaigns).toEqual(['newspaper']);
     expect(loaded.promotions).toEqual([]);
   });

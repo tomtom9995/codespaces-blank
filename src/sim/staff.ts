@@ -75,6 +75,9 @@ export function hireStaff(
     stage: 'go',
     timer: 0,
     targetId: 0,
+    doneToday: 0,
+    breakTicks: 0,
+    breakUsed: false,
   };
   teleport(state, s, state.waitCell);
   state.staff.push(s);
@@ -105,6 +108,17 @@ export function fireStaff(state: SimState, id: number): boolean {
   releaseTask(state, s);
   state.staff = state.staff.filter((m) => m.id !== id);
   return true;
+}
+
+/** Sends a staff member on their daily break (current task goes back to the queue). */
+export function sendOnBreak(state: SimState, id: number): 'ok' | 'notFound' | 'used' {
+  const s = state.staff.find((m) => m.id === id);
+  if (!s) return 'notFound';
+  if (s.breakUsed || s.breakTicks > 0) return 'used';
+  releaseTask(state, s);
+  s.breakTicks = CONFIG.breakTicks;
+  s.breakUsed = true;
+  return 'ok';
 }
 
 /** The host waits beside the queue spot, just inside the door. */
@@ -177,6 +191,13 @@ function orderById(state: SimState, id: number): Order | undefined {
 
 export function stepStaff(state: SimState): void {
   for (const s of state.staff) {
+    if (s.breakTicks > 0) {
+      // On break: no new tasks, mood recovers.
+      s.breakTicks -= 1;
+      s.morale = Math.min(1, s.morale + CONFIG.breakMorale / CONFIG.breakTicks);
+      moveWalker(state, s, walkSpeed(s));
+      continue;
+    }
     if (s.role === 'host' && !s.taskId) {
       assign(state, s);
       if (!s.taskId) goToHostSpot(state, s);
@@ -292,6 +313,7 @@ function work(state: SimState, s: Staff): void {
     return;
   }
   finishStage(state, s, t);
+  if (!state.tasks.some((x) => x.id === t.id)) s.doneToday += 1;
 }
 
 function stageDuration(state: SimState, t: Task, stage: Staff['stage'], s: Staff): number {
@@ -442,4 +464,44 @@ export function reopenSkippedTasks(state: SimState): void {
 export function isCarrying(state: SimState, s: Staff): boolean {
   const t = state.tasks.find((x) => x.id === s.taskId);
   return !!t && ((t.kind === 'serve' && s.stage !== 'go') || (t.kind === 'cook' && s.stage === 'goDeliver'));
+}
+
+/** "Tisch 3": tables numbered in placement order. */
+export function tableNumber(state: SimState, id: number): number {
+  const tables = state.objects.filter((o) => o.type === 'table2' || o.type === 'table4');
+  return tables.findIndex((o) => o.id === id) + 1;
+}
+
+/** What the staff member is doing right now, in German. */
+export function taskText(state: SimState, s: Staff): string {
+  if (s.breakTicks > 0) return '☕ macht Pause';
+  const t = state.tasks.find((x) => x.id === s.taskId);
+  if (!t) {
+    if (s.role === 'host') return '💁 wartet an der Tür auf Gäste';
+    return s.role === 'cook' ? '🍳 wartet am Herd auf Bestellungen' : '🧍 wartet an der Theke';
+  }
+  const group = state.groups.find((g) => g.id === t.ref);
+  const order = state.orders.find((o) => o.id === t.ref);
+  const table = (id: number | undefined) => {
+    const n = id ? tableNumber(state, id) : 0;
+    return n > 0 ? `Tisch ${n}` : 'den Tisch';
+  };
+  const out = s.stage === 'goDeliver' || s.stage === 'deliver';
+  switch (t.kind) {
+    case 'takeOrder':
+      return `📝 nimmt die Bestellung an ${table(group?.tableId)} auf`;
+    case 'collect':
+      return `💶 kassiert an ${table(group?.tableId)}`;
+    case 'clean':
+      return out ? '🍽️ bringt das Geschirr zur Theke' : `🧽 räumt ${table(t.ref)} ab`;
+    case 'seat':
+      return out ? `🚶 führt Gäste zu ${table(group?.tableId)}` : '👋 holt Gäste an der Tür ab';
+    case 'serve':
+      return out ? `🍲 serviert an ${table(order?.tableId)}` : '🍲 holt das Essen an der Theke';
+    case 'cook': {
+      if (out) return '🍽️ bringt die Teller zur Theke';
+      const names = (order?.dishes ?? []).map((id) => recipeOf(state, id)?.name ?? id);
+      return names.length ? `🍳 kocht ${[...new Set(names)].join(', ')}` : '🍳 kocht';
+    }
+  }
 }
