@@ -3,6 +3,7 @@ import { GameController } from './app/game';
 import { parseParams } from './app/params';
 import { toPersonViews } from './app/people';
 import { clearSave, getPref, loadGame, saveGame, setPref } from './app/save';
+import { decodeSave, encodeSave } from './app/saveCode';
 import { AutoQuality, QUALITY_LABEL, autoStart, storedQuality, type QualityPref } from './app/quality';
 import { updateGlow } from './render/meshes';
 import { bindTouchInput } from './input/touch';
@@ -282,6 +283,23 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onToggleTidy: () => setPref('tidy', getPref('tidy') === 'spread' ? 'compact' : 'spread'),
     tidyLabel: () => (getPref('tidy') === 'spread' ? '🧹 Aufräumen: gleichmäßig verteilt' : '🧹 Aufräumen: kompakt (mehr Platz)'),
     voiceLabel: () => voice.label,
+    onExport: () => encodeSave(sim),
+    onImport: async (code) => {
+      try {
+        const loaded = await decodeSave(code);
+        if (loaded.phase === 'gameOver') return 'Dieser Spielstand ist schon pleite.';
+        // Same as a new game: the old state must not be saved over the loaded one.
+        leaving = true;
+        if (!saveGame(loaded)) {
+          leaving = false;
+          return 'Speichern nicht möglich (privater Modus?).';
+        }
+        location.href = location.pathname + (params.debug ? '?debug=1' : '');
+        return null;
+      } catch (e) {
+        return (e as Error).message;
+      }
+    },
   });
   const report = mountReport(uiRoot, {
     onNextDay: () => {
