@@ -466,7 +466,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 
 | Schritt | Thema | Inhalt / Abnahme |
 |---|---|---|
-| [ ] P0 | Design-Audit | Jedes System, jeden Schalter und jede Option prüfen: Gibt es einen spürbaren Vor- und Nachteil? Ergebnis als Tabelle `docs/design-audit.md` (System · Problem · Maßnahme), noch ohne Code |
+| [x] P0 | Design-Audit | Jedes System, jeden Schalter und jede Option prüfen: Gibt es einen spürbaren Vor- und Nachteil? Ergebnis als Tabelle `docs/design-audit.md` (System · Problem · Maßnahme), noch ohne Code |
 | [ ] P0b-1 | Kündigungen unübersehbar | Meldung im Ereignis-Feed und Toast mit Grund, Vorwarnung (Symbol in Liste und an Figur), Reaktion (Gespräch/Gehalt/Schicht mit Erfolgschance), Abschnitt „Personal“ im Tagesbericht. Abnahme: auch bei 4× und geschlossenem Panel nicht zu übersehen |
 | [ ] P0b-2 | Level 1: Platz und Limit | Grundfläche passend zum Tischlimit (Platz-Test im Balancing), Meldung „zu klein“ nur mit konkretem Weg (noch X ★ / Y Gäste), optional Hinterzimmer als Zwischenschritt |
 | [ ] P0b-3 | Terrasse in Ausbaustufen | Automatisch bestückt; Stufen Einfach / Gemütlich (Heizpilze) / Wetterfest / Premium mit Plätzen, Öffnungstagen, Zufriedenheit und Energiekosten |
@@ -972,3 +972,16 @@ P7 – Anonyme Spielstatistiken
 Danach (bestehender Backlog)
 • B1 Balancing über 30 Spieltage (nach P0–P3 neu aufsetzen), B6 Spielstand Export/Import (vorziehen), B2 Tipps, B3 Aufräumen, B4 Ausweichen, B5 Lieferanten-Ereignisse, B7 Erfolge. B8 Filialen zurückgestellt.
 • Später: Capacitor-Verpackung für iPad, iPhone und Mac, Speichern in der App statt im Browser.
+
+**P0 erledigt:** `docs/design-audit.md` prüft alle 47 Commands, Optionen, Katalog und Inhalte gegen die Regel „Vor- und Nachteil“.
+- **Ursachen der Spieltest-Befunde:** Die Kündigung fällt über Nacht, ihr Toast liegt unter dem Tagesbericht, und sie wird nirgends protokolliert. Im Startlokal passen nur bei sehr dichter Anordnung 5 Tische, und das Umzug-Schild hängt dauerhaft. Die Theke ist intern der Küchenpass.
+- **Maßnahmen:**
+  - Kartenzahlung wird ein Ereignis.
+  - Das Nebengeschäft wird zu „Ladenlokal nebenan“ mit Hinterzimmer, Untervermietung oder Café.
+  - Der Club bekommt 3 Konzepte statt 5 Regler.
+  - Entlassen kostet eine Abfindung.
+  - Pausen laufen automatisch.
+  - Der Aufräum-Stil wird gestrichen.
+  - Die Wirkung von Werbung und Aktionen wird im Bericht sichtbar.
+  - Erfolge bekommen Belohnungen.
+- **Offene Fragen an den Nutzer:** Filialen-Tab ausblenden? Nebengeschäft umbauen oder streichen?
