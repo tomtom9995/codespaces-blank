@@ -364,6 +364,9 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
         case 'skillUp':
           toast(`${e.name} ist besser geworden: ${'★'.repeat(e.skill)}`);
           break;
+        case 'regularWish':
+          toast(`💭 Stammgast ${e.name}: ${e.text}`);
+          break;
         case 'staffSick':
           toast(`🤒 ${e.name} hat sich heute krankgemeldet`);
           break;

@@ -240,7 +240,7 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | [x] S1b | optional: Schichtplan, Pausen, Krankmeldungen, Porträt | S1 |
 | [x] S2a | Story: Fußball-EM, Hochzeits-Großbuchung, Streik | S2 |
 | [x] S2b | Story: Erbschaft/Investor, Lebensmittelpreise, Food-Truck-Festival | S2 |
-| [ ] S2c | Stammgäste mit Namen und Mini-Quests, Image-Kopplung an Zutaten und Preise | S2 |
+| [x] S2c | Stammgäste mit Namen und Mini-Quests, Image-Kopplung an Zutaten und Preise | S2 |
 | [ ] S3a | prozedurale Musik (Tageszeit, Andrang, Club, Stinger), Lautstärke Musik/Effekte | S3 |
 | [ ] S4a | Vorlesen per Web Speech API (Story, Gäste, Oberkellner), abschaltbar, Untertitel bleiben | S4 |
 | [ ] S4b | optional: natürliche KI-Stimmen (vorher Kosten, Key und Proxy mit dem Nutzer klären) | S4 |
@@ -460,7 +460,7 @@ Reihenfolge nach Wirkung aufs Spielgefühl:
 ## Offene Spielwünsche (nach den Grafik-Paketen, `src/sim` erlaubt)
 - [ ] Passanten und Gäste weichen einander aus, statt durcheinander zu laufen (Kollision bzw. Reservierung von Zellen).
 - [x] Weitere Story-Stränge, zum Beispiel Fußball-EM mit Public Viewing, Erbschaft oder Filialangebot, Gewerkschaft und Streik, Lebensmittelpreise, Hochzeitsfeier als Großbuchung (S2a/S2b).
-- [ ] Image-Ebene vertiefen: Speisekarte bzw. Zutaten verschieben das Image automatisch (Billigzutaten → Imbiss, Premium → Feinschmecker).
+- [x] Image-Ebene vertiefen: Speisekarte bzw. Zutaten verschieben das Image automatisch (Billigzutaten → Imbiss, Premium → Feinschmecker) (S2c).
 - [x] Personal antippen → Detailkarte (Name, Können, Stimmung, aktuelle Aufgabe), Pausen (S1a). Schichten offen (S1b).
 
 ### Ideen für später
@@ -493,8 +493,8 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
 - [x] **Erbschaft bzw. Investor:** Geldspritze gegen Gewinnbeteiligung oder Auflagen.
 - [x] **Lebensmittelpreise steigen:** Einsatz +X % für Wochen – Preise anheben oder Marge opfern.
 - [x] **Food-Truck-Festival:** eigenen Truck mieten (Nebengeschäft auf Zeit).
-- [ ] **Stammgast-Geschichten:** wiederkehrende Gäste mit Namen, eigenen Wünschen und Mini-Quests.
-- [ ] **Image-Kopplung:** Billigzutaten bzw. Premium verschieben das Image automatisch ein wenig, ebenso Preise.
+- [x] **Stammgast-Geschichten:** wiederkehrende Gäste mit Namen, eigenen Wünschen und Mini-Quests.
+- [x] **Image-Kopplung:** Billigzutaten bzw. Premium verschieben das Image automatisch ein wenig, ebenso Preise.
 
 ### S3 Musik
 - [ ] Ruhige, prozedurale Hintergrundmusik über WebAudio, ohne Dateien. Alternativ CC0-Loops unter `public/audio/` (nur nach Rückfrage).
@@ -672,3 +672,8 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Erbschaft von Großtante Erna: 4.000 € oder 1.500 € plus Ernas Rezepte (Qualität und Ruf).
   - Lebensmittelpreise +15 % für 14 Tage: Karte +10 %, Marge opfern oder billiger einkaufen.
   - Food-Truck-Festival: 500 € Miete, Ertrag nach Kochkönnen und Ruf, Köche müde.
+
+- **2026-12-02 · S2c erledigt:**
+  - Drei Stammgäste mit Namen (`sim/regulars.ts`, eigene deterministische Zufallsquelle, damit die Haupt-Sequenz unverändert bleibt). Morgens gelegentlich ein Wunsch (Gericht auf die Karte oder Ambiente 60 %); erfüllt → Treue +1, Ruf +2; nach 7 Tagen offen → Treue −1. Treue über dem Start bringt Gäste (+1,5 % je Punkt).
+  - Image driftet jeden Abend zu Zutaten- und Preisniveau.
+  - Tab „Stamm“ im Restaurant-Check mit Herzen, Wünschen und Image-Skala (Ist und Ziel). SAVE_VERSION 19.

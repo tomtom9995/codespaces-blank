@@ -85,6 +85,11 @@ function image(state: SimState, delta: number): void {
   state.story.image = clamp(state.story.image + delta, -1, 1);
 }
 
+/** For other sim modules (regulars, …): add or replace a timed modifier. */
+export function addStoryModifier(state: SimState, m: Omit<Modifier, 'until'>, days: number): void {
+  addModifier(state, m, days);
+}
+
 function addModifier(state: SimState, m: Omit<Modifier, 'until'>, days: number): void {
   state.story.modifiers = state.story.modifiers.filter((x) => x.id !== m.id);
   state.story.modifiers.push({ ...m, until: days >= PERMANENT ? PERMANENT : state.day + days - 1 });

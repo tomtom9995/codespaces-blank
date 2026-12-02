@@ -1,3 +1,4 @@
+import { createRegulars, type Regular } from './regulars';
 import { createDelivery, type DeliveryState } from './delivery';
 import { placeFixtures } from './fixtures';
 import { levelFor } from './career';
@@ -47,7 +48,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 18;
+export const SAVE_VERSION = 19;
 
 export interface PlacedObject {
   id: number;
@@ -266,7 +267,8 @@ export type SimEvent =
   | { type: 'deliveryOut'; amount: number }
   | { type: 'trainingDone'; name: string; course: string }
   | { type: 'moved'; title: string }
-  | { type: 'staffSick'; name: string };
+  | { type: 'staffSick'; name: string }
+  | { type: 'regularWish'; name: string; text: string };
 
 export interface SimStats {
   guestsServed: number;
@@ -467,6 +469,8 @@ export interface SimState {
   /** Career level (1 = small new opening … 4 = institution) and when each was reached. */
   career: { level: number; history: { level: number; day: number }[] };
   delivery: DeliveryState;
+  /** Regular guests with names, loyalty and wishes. */
+  regulars: Regular[];
   /** Why the game ended: three loss days, or the bank pulled the plug. */
   gameOverReason: 'loss' | 'insolvency' | null;
   /** Events emitted since the last drain (consumed by UI/render). */
@@ -598,6 +602,7 @@ export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SE
     finance: createFinance(),
     career: { level: 1, history: [{ level: 1, day: 1 }] },
     delivery: createDelivery(),
+    regulars: [],
     gameOverReason: null,
     events: [],
   };
@@ -792,6 +797,11 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
       m.sick = false;
     }
     save.version = 18;
+  }
+  if (save.version === 18) {
+    // v18 → v19: regular guests.
+    save.regulars = createRegulars(save as unknown as SimState);
+    save.version = 19;
   }
   return save;
 }

@@ -1694,3 +1694,34 @@ body {
   font-weight: 800;
   box-shadow: 0 1px 3px rgba(74, 58, 50, 0.3);
 }
+
+/* ---------- Regulars & image ---------- */
+.row-sub.wish {
+  color: #8a5d10;
+  font-weight: 600;
+}
+.image-scale {
+  position: relative;
+  height: 12px;
+  margin: 10px 6px 6px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #f2c48a, #e8dccb 50%, #b9a6d6);
+}
+.image-dot,
+.image-aim {
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.image-dot {
+  background: #4a3a32;
+  border: 3px solid #fffaf2;
+  box-shadow: 0 1px 4px rgba(74, 58, 50, 0.4);
+}
+.image-aim {
+  border: 2px dashed #4a3a32;
+  background: transparent;
+}
