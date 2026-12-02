@@ -1379,3 +1379,23 @@ body {
   min-height: 48px;
   font-size: 14px;
 }
+
+/* Shown when the 3D view cannot be drawn at all. */
+.render-error {
+  position: absolute;
+  left: calc(var(--safe-left) + 12px);
+  right: calc(var(--safe-right) + 12px);
+  top: 40%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #fffaf2;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+  z-index: 40;
+  user-select: text;
+}
+.render-error .row-sub {
+  word-break: break-word;
+}

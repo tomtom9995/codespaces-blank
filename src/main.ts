@@ -2,7 +2,7 @@ import './style.css';
 import { GameController } from './app/game';
 import { parseParams } from './app/params';
 import { toPersonViews } from './app/people';
-import { clearSave, loadGame, saveGame, setPref } from './app/save';
+import { clearSave, getPref, loadGame, saveGame, setPref } from './app/save';
 import { AutoQuality, QUALITY_LABEL, autoStart, storedQuality, type QualityPref } from './app/quality';
 import { updateGlow } from './render/meshes';
 import { bindTouchInput } from './input/touch';
@@ -76,7 +76,8 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     qParam === 'low' || qParam === 'medium' || qParam === 'high' ? qParam : storedQuality();
   const quality = qualityPref === 'auto' ? autoStart() : qualityPref;
   // ?webgl=1 forces the WebGL2 backend (for comparisons / troubleshooting).
-  const forceWebGL = new URLSearchParams(location.search).get('webgl') === '1';
+  // A device where WebGPU failed before keeps using WebGL2 (see the render loop).
+  const forceWebGL = new URLSearchParams(location.search).get('webgl') === '1' || getPref('webglFallback') === '1';
   loading.show(`${sim.setup.name} öffnet`);
   loading.step('Grafik wird gestartet …', 0.15);
   const view = await createView(canvas, sim.grid.width, sim.grid.depth, cellOf(sim.grid, sim.entrance), quality, forceWebGL);
@@ -370,6 +371,47 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   let frameNo = 0;
 
   let renderFailed = false;
+  let failStreak = 0;
+  let okFrames = 0;
+  /** Rendering keeps failing: retry once on WebGL2, otherwise show the error on screen. */
+  const onRenderError = (err: unknown) => {
+    if (!renderFailed) console.error('Render-Fehler', err);
+    renderFailed = true;
+    failStreak++;
+    if (failStreak !== 20) return;
+    const text = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    if (view.backend === 'WebGPU' && getPref('webglFallback') !== '1') {
+      setPref('webglFallback', '1');
+      persist();
+      loading.show('Grafik wird umgestellt');
+      loading.step('WebGPU klappt hier nicht – starte mit WebGL …', 0.3);
+      setTimeout(() => location.reload(), 600);
+      return;
+    }
+    const box = el('div', 'render-error');
+    box.append(
+      el('div', 'row-title', '⚠️ Die 3D-Ansicht kann nicht gezeichnet werden'),
+      el('div', 'row-sub', `${view.backend} · ${QUALITY_LABEL[view.quality]} · ${text}`),
+      button('btn small', 'Grafik auf Niedrig & neu laden', () => {
+        setPref('quality', 'low');
+        persist();
+        location.reload();
+      }),
+    );
+    uiRoot.append(box);
+  };
+  // WebGPU reports most GPU problems asynchronously instead of throwing:
+  // validation errors and a lost device (e.g. out of memory on phones).
+  const device = (view.renderer.backend as { device?: GPUDevice | null }).device;
+  if (device) {
+    device.addEventListener('uncapturederror', (e) => {
+      const ev = e as GPUUncapturedErrorEvent;
+      for (let i = 0; i < 20; i++) onRenderError(new Error(ev.error.message));
+    });
+  }
+  view.renderer.onDeviceLost = (info: { message?: string; reason?: string | null }) => {
+    for (let i = 0; i < 20; i++) onRenderError(new Error(`GPU verloren: ${info.reason ?? ''} ${info.message ?? ''}`));
+  };
   function frame(now: number): void {
     requestAnimationFrame(frame);
     const dt = Math.min((now - last) / 1000, 0.25);
@@ -419,10 +461,11 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     updateGlow(view.daylight.lamps);
     try {
       view.render(dt);
+      if (++okFrames > 30) failStreak = 0;
     } catch (err) {
-      // Never let one bad frame stop the loop; report it once.
-      if (!renderFailed) console.error('Render-Fehler', err);
-      renderFailed = true;
+      // Never let one bad frame stop the loop.
+      okFrames = 0;
+      onRenderError(err);
     }
     // A few real frames on screen → the loading screen fades out.
     if (frameNo === 3) loading.hide();
