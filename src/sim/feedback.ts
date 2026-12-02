@@ -1,4 +1,4 @@
-import { inTraining } from './training';
+import { onDuty } from './shifts';
 import { CATALOG } from './catalog';
 import { SEGMENTS } from './content';
 import type { Group, Metrics, SatisfactionScores, SimState } from './state';
@@ -13,7 +13,7 @@ export function ambienceScore(state: SimState): number {
 
 /** Whether a host is working (and in a usable mood). */
 export function hasHost(state: SimState): boolean {
-  return state.staff.some((s) => s.role === 'host' && s.morale > 0.15 && !inTraining(s));
+  return state.staff.some((s) => s.role === 'host' && s.morale > 0.15 && onDuty(state, s));
 }
 
 const EMA = 0.15;

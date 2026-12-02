@@ -25,6 +25,7 @@ import { startLeaving } from './guests';
 import { unlockFixture, type FixtureError } from './fixtures';
 import { cancelDelivery, setDeliveryPaused, signDelivery } from './delivery';
 import { bookCourse } from './training';
+import { setShift, type Shift } from './shifts';
 import { planMove, type MoveId } from './relocation';
 import {
   blockedObjects,
@@ -56,6 +57,7 @@ export type Command =
   | { type: 'acceptDeal'; id: number }
   | { type: 'unlockFixture'; id: number }
   | { type: 'signDelivery' }
+  | { type: 'setShift'; id: number; shift: Shift }
   | { type: 'relocate'; to: MoveId | null }
   | { type: 'bookCourse'; staffId: number; course: string }
   | { type: 'pauseDelivery'; paused: boolean }
@@ -127,6 +129,8 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
       const r = planMove(state, cmd.to);
       return r === true ? { ok: true } : fail(r);
     }
+    case 'setShift':
+      return setShift(state, cmd.id, cmd.shift) ? { ok: true } : fail('notFound');
     case 'bookCourse': {
       const r = bookCourse(state, cmd.staffId, cmd.course);
       return r === true ? { ok: true } : fail(r);

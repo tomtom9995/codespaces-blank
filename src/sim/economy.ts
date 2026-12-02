@@ -14,6 +14,7 @@ import { payLoans } from './bank';
 import { runPlannedMove } from './relocation';
 import { settleDelivery } from './delivery';
 import { advanceTrainings, startTrainings } from './training';
+import { SHIFT_INFO, morningSickCalls } from './shifts';
 import { checkCareer } from './career';
 import { overdraftInterest, overdraftLimit, refreshOffers, settleDeals } from './deals';
 
@@ -26,7 +27,7 @@ function note(state: SimState, icon: string, text: string): void {
 
 /** Wages are agreed for 12 hours; longer opening hours cost more. */
 export function dailyWages(state: SimState): number {
-  return Math.round(state.staff.reduce((sum, s) => sum + s.wage, 0) * hoursFactor(state));
+  return Math.round(state.staff.reduce((sum, s) => sum + s.wage * SHIFT_INFO[s.shift ?? 'full'].wage, 0) * hoursFactor(state));
 }
 
 export const CARD_TERMINAL_PER_DAY = 4;
@@ -237,6 +238,7 @@ export function startNextDay(state: SimState): boolean {
   generateCandidates(state);
   refreshOffers(state);
   startTrainings(state);
+  morningSickCalls(state);
   generateReservations(state);
   storyMorning(state);
   return true;

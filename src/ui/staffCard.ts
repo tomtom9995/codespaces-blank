@@ -1,3 +1,5 @@
+import { SHIFT_INFO, shiftHours, type Shift } from '../sim/shifts';
+import { formatHour } from '../sim/calendar';
 import { courseBlocked, coursesFor } from '../sim/training';
 import { CONFIG } from '../sim/config';
 import { moraleForecast } from '../sim/economy';
@@ -14,6 +16,7 @@ export interface StaffCardHandlers {
   onFire(id: number): void;
   onFollow(id: number): void;
   onCourse(id: number, course: string): void;
+  onShift(id: number, shift: Shift): void;
 }
 
 const ROLE_ICON = { waiter: '🤵', cook: '👨‍🍳', host: '💁', bartender: '🍸', delivery: '🛵' } as const;
@@ -36,7 +39,7 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
       return;
     }
     const reasons = moraleForecast(s, m);
-    const key = [m.trainings.join(), m.trainingDays, m.trainingPending, Math.round(s.cash / 100), m.skill, m.xp, m.wage, Math.round(m.morale * 50), m.doneToday, m.breakTicks > 0, m.breakUsed, taskText(s, m), fireArmed, reasons.map((r) => r.label).join()].join('|');
+    const key = [m.shift, m.sick, m.trainings.join(), m.trainingDays, m.trainingPending, Math.round(s.cash / 100), m.skill, m.xp, m.wage, Math.round(m.morale * 50), m.doneToday, m.breakTicks > 0, m.breakUsed, taskText(s, m), fireArmed, reasons.map((r) => r.label).join()].join('|');
     if (key === lastKey) return;
     lastKey = key;
     sheet.setTitle(`${ROLE_ICON[m.role]} ${m.name}`);
@@ -47,10 +50,15 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
     const fair = fairWage(m.role, m.skill);
     const out: HTMLElement[] = [];
 
-    // Role, skill and experience.
+    // Portrait, role, skill and experience.
     const need = 25 * m.skill;
     const skill = el('div', 'card-block');
-    skill.append(el('div', 'row-title', `${ROLE_NAMES[m.role]} · ${skillStars(m.skill)}`));
+    const head = el('div', 'staff-head');
+    const info = el('div', 'staff-head-info');
+    info.append(el('div', 'row-title', `${ROLE_NAMES[m.role]} · ${skillStars(m.skill)}`));
+    if (m.sick) info.append(el('div', 'row-sub bad-text', '🤒 Heute krankgemeldet (Lohn läuft weiter)'));
+    head.append(portrait(m), info);
+    skill.append(head);
     if (m.skill < 5) {
       const xp = el('div', 'mood-line');
       xp.append(el('span', 'mood-text', `Erfahrung ${m.xp}/${need}`), meter(m.xp / need));
@@ -87,6 +95,27 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
         `Lohn ${formatMoney(m.wage)}/Tag · fair ${formatMoney(fair)} (${formatSigned(m.wage - fair)})`,
       ),
     );
+
+    // Shift plan.
+    const shiftBlock = el('div', 'card-block');
+    shiftBlock.append(el('div', 'section-title', '🗓️ Schicht'));
+    const shifts = el('div', 'select-actions');
+    for (const sh of ['full', 'early', 'late'] as const) {
+      const [from, to] = shiftHours(s, sh);
+      const b = button(`btn small ${m.shift === sh ? 'active' : ''}`, `${SHIFT_INFO[sh].icon} ${SHIFT_INFO[sh].label}`, () => h.onShift(m.id, sh));
+      b.title = `${formatHour(from)}–${formatHour(Math.min(to, s.hours.close))}`;
+      shifts.append(b);
+    }
+    const [from, to] = shiftHours(s, m.shift);
+    shiftBlock.append(
+      shifts,
+      el(
+        'div',
+        'row-sub',
+        `${formatHour(from)}–${formatHour(Math.min(to, s.hours.close))} Uhr · Halbe Schichten kosten 60 % Lohn – gut für den Mittags- oder Abendandrang.`,
+      ),
+    );
+    out.push(shiftBlock);
 
     // Training pyramid: top tier first, like a pyramid.
     const edu = el('div', 'card-block');
@@ -167,4 +196,26 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
     },
     close: () => sheet.close(),
   };
+}
+
+const ROLE_COLOR: Record<Staff['role'], string> = {
+  waiter: '#3d4452',
+  cook: '#e8e2d8',
+  host: '#8e3b46',
+  bartender: '#1f2a24',
+  delivery: '#e9732e',
+};
+
+/** Small round portrait: outfit colour, role icon and initials (cached per person). */
+function portrait(m: Staff): HTMLElement {
+  const box = el('div', 'portrait');
+  box.style.background = ROLE_COLOR[m.role];
+  box.style.color = m.role === 'cook' ? '#4a3a32' : '#fffaf2';
+  const initials = m.name
+    .split(' ')
+    .map((p) => p[0] ?? '')
+    .join('')
+    .slice(0, 2);
+  box.append(el('span', 'portrait-icon', ROLE_ICON[m.role]), el('span', 'portrait-initials', initials));
+  return box;
 }

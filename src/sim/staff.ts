@@ -9,6 +9,8 @@ import type { Order, SimState, Staff, Task } from './state';
 import { createTask, nextOpenTask, removeTask } from './tasks';
 import { handOver } from './delivery';
 import { inTraining, trainingQuality, trainingSpeed } from './training';
+import { SHIFT_INFO, onDuty, shiftHours } from './shifts';
+import { formatHour } from './calendar';
 import { tableNumberOf } from './tables';
 import { computeSeating, objectById } from './world';
 
@@ -89,6 +91,8 @@ export function hireStaff(
     trainingCourse: null,
     trainingDays: 0,
     trainingPending: false,
+    shift: 'full',
+    sick: false,
   };
   teleport(state, s, state.waitCell);
   state.staff.push(s);
@@ -202,8 +206,11 @@ function orderById(state: SimState, id: number): Order | undefined {
 
 export function stepStaff(state: SimState): void {
   for (const s of state.staff) {
-    // Away on a training course today.
-    if (inTraining(s)) continue;
+    // Off shift, sick or on a course: not in the restaurant (a running task goes back to the queue).
+    if (!onDuty(state, s)) {
+      if (s.taskId) releaseTask(state, s);
+      continue;
+    }
     if (s.breakTicks > 0) {
       // On break: no new tasks, mood recovers.
       s.breakTicks -= 1;
@@ -493,6 +500,11 @@ export const tableNumber = tableNumberOf;
 /** What the staff member is doing right now, in German. */
 export function taskText(state: SimState, s: Staff): string {
   if (inTraining(s)) return '🎓 auf Schulung';
+  if (s.sick) return '🤒 krankgemeldet';
+  if (!onDuty(state, s)) {
+    const [from, to] = shiftHours(state, s.shift);
+    return `🏠 hat frei (${SHIFT_INFO[s.shift].label} ${formatHour(from)}–${formatHour(Math.min(to, state.hours.close))})`;
+  }
   if (s.breakTicks > 0) return '☕ macht Pause';
   const t = state.tasks.find((x) => x.id === s.taskId);
   if (!t) {
@@ -532,5 +544,5 @@ export function hasBar(state: SimState): boolean {
 
 /** The bar is open: unlocked and a bartender in a working mood. */
 export function barOpen(state: SimState): boolean {
-  return hasBar(state) && state.staff.some((m) => m.role === 'bartender' && m.morale > 0.15 && m.breakTicks === 0 && !inTraining(m));
+  return hasBar(state) && state.staff.some((m) => m.role === 'bartender' && m.morale > 0.15 && m.breakTicks === 0 && onDuty(state, m));
 }
