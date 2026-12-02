@@ -20,7 +20,8 @@ import { SHIFT_INFO, morningSickCalls } from './shifts';
 import { regularsEvening, regularsMorning } from './regulars';
 import { checkCareer } from './career';
 import { overdraftInterest, overdraftLimit, refreshOffers, settleDeals } from './deals';
-import { hasBackroom } from './zones';
+import { hasBackroom, outdoorOpen } from './zones';
+import { outdoorDayCost } from './outdoor';
 
 /** A line for tonight's report and the news log. */
 function note(state: SimState, icon: string, text: string): void {
@@ -159,6 +160,9 @@ export function endDay(state: SimState): DayReport {
   ds.cardFees = round2(ds.cardFees + card);
   state.cash -= card;
   state.cash += ds.annex + ds.club;
+  // Terrace fee and energy for heaters/lights on days the outdoor areas were open.
+  ds.outdoor = (['terrace', 'garden'] as const).reduce((sum, z) => sum + (outdoorOpen(state, z) ? outdoorDayCost(state, z) : 0), 0);
+  state.cash -= ds.outdoor;
   const wages = dailyWages(state);
   const rent = dailyRent(state);
   const marketing = dailyMarketing(state);
@@ -192,7 +196,8 @@ export function endDay(state: SimState): DayReport {
       ds.loanInterest -
       ds.contracts -
       ds.deliveryFees -
-      ds.training,
+      ds.training -
+      (ds.outdoor ?? 0),
   );
   // An investor takes a share of a good day.
   const share = storyProfitShare(state);

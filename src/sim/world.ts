@@ -4,10 +4,10 @@ import { DIRS, cellIndex, inBounds } from './grid';
 import { findPath } from './pathfinding';
 import type { PlacedObject, SimState } from './state';
 import { levelInfo, tableCount } from './career';
-import { cellBuildable, cellOpen, edgeOpen, outsidePremises, premisesKey, reservedCells } from './zones';
+import { cellBuildable, cellOpen, edgeOpen, isOutdoorZone, outsidePremises, premisesKey, reservedCells, zoneAt } from './zones';
 
-export type PlaceError = 'outOfBounds' | 'occupied' | 'reserved' | 'noCash' | 'locked' | 'storage' | 'blocksPath' | 'tableLimit';
-export type SellError = 'notFound' | 'inUse' | 'fixtureLocked';
+export type PlaceError = 'outOfBounds' | 'occupied' | 'reserved' | 'noCash' | 'locked' | 'storage' | 'outdoorAuto' | 'blocksPath' | 'tableLimit';
+export type SellError = 'notFound' | 'inUse' | 'fixtureLocked' | 'outdoorAuto';
 export type Result<E> = { ok: true; id: number } | { ok: false; error: E };
 
 /** Flat cell indices covered by an object at the given placement. */
@@ -45,6 +45,8 @@ export function canPlace(
   const w = state.grid.width;
   if (cells.some((c) => outsidePremises(state, c % w, Math.floor(c / w)))) return 'storage';
   if (cells.some((c) => !cellBuildable(state, c % w, Math.floor(c / w)))) return 'locked';
+  // Terrace and garden furnish themselves with their stage.
+  if (cells.some((c) => isOutdoorZone(zoneAt(c % w, Math.floor(c / w))))) return 'outdoorAuto';
   if (cells.some((c) => state.occupancy[c] !== 0)) return 'occupied';
   if (isTable(type)) {
     const max = levelInfo(state).maxTables;
@@ -180,6 +182,7 @@ export function sellObject(state: SimState, id: number): Result<SellError> {
   const obj = state.objects[idx];
   if (!obj) return { ok: false, error: 'notFound' };
   if (obj.locked) return { ok: false, error: 'fixtureLocked' };
+  if (obj.auto) return { ok: false, error: 'outdoorAuto' };
   if (objectBusy(state, id)) {
     return { ok: false, error: 'inUse' };
   }

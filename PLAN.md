@@ -469,7 +469,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P0 | Design-Audit | Jedes System, jeden Schalter und jede Option prüfen: Gibt es einen spürbaren Vor- und Nachteil? Ergebnis als Tabelle `docs/design-audit.md` (System · Problem · Maßnahme), noch ohne Code |
 | [x] P0b-1 | Kündigungen unübersehbar | Meldung im Ereignis-Feed und Toast mit Grund, Vorwarnung (Symbol in Liste und an Figur), Reaktion (Gespräch/Gehalt/Schicht mit Erfolgschance), Abschnitt „Personal“ im Tagesbericht. Abnahme: auch bei 4× und geschlossenem Panel nicht zu übersehen |
 | [x] P0b-2 | Level 1: Platz und Limit | Grundfläche passend zum Tischlimit (Platz-Test im Balancing), Meldung „zu klein“ nur mit konkretem Weg (noch X ★ / Y Gäste), optional Hinterzimmer als Zwischenschritt |
-| [ ] P0b-3 | Terrasse in Ausbaustufen | Automatisch bestückt; Stufen Einfach / Gemütlich (Heizpilze) / Wetterfest / Premium mit Plätzen, Öffnungstagen, Zufriedenheit und Energiekosten |
+| [x] P0b-3 | Terrasse in Ausbaustufen | Automatisch bestückt; Stufen Einfach / Gemütlich (Heizpilze) / Wetterfest / Premium mit Plätzen, Öffnungstagen, Zufriedenheit und Energiekosten |
 | [ ] P0b-4 | Theke raus | Ausgabe und Kassieren über Küchenpass und Kellner; Bar bleibt als freischaltbares Element |
 | [ ] P0b-5 | Auslastung sichtbar (1) | HUD: Tische belegt/gesamt, Wartende, offene Bestellungen; Auslastung je Mitarbeiter mit Ampel (Liste und Figur); Engpass im Klartext |
 | [ ] P0b-6 | Auslastung sichtbar (2) | Heatmap (beliebte/gemiedene Tische, Laufwege), Tagesverlauf der Auslastung als Diagramm im Bericht |
@@ -1012,3 +1012,23 @@ Danach (bestehender Backlog)
   - ☕ Eigenes Café 3.000 €: bis ca. 120 € am Tag (3 Ausbaustufen), braucht eine eingeteilte Person, die dann im Restaurant fehlt (`annex.staffId`, `onDuty`). Ohne Person zu und mit Kosten.
 - **Spielstände:** `SAVE_VERSION` 21. Kiosk und Imbiss werden zum Café, das Startlokal wächst ohne Migration.
 - **Balancing-Bot:** Er stellt Herde an die Küchenwand und Tische nicht direkt vor Herd oder Pass.
+
+**P0b-3 erledigt:** Terrasse und Biergarten haben 4 Stufen statt Einzelmöbeln und Wochen-Genehmigung (`src/sim/outdoor.ts`).
+- **Stufen:**
+  - 1 Einfach: ab 10 °C, trocken, nicht im Winter.
+  - 2 Gemütlich: Heizpilze, Schirme, mehr Plätze; auch kühle, trockene Tage ab 3 °C; +3 % Zufriedenheit, 12 € Energie.
+  - 3 Wetterfest: Markise und Windschutz; auch bei Regen, nicht im Winter; +4 %, 18 €.
+  - 4 Premium: Lounge, Lichterketten, beheizte Überdachung; ganzjährig außer Schnee; +8 %, 30 €.
+- **Kosten und Freischaltung:**
+  - Terrasse 900 / 800 / 1.400 / 2.400 € (ab Stufe 2 / 2 / 3 / 3).
+  - Biergarten 2.800 / 1.800 / 2.400 / 3.600 € (ab Stufe 3 / 3 / 3 / 4, nur nach dem Umzug).
+  - Die Terrasse kostet 14 € Stadtgebühr pro offenem Tag. Gebühr und Energie stehen im Tagesbericht („Draußen“).
+- **Bestückung:**
+  - Feste Layouts mit Gang, keine Handarbeit (`furnishOutdoor`, Objekte mit `auto`).
+  - Platzieren draußen meldet `outdoorAuto`. Eigene Altmöbel werden beim nächsten Ausbau voll erstattet.
+  - Außentische zählen nicht zum Tischlimit.
+  - Umbau geht nicht, solange draußen Gäste sitzen (`outdoorBusy`).
+  - Der Hafen-Umzug bringt einen bestückten Hof.
+- **Optik:** ab Stufe 3 Markisen-Streifen und Glas-Windschutz auf der Terrasse, halbtransparente Sonnensegel im Garten; Premium mit Lichterkette.
+- **Spielstände:** `SAVE_VERSION` 22. Stand draußen schon ein Heizpilz, gilt das als Stufe 2.
+- **Tests:** `tests/outdoor.test.ts`.

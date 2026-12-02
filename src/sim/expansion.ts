@@ -1,5 +1,6 @@
 import { ANNEXES, annexBlocked, CLUB_CREW, CELLAR_DIG_COST, CLUB_BUILD_COST, MAX_ANNEX_LEVEL, MAX_CLUB_LEVEL, annexUpgradeCost, clubUpgradeCost } from './business';
-import { MAX_CLOSE, MIN_OPEN, season } from './calendar';
+import { MAX_CLOSE, MIN_OPEN } from './calendar';
+import { OUTDOOR_COSTS, OUTDOOR_LEVELS, furnishOutdoor, outdoorBusy, type OutdoorZone } from './outdoor';
 import { SMALL_ROOM, type AnnexKind, type ClubDj, type ClubNights, type SimState, type TipPolicy } from './state';
 import { isUnlocked } from './career';
 import { placeFixtures } from './fixtures';
@@ -14,12 +15,8 @@ export type ExpansionError =
   | 'hours'
   | 'levelLocked'
   | 'needsMove'
-  | 'backroomInUse';
-
-export const TERRACE_COSTS = [900, 700];
-export const GARDEN_COSTS = [2800, 2200];
-/** Weekly street-use permit per terrace level. */
-export const PERMIT_PER_WEEK = 110;
+  | 'backroomInUse'
+  | 'outdoorBusy';
 
 function pay(state: SimState, amount: number): ExpansionError | null {
   if (state.cash < amount) return 'noCash';
@@ -27,50 +24,34 @@ function pay(state: SimState, amount: number): ExpansionError | null {
   return null;
 }
 
-export function terraceCost(state: SimState): number | null {
-  return TERRACE_COSTS[state.expansions.terrace.level] ?? null;
+/** Price of the next stage (null = fully built). */
+export function outdoorCost(state: SimState, zone: OutdoorZone): number | null {
+  return OUTDOOR_COSTS[zone][state.expansions[zone].level] ?? null;
+}
+export const terraceCost = (state: SimState) => outdoorCost(state, 'terrace');
+export const gardenCost = (state: SimState) => outdoorCost(state, 'garden');
+
+/** Career level the next stage needs (null = fully built). */
+export function nextStageLevel(state: SimState, zone: OutdoorZone): number | null {
+  return OUTDOOR_LEVELS[zone][state.expansions[zone].level] ?? null;
 }
 
-export function buildTerrace(state: SimState): ExpansionError | null {
-  if (!isUnlocked(state, 'terrace')) return 'levelLocked';
-  const cost = terraceCost(state);
-  if (cost === null) return 'maxLevel';
-  const err = pay(state, cost);
+/** Builds the next stage of terrace or garden; it furnishes itself right away. */
+export function buildOutdoor(state: SimState, zone: OutdoorZone): ExpansionError | null {
+  const need = nextStageLevel(state, zone);
+  if (need === null) return 'maxLevel';
+  if (state.career.level < need) return 'levelLocked';
+  if (zone === 'garden' && state.premises === 'small') return 'needsMove';
+  if (outdoorBusy(state, zone)) return 'outdoorBusy';
+  const err = pay(state, outdoorCost(state, zone)!);
   if (err) return err;
-  state.expansions.terrace.level += 1;
+  state.expansions[zone].level += 1;
+  furnishOutdoor(state, zone);
   return null;
 }
 
-export function permitCost(state: SimState, weeks: number): number {
-  return PERMIT_PER_WEEK * Math.max(1, state.expansions.terrace.level) * weeks;
-}
-
-/** Books the terrace permit for whole weeks, starting today (or after the current permit). */
-export function bookPermit(state: SimState, weeks: number): ExpansionError | null {
-  const t = state.expansions.terrace;
-  if (t.level === 0) return 'needsTerrace';
-  if (season(state) === 'winter') return 'winter';
-  if (weeks < 1 || weeks > 4) return 'invalid';
-  const err = pay(state, permitCost(state, weeks));
-  if (err) return err;
-  t.permitUntil = Math.max(t.permitUntil, state.day - 1) + 7 * weeks;
-  return null;
-}
-
-export function gardenCost(state: SimState): number | null {
-  return GARDEN_COSTS[state.expansions.garden.level] ?? null;
-}
-
-export function buildGarden(state: SimState): ExpansionError | null {
-  if (!isUnlocked(state, 'garden')) return 'levelLocked';
-  if (state.premises === 'small') return 'needsMove';
-  const cost = gardenCost(state);
-  if (cost === null) return 'maxLevel';
-  const err = pay(state, cost);
-  if (err) return err;
-  state.expansions.garden.level += 1;
-  return null;
-}
+export const buildTerrace = (state: SimState) => buildOutdoor(state, 'terrace');
+export const buildGarden = (state: SimState) => buildOutdoor(state, 'garden');
 
 /** Use the shop next door – or convert it to another use (pays the new use's cost). */
 export function openAnnex(state: SimState, kind: AnnexKind): ExpansionError | null {

@@ -1802,3 +1802,10 @@ body {
   border-radius: 10px;
   padding: 8px;
 }
+
+/* Terrace / garden stage ladder */
+.stage-ladder { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 8px; }
+.stage-row { padding: 6px 8px; border-radius: 10px; border: 1px solid transparent; }
+.stage-row.done { opacity: 0.75; }
+.stage-row.next { border-color: var(--good, #3f9d5d); background: rgba(63, 157, 93, 0.08); }
+.stage-row.later { opacity: 0.55; }

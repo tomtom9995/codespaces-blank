@@ -6,7 +6,6 @@ import { setSpecial, type SpecialError } from './special';
 import { openBranch, setManager, switchBranch, transfer, type BranchError, type ManagerLevel } from './branches';
 import { decide } from './story';
 import {
-  bookPermit,
   buildClub,
   buildGarden,
   buildTerrace,
@@ -82,7 +81,6 @@ export type Command =
   | { type: 'setTipPolicy'; policy: TipPolicy }
   | { type: 'setCardPayment'; on: boolean }
   | { type: 'buildTerrace' }
-  | { type: 'bookPermit'; weeks: number }
   | { type: 'buildGarden' }
   | { type: 'openAnnex'; kind: AnnexKind }
   | { type: 'upgradeAnnex' }
@@ -232,8 +230,6 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
       return { ok: true };
     case 'buildTerrace':
       return done(buildTerrace(state));
-    case 'bookPermit':
-      return done(bookPermit(state, cmd.weeks));
     case 'buildGarden':
       return done(buildGarden(state));
     case 'openAnnex':
@@ -305,6 +301,8 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   levelLocked: 'Noch gesperrt – erst in einer höheren Stufe (Ziele unter ★)',
   needsMove: 'Dafür ist das Ladenlokal zu klein – erst umziehen (★ → Umzug)',
   backroomInUse: 'Erst das Hinterzimmer leer räumen',
+  outdoorBusy: 'Draußen sitzen gerade Gäste – nach Feierabend umbauen',
+  outdoorAuto: 'Draußen richtet sich alles mit der Ausbaustufe ein (🏢 Ausbau)',
   invalid: 'Gerade nicht möglich',
   menuFull: 'Die Karte ist voll (max. 8 Gerichte)',
   known: 'Rezept schon bekannt',

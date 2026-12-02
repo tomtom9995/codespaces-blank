@@ -27,7 +27,7 @@ export interface BuildBarHandlers {
   onClose(): void;
 }
 
-const CATEGORIES: Category[] = ['seating', 'kitchen', 'decor', 'outdoor'];
+const CATEGORIES: Category[] = ['seating', 'kitchen', 'decor'];
 
 /** Bottom sheet for build mode: category tabs, item strip, undo / rotate / done. */
 export function mountBuildBar(root: HTMLElement, h: BuildBarHandlers) {
