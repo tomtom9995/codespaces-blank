@@ -460,6 +460,10 @@ Reihenfolge = Priorität. Jeder Schritt: umsetzen, `npm run check` + `npm run bu
 | [x] B10 | Tagesgericht | Täglich wechselndes Tagesgericht mit Rabatt: lockt Gäste, verkauft übrige Zutaten, Stammgäste mögen es |
 | [x] B11 | Konkurrenz im Viertel | Ein Rivale eröffnet in der Nähe: Preiskampf, Abwerben von Personal, Reaktionen über Werbung/Qualität |
 | [x] B12 | Spielhilfe | „Wie funktioniert …?“-Seite: Ziele, Stufen, Geld, Gäste, Personal kurz erklärt (Optionen und Karriere-Panel) |
+| [ ] B13 | Stammgäste & Tagesgericht | Stammgäste wünschen sich mal ein bestimmtes Tagesgericht; Erfüllen gibt Treue (Rest aus B10) |
+| [ ] B14 | Filialleitung wählen | Beim Eröffnen günstige oder erfahrene Leitung (Lohn vs. Ergebnis), später austauschbar |
+| [ ] B15 | Saisonale Gerichte | Je Jahreszeit 1–2 Saisonrezepte (z. B. Spargel, Kürbis), nur in ihrer Saison bestellbar, Gäste lieben sie |
+| [ ] B16 | Leistung am Handy | Bildrate mit vielen Gästen messen (?bench=1), Figuren/Schatten bei Bedarf vereinfachen |
 | [ ] S4b | KI-Stimmen | wartet auf Nutzer (Kosten, API-Schlüssel, Proxy) – überspringen |
 
 ## Neue Nutzerwünsche (Dezember 2026) – nächste Pakete
