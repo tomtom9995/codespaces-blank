@@ -136,9 +136,14 @@ describe('staff depth', () => {
     const s = createNewGame(3);
     const cook = s.staff.find((m) => m.role === 'cook');
     if (!cook) throw new Error('no cook');
-    cook.morale = 0.05;
-    cook.busyTicks = CONFIG.dayTicks;
-    endDay(s);
+    // Quitting comes with a warning: three bad nights in a row.
+    for (let night = 1; night <= 3; night++) {
+      cook.morale = 0.05;
+      cook.busyTicks = CONFIG.dayTicks;
+      endDay(s);
+      if (night < 3) expect(s.staff.some((m) => m.id === cook.id)).toBe(true);
+      s.phase = 'running';
+    }
     expect(s.staff.some((m) => m.id === cook.id)).toBe(false);
     expect(s.events.some((e) => e.type === 'staffQuit')).toBe(true);
   });

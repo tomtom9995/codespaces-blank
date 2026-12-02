@@ -19,7 +19,7 @@ import {
   type ExpansionError,
 } from './expansion';
 import { MAX_PRICE, MIN_PRICE, addToMenu, learnRecipe, removeFromMenu, type MenuError } from './menu';
-import { fireStaff, hireCandidate, hireStaff, raiseWage, sendOnBreak } from './staff';
+import { fireStaff, hireCandidate, hireStaff, raiseWage, sendOnBreak, talkTo, type TalkAction } from './staff';
 import type { AnnexKind, ClubDj, ClubNights, LoanProductId, SimState, TipPolicy } from './state';
 import { repayLoan, takeLoan, type LoanError } from './bank';
 import { acceptDeal, cancelContract, type DealError } from './deals';
@@ -54,6 +54,7 @@ export type Command =
   | { type: 'hireCandidate'; id: number }
   | { type: 'fire'; id: number }
   | { type: 'raise'; id: number }
+  | { type: 'talkTo'; id: number; action: TalkAction }
   | { type: 'sendBreak'; id: number }
   | { type: 'takeLoan'; product: LoanProductId }
   | { type: 'repayLoan'; id: number }
@@ -93,7 +94,7 @@ export type Command =
   | { type: 'setManager'; id: number; level: ManagerLevel }
   | { type: 'branchTransfer'; id: number; amount: number };
 
-export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid' | 'breakUsed' | LoanError | DealError | FixtureError | 'arrangeBusy' | 'arrangeNoGain' | BranchError | SpecialError;
+export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid' | 'breakUsed' | LoanError | DealError | FixtureError | 'arrangeBusy' | 'arrangeNoGain' | BranchError | SpecialError | 'talkedToday' | 'dayOffTaken';
 export type CommandResult = { ok: true; id?: number; ids?: number[] } | { ok: false; error: CommandError };
 
 const fail = (error: CommandError): CommandResult => ({ ok: false, error });
@@ -124,6 +125,12 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
     }
     case 'fire':
       return fireStaff(state, cmd.id) ? { ok: true } : fail('notFound');
+    case 'talkTo': {
+      const r = talkTo(state, cmd.id, cmd.action);
+      if (r === 'better') return { ok: true, id: 1 };
+      if (r === 'noChange') return { ok: true, id: 0 };
+      return fail(r);
+    }
     case 'raise':
       return raiseWage(state, cmd.id) ? { ok: true } : fail('notFound');
     case 'takeLoan': {
@@ -270,6 +277,8 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   noCash: 'Nicht genug Geld',
   notOnMenu: 'Das Gericht steht nicht auf der Karte',
   noDrinkSpecial: 'Ein Getränk kann kein Tagesgericht sein',
+  talkedToday: 'Heute habt ihr schon gesprochen',
+  dayOffTaken: 'Der freie Tag ist schon vergeben',
   branchLevel: 'Filialen gibt es ab Stufe 3 (Stadtgespräch)',
   branchMax: 'Mehr Filialen schaffst du nicht gleichzeitig',
   branchPlace: 'In diesem Viertel hast du schon ein Lokal',

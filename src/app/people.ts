@@ -1,4 +1,5 @@
 import { onDuty } from '../sim/shifts';
+import { QUIT, wantsToQuit } from '../sim/staff';
 import type { PersonView } from '../render/people';
 import { GUEST_COLORS } from '../render/palette';
 import type { Group, SimState } from '../sim/state';
@@ -60,6 +61,9 @@ export function toPersonViews(sim: SimState): PersonView[] {
     if (t && s.path.length === 0 && s.timer > 0) icon = TASK_ICON[t.kind] ?? '';
     if (t?.kind === 'serve' && s.stage !== 'go') icon = '🍲';
     if (s.breakTicks > 0) icon = '☕';
+    // Thinking about quitting: visible above the head whenever no task icon shows.
+    const unhappy = wantsToQuit(s);
+    if (!icon && unhappy) icon = '😤';
     out.push({
       id: s.id,
       x: s.x,
@@ -72,7 +76,7 @@ export function toPersonViews(sim: SimState): PersonView[] {
       faceRot: 0,
       icon,
       busy: !!t && s.path.length === 0 && s.timer > 0,
-      urgency: 0,
+      urgency: unhappy && icon === '😤' ? 1 - s.morale / QUIT.warn : 0,
     });
   }
   return out;

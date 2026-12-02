@@ -191,6 +191,12 @@ export interface Staff extends Walker {
   /** Work shift and today's sick note. */
   shift: 'full' | 'early' | 'late';
   sick: boolean;
+  /** Nights in a row with very low morale (3 → quits). Optional: older saves. */
+  unhappyNights?: number;
+  /** Day the person has off (granted in a talk). */
+  offDay?: number;
+  /** Last day you talked to them (one talk per day). */
+  talkedDay?: number;
 }
 
 export interface Order {
@@ -258,7 +264,7 @@ export type SimEvent =
   | { type: 'payment'; amount: number; x: number; z: number }
   | { type: 'groupLeft'; groupId: number; size: number; angry: boolean }
   | { type: 'dayEnded'; day: number }
-  | { type: 'staffQuit'; name: string }
+  | { type: 'staffQuit'; name: string; role?: StaffRole; reason?: string }
   | { type: 'skillUp'; name: string; skill: number }
   | { type: 'goalReached'; goal: string }
   | { type: 'feedback'; text: string; good: boolean }
@@ -279,6 +285,8 @@ export interface SimStats {
 }
 
 export interface DayStats {
+  /** Names hired today (optional: older saves). */
+  hired?: string[];
   revenue: number;
   foodCost: number;
   served: number;
@@ -395,6 +403,8 @@ export interface DayReport extends DayStats {
   /** Overall rating after this day, 0..5. */
   rating: number;
   cash: number;
+  /** Team news of the night: who quit (and why), who is close to quitting, mood. */
+  team?: { quit: { name: string; role: StaffRole; reason: string }[]; warned: string[]; hired: string[]; morale: number; moraleBefore: number };
   /** Results of the branches tonight (only with branches). */
   branches?: { name: string; profit: number; served: number; cash: number }[];
 }

@@ -467,7 +467,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | Schritt | Thema | Inhalt / Abnahme |
 |---|---|---|
 | [x] P0 | Design-Audit | Jedes System, jeden Schalter und jede Option prüfen: Gibt es einen spürbaren Vor- und Nachteil? Ergebnis als Tabelle `docs/design-audit.md` (System · Problem · Maßnahme), noch ohne Code |
-| [ ] P0b-1 | Kündigungen unübersehbar | Meldung im Ereignis-Feed und Toast mit Grund, Vorwarnung (Symbol in Liste und an Figur), Reaktion (Gespräch/Gehalt/Schicht mit Erfolgschance), Abschnitt „Personal“ im Tagesbericht. Abnahme: auch bei 4× und geschlossenem Panel nicht zu übersehen |
+| [x] P0b-1 | Kündigungen unübersehbar | Meldung im Ereignis-Feed und Toast mit Grund, Vorwarnung (Symbol in Liste und an Figur), Reaktion (Gespräch/Gehalt/Schicht mit Erfolgschance), Abschnitt „Personal“ im Tagesbericht. Abnahme: auch bei 4× und geschlossenem Panel nicht zu übersehen |
 | [ ] P0b-2 | Level 1: Platz und Limit | Grundfläche passend zum Tischlimit (Platz-Test im Balancing), Meldung „zu klein“ nur mit konkretem Weg (noch X ★ / Y Gäste), optional Hinterzimmer als Zwischenschritt |
 | [ ] P0b-3 | Terrasse in Ausbaustufen | Automatisch bestückt; Stufen Einfach / Gemütlich (Heizpilze) / Wetterfest / Premium mit Plätzen, Öffnungstagen, Zufriedenheit und Energiekosten |
 | [ ] P0b-4 | Theke raus | Ausgabe und Kassieren über Küchenpass und Kellner; Bar bleibt als freischaltbares Element |
@@ -985,3 +985,19 @@ Danach (bestehender Backlog)
   - Die Wirkung von Werbung und Aktionen wird im Bericht sichtbar.
   - Erfolge bekommen Belohnungen.
 - **Offene Fragen an den Nutzer:** Filialen-Tab ausblenden? Nebengeschäft umbauen oder streichen?
+
+**P0b-1 erledigt:** Kündigungen kommen mit Vorwarnung und sind nicht mehr zu übersehen.
+- **Vorwarnung:**
+  - Unter 30 % Stimmung „denkt an Kündigung“: ⚠️ und roter Rand in der Liste, 😤 über der Figur.
+  - Gekündigt wird erst nach 3 Nächten unter 15 % (`QUIT`, `unhappyNights`).
+- **Kündigung:**
+  - Steht als roter Block ganz oben im Tagesbericht, mit Rolle und Grund (stärkster negativer Stimmungsfaktor).
+  - Landet in der Chronik, der Toast nennt den Grund.
+- **Reaktion (Command `talkTo`):**
+  - 💬 Gespräch: einmal täglich, 65 % Chance, 35 %, wenn der Lohn das Problem ist.
+  - 🌴 Freier Tag morgen: sicher +20 %, die Person fehlt einen Tag.
+  - Dazu wie bisher +12 % Lohn.
+- **Entlassen:** nur noch in der Karte, kostet 3 Tageslöhne Abfindung, das Team −3 % Stimmung.
+- **Tagesbericht:** Abschnitt „👥 Personal“ mit Warnungen, Neuzugängen und Stimmungstrend (`DayReport.team`).
+- **Spielstände:** Keine Migration nötig, alle neuen Felder sind optional.
+- **Tests:** `tests/quit.test.ts`.
