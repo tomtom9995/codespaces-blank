@@ -229,8 +229,8 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | [x] G1c | GLB-Registry Objekttyp → Modell unter `public/models/`, Fallback auf Grundformen, CC0-Quellen in der PR-Beschreibung | G1 |
 | [x] G1d | `npm run assets` (gltf-transform: Meshopt, KTX2/WebP), Loader konfiguriert | G1 |
 | [x] G2a | HDRI-Umgebungslicht ≤ 1k, Sonnenstand nach Spielzeit, warme Innenlampen und Fensterlicht am Abend | G2 |
-| [~] G2b | weiche Schatten und Kontaktschatten unter Möbeln und Figuren (auf V1b aufbauend) | G2 |
-| [ ] G3a | GTAO + Bloom + FXAA/SMAA, Debug-Schalter je Effekt | G3 |
+| [x] G2b | weiche Schatten und Kontaktschatten unter Möbeln und Figuren (auf V1b aufbauend) | G2 |
+| [~] G3a | GTAO + Bloom + FXAA/SMAA, Debug-Schalter je Effekt | G3 |
 | [ ] G3b | Tilt-Shift nach Zoom, warme Farbkorrektur, Vignette, Zuordnung zu Hoch/Mittel | G3 |
 | [ ] G4a | animierte GLB-Figuren (Gehen/Stehen/Sitzen/Essen) mit `AnimationMixer`, nur sichtbare animieren | G4 |
 | [ ] G4b | Partikel: Dampf, Münzen beim Bezahlen; Passanten auf die neuen Figuren umstellen | G4 |
@@ -337,6 +337,11 @@ _(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.
   - Hintergrund bleibt der stilisierte Verlauf. Stufe Niedrig lädt keine HDRI, Fallback bleibt die prozedurale RoomEnvironment.
   - Sonnenstand, warme Innenlampen und Fensterlicht stammen schon aus V1/V3.
   - Download: je ca. 1,4 MB, die Sonnenuntergangs-HDRI erst ab 17:30.
+- 2026-12-02 · **G2b erledigt:**
+  - Stufe Hoch nutzt VSM-Schatten (Radius 10, 16 Samples) → weiche Miniatur-Schatten.
+  - Mittel bleibt bei PCFSoft 1024, Niedrig ohne Schattenwurf.
+  - Kontaktschatten unter Möbeln und Figuren gibt es seit V1b auf allen Stufen, also auch bei Niedrig ohne Shadow-Map.
+  - **G2 komplett.**
 
 ## Visuelles Upgrade V1–V3 (ohne externe Assets, vor G1)
 

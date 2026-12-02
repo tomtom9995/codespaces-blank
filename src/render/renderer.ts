@@ -23,10 +23,13 @@ import { SteamLayer } from './steam';
 export type Quality = 'low' | 'medium' | 'high';
 
 /** What each quality level turns on. */
-export const QUALITY_SETTINGS: Record<Quality, { dpr: number; shadows: boolean; shadowSize: number; bloom: boolean; lampLights: boolean }> = {
-  low: { dpr: 1, shadows: false, shadowSize: 512, bloom: false, lampLights: false },
-  medium: { dpr: 1.5, shadows: true, shadowSize: 1024, bloom: false, lampLights: false },
-  high: { dpr: MAX_PIXEL_RATIO, shadows: true, shadowSize: 2048, bloom: true, lampLights: true },
+export const QUALITY_SETTINGS: Record<
+  Quality,
+  { dpr: number; shadows: boolean; shadowSize: number; softShadows: boolean; bloom: boolean; lampLights: boolean }
+> = {
+  low: { dpr: 1, shadows: false, shadowSize: 512, softShadows: false, bloom: false, lampLights: false },
+  medium: { dpr: 1.5, shadows: true, shadowSize: 1024, softShadows: false, bloom: false, lampLights: false },
+  high: { dpr: MAX_PIXEL_RATIO, shadows: true, shadowSize: 2048, softShadows: true, bloom: true, lampLights: true },
 };
 
 export interface View {
@@ -128,6 +131,10 @@ export async function createView(
     const cfg = QUALITY_SETTINGS[q];
     objects.setLampLights(cfg.lampLights);
     renderer.shadowMap.enabled = cfg.shadows;
+    // High: variance shadow maps with a wide blur = soft, miniature-like shadows.
+    renderer.shadowMap.type = cfg.softShadows ? THREE.VSMShadowMap : THREE.PCFSoftShadowMap;
+    daylight.sun.shadow.radius = cfg.softShadows ? 10 : 1;
+    daylight.sun.shadow.blurSamples = cfg.softShadows ? 16 : 8;
     daylight.sun.castShadow = cfg.shadows;
     daylight.sun.shadow.mapSize.set(cfg.shadowSize, cfg.shadowSize);
     daylight.sun.shadow.map?.dispose();
