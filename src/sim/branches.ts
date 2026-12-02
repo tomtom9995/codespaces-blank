@@ -10,6 +10,7 @@ import { autoplay } from './autoplay';
 import { LOCATIONS, type LocationId } from './content';
 import { createNewGame } from './scenarios';
 import type { SimState } from './state';
+import { addStoryModifier } from './story';
 
 export const BRANCH = {
   minLevel: 3,
@@ -23,6 +24,34 @@ export const BRANCH = {
   max: 2,
 } as const;
 
+export type ManagerLevel = 'basic' | 'pro';
+
+/** Branch managers: a solid one or an experienced one who draws more guests. */
+export const MANAGERS: Record<ManagerLevel, { icon: string; name: string; wage: number; traffic: number; satisfaction: number; desc: string }> = {
+  basic: { icon: '👔', name: 'Solide Leitung', wage: BRANCH.managerWage, traffic: 1, satisfaction: 0, desc: 'Hält den Laden am Laufen.' },
+  pro: { icon: '🎩', name: 'Erfahrene Leitung', wage: 230, traffic: 1.1, satisfaction: 0.03, desc: '+10 % Gäste, zufriedenere Gäste.' },
+};
+
+export function managerOf(b: Branch): ManagerLevel {
+  return b.manager ?? 'basic';
+}
+
+/** The manager's effect lives as a permanent modifier in the branch's own state. */
+function applyManager(sub: SimState, level: ManagerLevel | null): void {
+  sub.story.modifiers = sub.story.modifiers.filter((m) => m.id !== 'manager');
+  const m = level ? MANAGERS[level] : null;
+  if (m && (m.traffic !== 1 || m.satisfaction !== 0))
+    addStoryModifier(sub, { id: 'manager', label: m.name, icon: m.icon, traffic: m.traffic, satisfaction: m.satisfaction }, 99999);
+}
+
+export function setManager(state: SimState, id: number, level: ManagerLevel): BranchError | null {
+  const b = state.branches.find((x) => x.id === id);
+  if (!b) return 'branchUnknown';
+  b.manager = level;
+  applyManager(b.state, level);
+  return null;
+}
+
 export interface Branch {
   id: number;
   name: string;
@@ -32,6 +61,8 @@ export interface Branch {
   /** Results of its last day (after the manager's wage). */
   lastProfit: number;
   lastServed: number;
+  /** Who runs it (older saves: basic). */
+  manager?: ManagerLevel;
 }
 
 export type BranchError = 'branchLevel' | 'branchMax' | 'branchPlace' | 'noCash' | 'branchUnknown' | 'branchClosed';
@@ -71,9 +102,10 @@ export function openBranch(state: SimState, location: LocationId): BranchError |
 /** Each night: the managers run their branches for one day. Closed when bankrupt. */
 export function runBranches(state: SimState): void {
   for (const b of [...state.branches]) {
-    b.state.cash -= BRANCH.managerWage;
+    const wage = MANAGERS[managerOf(b)].wage;
+    b.state.cash -= wage;
     const log = autoplay(b.state, 1).at(-1);
-    b.lastProfit = (log?.profit ?? 0) - BRANCH.managerWage;
+    b.lastProfit = (log?.profit ?? 0) - wage;
     b.lastServed = log?.served ?? 0;
     if (b.state.phase === 'gameOver') {
       state.branches = state.branches.filter((x) => x !== b);
@@ -103,7 +135,11 @@ export function switchBranch(state: SimState, id: number): BranchError | null {
   if (!b) return 'branchUnknown';
   if (b.state.phase === 'gameOver') return 'branchClosed';
   const others = state.branches.filter((x) => x !== b);
+  // The manager moves over to the restaurant you leave.
+  const level = managerOf(b);
+  applyManager(b.state, null);
   const old: SimState = { ...state, branches: [] };
+  applyManager(old, level);
   const last = state.reports.at(-1);
   const back: Branch = {
     id: b.id,
@@ -112,6 +148,7 @@ export function switchBranch(state: SimState, id: number): BranchError | null {
     state: old,
     lastProfit: last?.profit ?? 0,
     lastServed: last?.served ?? 0,
+    manager: level,
   };
   const seq = state.branchSeq;
   const target = state as unknown as Record<string, unknown>;

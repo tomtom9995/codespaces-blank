@@ -461,7 +461,7 @@ Reihenfolge = Priorität. Jeder Schritt: umsetzen, `npm run check` + `npm run bu
 | [x] B11 | Konkurrenz im Viertel | Ein Rivale eröffnet in der Nähe: Preiskampf, Abwerben von Personal, Reaktionen über Werbung/Qualität |
 | [x] B12 | Spielhilfe | „Wie funktioniert …?“-Seite: Ziele, Stufen, Geld, Gäste, Personal kurz erklärt (Optionen und Karriere-Panel) |
 | [x] B13 | Stammgäste & Tagesgericht | Stammgäste wünschen sich mal ein bestimmtes Tagesgericht; Erfüllen gibt Treue (Rest aus B10) |
-| [ ] B14 | Filialleitung wählen | Beim Eröffnen günstige oder erfahrene Leitung (Lohn vs. Ergebnis), später austauschbar |
+| [x] B14 | Filialleitung wählen | Beim Eröffnen günstige oder erfahrene Leitung (Lohn vs. Ergebnis), später austauschbar |
 | [ ] B15 | Saisonale Gerichte | Je Jahreszeit 1–2 Saisonrezepte (z. B. Spargel, Kürbis), nur in ihrer Saison bestellbar, Gäste lieben sie |
 | [ ] B16 | Leistung am Handy | Bildrate mit vielen Gästen messen (?bench=1), Figuren/Schatten bei Bedarf vereinfachen |
 | [ ] S4b | KI-Stimmen | wartet auf Nutzer (Kosten, API-Schlüssel, Proxy) – überspringen |
@@ -768,3 +768,10 @@ Test: `tests/rival.test.ts`.
 **B12 erledigt:** Neue Hilfeseite „❓ Wie funktioniert …?“, erreichbar über ☰ Optionen und unten in „🎯 Dein Weg“. Sie hat 9 aufklappbare Themen: Ziel und Stufen, Geld, Gäste, Personal, Bauen, Speisekarte, Ausbau und Filialen, Ereignisse, Spielstand. Zahlen wie Tischlimits, Filialkosten und Tagesgericht-Rabatt werden direkt aus der Sim gelesen und bleiben so aktuell. Datei: `src/ui/helpPanel.ts`.
 
 **B13 erledigt:** Neue Wunschart `special` bei Stammgästen: Mit 30 % Chance wünscht sich ein Stammgast ein Gericht der Karte als ⭐ Tagesgericht. Wird es gewählt, steigt die Treue wie bei anderen Wünschen. Offene Wünsche stehen in der Speisekarte direkt über den Tagesgericht-Chips. Es gibt keine Formatänderung, weil der Wunsch ein neuer Union-Fall ist. Tests: `tests/special.test.ts`.
+
+**B14 erledigt:** Jede Filiale hat eine wählbare Leitung, jederzeit in der Filialkarte umstellbar:
+- 👔 **Solide:** 110 €/Tag.
+- 🎩 **Erfahren:** 230 €/Tag, +10 % Gäste und zufriedenere Gäste. Die Wirkung liegt als dauerhafter Modifier `manager` im Zustand der Filiale.
+- **Beim „Selbst übernehmen“** wechselt die Leitung in das Lokal, das du verlässt.
+
+Es gibt keine Migration, weil `Branch.manager` optional ist (Standard: solide). Tests: `tests/branches.test.ts`.

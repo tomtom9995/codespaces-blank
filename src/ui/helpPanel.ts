@@ -63,7 +63,7 @@ function topics(): Topic[] {
       '🏢 Ausbau & Nebengeschäfte',
       [
         'Mit den Stufen öffnen sich Terrasse, Nebengeschäft, Biergarten, Keller-Club und Lieferdienst (🏢 Betrieb → Ausbau). Draußen sitzt man nur bei gutem Wetter.',
-        `Ab Stufe ${BRANCH.minLevel} kannst du Filialen eröffnen (${formatMoney(BRANCH.cost)}). Eine Filialleitung führt sie für ${formatMoney(BRANCH.managerWage)} am Tag; du kannst jederzeit selbst übernehmen.`,
+        `Ab Stufe ${BRANCH.minLevel} kannst du Filialen eröffnen (${formatMoney(BRANCH.cost)}). Eine Filialleitung führt sie (solide ab ${formatMoney(BRANCH.managerWage)} am Tag oder erfahren und teurer, dafür mit mehr Gästen); du kannst jederzeit selbst übernehmen.`,
       ],
     ],
     [

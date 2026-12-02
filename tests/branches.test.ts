@@ -74,3 +74,31 @@ describe('branches in the day report', () => {
     expect(r.branches![0]!.served).toBeGreaterThan(0);
   });
 });
+
+describe('branch managers', () => {
+  it('an experienced manager costs more and draws more guests', async () => {
+    const { arrivalsPerMinute } = await import('../src/sim/guests');
+    const { MANAGERS } = await import('../src/sim/branches');
+    const s = company();
+    applyCommand(s, { type: 'openBranch', location: freeLocations(s)[0]! });
+    const b = s.branches[0]!;
+    const base = arrivalsPerMinute(b.state);
+    expect(applyCommand(s, { type: 'setManager', id: b.id, level: 'pro' }).ok).toBe(true);
+    expect(arrivalsPerMinute(b.state)).toBeCloseTo(base * MANAGERS.pro.traffic, 5);
+    const day = b.state.day;
+    autoplay(s, 1);
+    expect(b.state.day).toBe(day + 1);
+    applyCommand(s, { type: 'setManager', id: b.id, level: 'basic' });
+    expect(b.state.story.modifiers.some((m) => m.id === 'manager')).toBe(false);
+  });
+
+  it('the manager moves to the restaurant you leave when switching', () => {
+    const s = company();
+    applyCommand(s, { type: 'openBranch', location: freeLocations(s)[0]! });
+    applyCommand(s, { type: 'setManager', id: s.branches[0]!.id, level: 'pro' });
+    applyCommand(s, { type: 'switchBranch', id: s.branches[0]!.id });
+    expect(s.story.modifiers.some((m) => m.id === 'manager')).toBe(false);
+    expect(s.branches[0]!.manager).toBe('pro');
+    expect(s.branches[0]!.state.story.modifiers.some((m) => m.id === 'manager')).toBe(true);
+  });
+});
