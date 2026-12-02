@@ -1,3 +1,4 @@
+import type { Season } from './calendar';
 /**
  * Game content: locations, cuisines with recipes, guest segments, marketing,
  * ingredient qualities and staff names. All names are original.
@@ -192,6 +193,8 @@ export interface Recipe {
   difficulty: number;
   /** Price to learn the recipe (0 = known from the start). */
   learnCost: number;
+  /** Seasonal dish: only orderable in this season (B15). */
+  season?: Season;
 }
 
 export type CuisineId = 'italian' | 'german' | 'asian' | 'french';
@@ -315,6 +318,16 @@ export const CUISINES: Readonly<Record<CuisineId, CuisineDef>> = {
   },
 };
 export const CUISINE_IDS: CuisineId[] = ['italian', 'german', 'asian', 'french'];
+
+/** Seasonal dishes – every kitchen can learn them; guests only order them in season. */
+export const SEASONAL_RECIPES: readonly Recipe[] = [
+  { ...r('baerlauch', 'Bärlauch-Suppe', '🌿', 'starter', 8, 1.8, 5, 2), season: 'spring' },
+  { ...r('spargel', 'Spargel mit Sauce', '🥬', 'main', 19, 6, 9, 3), season: 'spring' },
+  { ...r('erdbeer', 'Erdbeer-Becher', '🍓', 'dessert', 7, 1.8, 3, 1), season: 'summer' },
+  { ...r('kuerbis', 'Kürbissuppe', '🎃', 'starter', 7, 1.5, 6, 2), season: 'autumn' },
+  { ...r('gluehwein', 'Glühwein', '🍷', 'drink', 5, 1, 2, 1), season: 'winter' },
+];
+for (const c of Object.values(CUISINES)) c.recipes.push(...SEASONAL_RECIPES);
 
 export function recipeById(cuisine: CuisineId, id: string): Recipe | undefined {
   return CUISINES[cuisine].recipes.find((x) => x.id === id);

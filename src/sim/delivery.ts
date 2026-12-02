@@ -9,6 +9,7 @@ import { onDuty } from './shifts';
  */
 import { TICKS_PER_HOUR, demandAt, hourOfDay, lastAdmissionTick } from './calendar';
 import { recipeOf } from './menu';
+import { orderable } from './seasonal';
 import { nextFloat, nextInt } from './rng';
 import type { Order, SimState } from './state';
 import { createTask } from './tasks';
@@ -90,7 +91,7 @@ export function stepDelivery(state: SimState): void {
   const m = deliveryManager(state)!;
   if (openDeliveries(state) >= 2 + m.skill) return;
   if (nextFloat(state.rng) >= deliveryRate(state) / TICKS_PER_HOUR) return;
-  const mains = state.menu.map((x) => x.recipeId).filter((id) => recipeOf(state, id)?.course === 'main');
+  const mains = state.menu.map((x) => x.recipeId).filter((id) => recipeOf(state, id)?.course === 'main' && orderable(state, recipeOf(state, id)));
   if (mains.length === 0) return;
   const dishes: string[] = [];
   const n = nextInt(state.rng, 1, 3);

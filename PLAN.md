@@ -462,7 +462,7 @@ Reihenfolge = Priorität. Jeder Schritt: umsetzen, `npm run check` + `npm run bu
 | [x] B12 | Spielhilfe | „Wie funktioniert …?“-Seite: Ziele, Stufen, Geld, Gäste, Personal kurz erklärt (Optionen und Karriere-Panel) |
 | [x] B13 | Stammgäste & Tagesgericht | Stammgäste wünschen sich mal ein bestimmtes Tagesgericht; Erfüllen gibt Treue (Rest aus B10) |
 | [x] B14 | Filialleitung wählen | Beim Eröffnen günstige oder erfahrene Leitung (Lohn vs. Ergebnis), später austauschbar |
-| [ ] B15 | Saisonale Gerichte | Je Jahreszeit 1–2 Saisonrezepte (z. B. Spargel, Kürbis), nur in ihrer Saison bestellbar, Gäste lieben sie |
+| [x] B15 | Saisonale Gerichte | Je Jahreszeit 1–2 Saisonrezepte (z. B. Spargel, Kürbis), nur in ihrer Saison bestellbar, Gäste lieben sie |
 | [ ] B16 | Leistung am Handy | Bildrate mit vielen Gästen messen (?bench=1), Figuren/Schatten bei Bedarf vereinfachen |
 | [ ] S4b | KI-Stimmen | wartet auf Nutzer (Kosten, API-Schlüssel, Proxy) – überspringen |
 
@@ -775,3 +775,11 @@ Test: `tests/rival.test.ts`.
 - **Beim „Selbst übernehmen“** wechselt die Leitung in das Lokal, das du verlässt.
 
 Es gibt keine Migration, weil `Branch.manager` optional ist (Standard: solide). Tests: `tests/branches.test.ts`.
+
+**B15 erledigt:** Fünf Saisongerichte für alle Küchen (`SEASONAL_RECIPES` in `content.ts`, `Recipe.season`):
+- 🌷 Bärlauch-Suppe und Spargel, ☀️ Erdbeer-Becher, 🍂 Kürbissuppe, ❄️ Glühwein.
+- Außerhalb ihrer Saison bestellt niemand diese Gerichte, auch nicht über den Lieferdienst. In der Saison werden sie 1,8× so gern bestellt.
+- Mindestens ein Saisongericht auf der Karte bringt +4 % Gäste.
+- Die Speisekarte zeigt „Saison!“ bzw. „⛔ nur im …“.
+
+Modul: `src/sim/seasonal.ts`, Test: `tests/seasonal.test.ts`.
