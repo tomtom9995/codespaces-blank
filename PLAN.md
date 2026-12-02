@@ -470,7 +470,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P0b-1 | Kündigungen unübersehbar | Meldung im Ereignis-Feed und Toast mit Grund, Vorwarnung (Symbol in Liste und an Figur), Reaktion (Gespräch/Gehalt/Schicht mit Erfolgschance), Abschnitt „Personal“ im Tagesbericht. Abnahme: auch bei 4× und geschlossenem Panel nicht zu übersehen |
 | [x] P0b-2 | Level 1: Platz und Limit | Grundfläche passend zum Tischlimit (Platz-Test im Balancing), Meldung „zu klein“ nur mit konkretem Weg (noch X ★ / Y Gäste), optional Hinterzimmer als Zwischenschritt |
 | [x] P0b-3 | Terrasse in Ausbaustufen | Automatisch bestückt; Stufen Einfach / Gemütlich (Heizpilze) / Wetterfest / Premium mit Plätzen, Öffnungstagen, Zufriedenheit und Energiekosten |
-| [ ] P0b-4 | Theke raus | Ausgabe und Kassieren über Küchenpass und Kellner; Bar bleibt als freischaltbares Element |
+| [x] P0b-4 | Theke raus | Ausgabe und Kassieren über Küchenpass und Kellner; Bar bleibt als freischaltbares Element |
 | [ ] P0b-5 | Auslastung sichtbar (1) | HUD: Tische belegt/gesamt, Wartende, offene Bestellungen; Auslastung je Mitarbeiter mit Ampel (Liste und Figur); Engpass im Klartext |
 | [ ] P0b-6 | Auslastung sichtbar (2) | Heatmap (beliebte/gemiedene Tische, Laufwege), Tagesverlauf der Auslastung als Diagramm im Bericht |
 | [ ] P0b-7 | Wochen-Schichtplan | Raster Mitarbeiter × Tage, „wie letzte Woche“, Bedarf je Schicht mit Warnung, Folgen für die Stimmung, „Plan vorschlagen“ |
@@ -1032,3 +1032,13 @@ Danach (bestehender Backlog)
 - **Optik:** ab Stufe 3 Markisen-Streifen und Glas-Windschutz auf der Terrasse, halbtransparente Sonnensegel im Garten; Premium mit Lichterkette.
 - **Spielstände:** `SAVE_VERSION` 22. Stand draußen schon ein Heizpilz, gilt das als Stufe 2.
 - **Tests:** `tests/outdoor.test.ts`.
+
+**P0b-4 erledigt:** Die Theke ist kein Kaufmöbel mehr, der Küchenpass gehört fest zur Küche.
+- **Messung vorab** (20 Bot-Spiele, 4 Standorte × 5 Seeds): Ganz ohne Ausgabepunkt (Teller am Herd) kam Stufe 2 im Schnitt an Tag 8,5–8,8 statt 7,3, mit weniger bedienten Gästen. Darum bleibt der Pass als eigenes Objekt, wird aber nicht mehr gekauft.
+- **Küchenpass** (intern weiter `counter`):
+  - Wird automatisch neben den Herd gesetzt (`ensurePass`): bei neuem Spiel, beim ersten Herd und morgens, falls er fehlt.
+  - Verschieben geht, Verkaufen (`passFixed`) und Kaufen nicht. Die Theke ist aus dem Bau-Menü raus (`retired`), ebenso der Reiter „Draußen“.
+- **Texte:** Kellner warten am Küchenpass und holen dort das Essen. Der Restaurant-Check rät nicht mehr zur Theke.
+- **Bar:** bleibt freischaltbar wie bisher.
+- **Spielstände:** keine Formatänderung. Vorhandene Theken gelten als Pass.
+- **Tests:** `tests/pass.test.ts`.

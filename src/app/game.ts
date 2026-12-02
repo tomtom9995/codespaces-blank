@@ -331,6 +331,14 @@ export class GameController {
       this.ui.selection.show(`🔒 ${def.icon} ${def.name}`, info, ready ? `Freischalten ${formatMoney(def.cost)}` : `Ab Stufe ${lvl}`);
       return;
     }
+    if (o.auto) {
+      this.ui.selection.show(`${def.icon} ${def.name}`, 'Gehört zur Ausbaustufe draußen (🏢 Ausbau) – richtet sich von selbst ein', null);
+      return;
+    }
+    if (o.type === 'counter') {
+      this.ui.selection.show(`${def.icon} ${def.name}`, 'Hier holen die Kellner das Essen ab. Gehört fest zur Küche – verschieben geht, verkaufen nicht.', null);
+      return;
+    }
     // Drag & drop hint: hold to pick up; a table takes its chairs along.
     const info = `${base} · gedrückt halten & ziehen zum Verschieben${isTable(o.type) ? ' (mit Stühlen)' : ''}`;
     this.ui.selection.show(`${def.icon} ${def.name}`, info, `Verkaufen +${formatMoney(refund)}`);

@@ -1,4 +1,4 @@
-import type { ObjectType, Rotation } from './catalog';
+import { CATALOG, type ObjectType, type Rotation } from './catalog';
 import type { StaffRole } from './config';
 import { CAMPAIGNS, INGREDIENTS, PROMOTIONS, type CampaignId, type LocationId, type PromotionId } from './content';
 import { startNextDay } from './economy';
@@ -34,6 +34,7 @@ import { LEVELS, levelInfo, pathToLevel, remainingPath, unlockLevel } from './ca
 import { hasBackroom } from './zones';
 import {
   blockedObjects,
+  ensurePass,
   moveGroup,
   moveGroupOf,
   placeObject,
@@ -104,8 +105,13 @@ const done = (err: MenuError | ExpansionError | null): CommandResult => (err ? f
 
 export function applyCommand(state: SimState, cmd: Command): CommandResult {
   switch (cmd.type) {
-    case 'place':
-      return placeObject(state, cmd.object, cmd.x, cmd.z, cmd.rot);
+    case 'place': {
+      if (CATALOG[cmd.object].retired) return fail('invalid');
+      const r = placeObject(state, cmd.object, cmd.x, cmd.z, cmd.rot);
+      // The first stove brings its kitchen pass.
+      if (r.ok && cmd.object === 'stove') ensurePass(state);
+      return r;
+    }
     case 'sell':
       freeIfBlocked(state, cmd.id);
       return sellObject(state, cmd.id);
@@ -303,6 +309,7 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   backroomInUse: 'Erst das Hinterzimmer leer räumen',
   outdoorBusy: 'Draußen sitzen gerade Gäste – nach Feierabend umbauen',
   outdoorAuto: 'Draußen richtet sich alles mit der Ausbaustufe ein (🏢 Ausbau)',
+  passFixed: 'Der Küchenpass gehört fest zur Küche – verschieben geht, verkaufen nicht',
   invalid: 'Gerade nicht möglich',
   menuFull: 'Die Karte ist voll (max. 8 Gerichte)',
   known: 'Rezept schon bekannt',

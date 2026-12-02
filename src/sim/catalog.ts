@@ -38,6 +38,8 @@ export interface ObjectDef {
   /** Short description for the build catalog. */
   hint?: string;
   category: Category;
+  /** Not offered in the build menu any more (kept for old saves). */
+  retired?: boolean;
 }
 
 export const CATALOG: Readonly<Record<ObjectType, ObjectDef>> = {
@@ -45,7 +47,7 @@ export const CATALOG: Readonly<Record<ObjectType, ObjectDef>> = {
   table4: { type: 'table4', category: 'seating', icon: '🍽️', name: 'Tisch (4er)', cost: 200, w: 2, d: 1, seats: 4, hint: '4 Plätze' },
   chair: { type: 'chair', category: 'seating', icon: '🪑', name: 'Stuhl', cost: 40, w: 1, d: 1, hint: 'Direkt neben einen Tisch' },
   stove: { type: 'stove', category: 'kitchen', icon: '🔥', name: 'Herd', cost: 600, w: 2, d: 1, hint: 'Ein Koch pro Herd' },
-  counter: { type: 'counter', category: 'kitchen', icon: '🧾', name: 'Theke', cost: 250, w: 2, d: 1, hint: 'Essensausgabe' },
+  counter: { type: 'counter', category: 'kitchen', icon: '🧾', name: 'Küchenpass', cost: 250, w: 2, d: 1, hint: 'Essensausgabe, gehört fest zur Küche', retired: true },
   plant: { type: 'plant', category: 'decor', icon: '🪴', name: 'Pflanze', cost: 30, w: 1, d: 1, ambience: 2, hint: 'Ambiente +2' },
   lamp: { type: 'lamp', category: 'decor', icon: '💡', name: 'Stehlampe', cost: 80, w: 1, d: 1, ambience: 3, hint: 'Ambiente +3' },
   shelf: { type: 'shelf', category: 'decor', icon: '📚', name: 'Bücherregal', cost: 160, w: 1, d: 1, ambience: 5, hint: 'Ambiente +5' },

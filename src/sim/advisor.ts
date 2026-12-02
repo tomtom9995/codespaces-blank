@@ -42,7 +42,6 @@ export function computeNeeds(state: SimState): Need[] {
   const cooks = state.staff.filter((s) => s.role === 'cook');
   const hosts = state.staff.filter((s) => s.role === 'host');
   const stoves = state.objects.filter((o) => o.type === 'stove').length;
-  const counters = state.objects.filter((o) => o.type === 'counter').length;
   const avgMorale = state.staff.length > 0 ? state.staff.reduce((a, s) => a + s.morale, 0) / state.staff.length : 1;
   const unhappy = state.staff.filter((s) => s.morale < 0.35);
 
@@ -55,7 +54,7 @@ export function computeNeeds(state: SimState): Need[] {
     const kitchen = blocked.some((o) => o.type === 'stove' || o.type === 'counter');
     const what = [
       tables.length ? `Tisch ${tables.join(', ')}` : '',
-      kitchen ? 'Küche/Theke' : '',
+      kitchen ? 'Küche/Pass' : '',
       blocked.length > tables.length && !kitchen ? 'Stühle' : '',
     ]
       .filter(Boolean)
@@ -109,8 +108,6 @@ export function computeNeeds(state: SimState): Need[] {
     } else if (cooks.length > stoves) {
       advice = 'Mehr Köche als Herde – noch einen Herd aufstellen.';
       value = Math.min(value, 0.65);
-    } else if (counters === 0) {
-      advice = 'Eine Theke neben dem Herd beschleunigt die Essensausgabe.';
     }
     needs.push({ id: 'kitchen', icon: '🔥', label: 'Küche', value, advice });
   }
