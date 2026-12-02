@@ -194,6 +194,7 @@ export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame
         ...((r.loanInterest ?? 0) > 0 ? [line('Zinsen (Kredit, Dispo)', formatSigned(-r.loanInterest))] : []),
         ...((r.contracts ?? 0) > 0 ? [line('Lieferverträge & Folgen', formatSigned(-r.contracts))] : []),
         ...((r.deliveryFees ?? 0) > 0 ? [line('Liefer-App (Provision, Verpackung)', formatSigned(-r.deliveryFees))] : []),
+        ...((r.training ?? 0) > 0 ? [line('Weiterbildung 🎓', formatSigned(-r.training))] : []),
         line('Gewinn', formatSigned(r.profit), r.profit >= 0 ? 'good total' : 'bad total', trendChip(history, 'profit')),
         line('Gäste bedient', String(r.served), '', trendChip(history, 'served')),
         line('Gäste verloren', String(r.lost), r.lost > 0 ? 'bad' : '', trendChip(history, 'lost', true)),

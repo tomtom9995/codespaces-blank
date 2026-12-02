@@ -8,6 +8,7 @@ import { approachCells, moveWalker, pathNextTo, pathTo, teleport } from './movem
 import type { Order, SimState, Staff, Task } from './state';
 import { createTask, nextOpenTask, removeTask } from './tasks';
 import { handOver } from './delivery';
+import { inTraining, trainingQuality, trainingSpeed } from './training';
 import { tableNumberOf } from './tables';
 import { computeSeating, objectById } from './world';
 
@@ -84,6 +85,10 @@ export function hireStaff(
     doneToday: 0,
     breakTicks: 0,
     breakUsed: false,
+    trainings: [],
+    trainingCourse: null,
+    trainingDays: 0,
+    trainingPending: false,
   };
   teleport(state, s, state.waitCell);
   state.staff.push(s);
@@ -161,7 +166,7 @@ function goToStation(state: SimState, s: Staff): void {
 
 /** Duration multiplier: skilled, happy staff work faster. */
 export function workFactor(s: Staff): number {
-  return (1.3 - 0.08 * s.skill) * (1.2 - 0.4 * s.morale);
+  return (1.3 - 0.08 * s.skill) * (1.2 - 0.4 * s.morale) * trainingSpeed(s);
 }
 
 function walkSpeed(s: Staff): number {
@@ -197,6 +202,8 @@ function orderById(state: SimState, id: number): Order | undefined {
 
 export function stepStaff(state: SimState): void {
   for (const s of state.staff) {
+    // Away on a training course today.
+    if (inTraining(s)) continue;
     if (s.breakTicks > 0) {
       // On break: no new tasks, mood recovers.
       s.breakTicks -= 1;
@@ -395,7 +402,7 @@ function finishStage(state: SimState, s: Staff, t: Task): void {
       const o = orderById(state, t.ref);
       if (!o) return removeTask(state, t.id);
       if (s.stage === 'work') {
-        const qs = o.dishes.map((id) => dishQuality(state, id, s.skill, s.morale));
+        const qs = o.dishes.map((id) => dishQuality(state, id, s.skill, s.morale) + trainingQuality(s));
         o.quality = qs.length > 0 ? qs.reduce((a, b) => a + b, 0) / qs.length : 0.6;
         o.pickupId = pickupFor(state, s.targetId);
         if (o.pickupId !== s.targetId && goTo(state, s, o.pickupId)) {
@@ -485,6 +492,7 @@ export const tableNumber = tableNumberOf;
 
 /** What the staff member is doing right now, in German. */
 export function taskText(state: SimState, s: Staff): string {
+  if (inTraining(s)) return '🎓 auf Schulung';
   if (s.breakTicks > 0) return '☕ macht Pause';
   const t = state.tasks.find((x) => x.id === s.taskId);
   if (!t) {
@@ -524,5 +532,5 @@ export function hasBar(state: SimState): boolean {
 
 /** The bar is open: unlocked and a bartender in a working mood. */
 export function barOpen(state: SimState): boolean {
-  return hasBar(state) && state.staff.some((m) => m.role === 'bartender' && m.morale > 0.15 && m.breakTicks === 0);
+  return hasBar(state) && state.staff.some((m) => m.role === 'bartender' && m.morale > 0.15 && m.breakTicks === 0 && !inTraining(m));
 }

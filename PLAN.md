@@ -453,7 +453,7 @@ Reihenfolge nach Wirkung aufs Spielgefühl:
 | [ ] N3 | Umzug: mittleres Lokal (Innenstadt) oder großes Lokal (Hafen), je mit eigenen Story-Strängen |
 | [x] N4 | Deko-Plätze vorplatziert (Brunnen, Regale …), ausgegraut, per Kauf freischalten |
 | [x] N5 | Bar ab Stufe 2 (vorplatziert, ausgegraut): puffert wartende Gäste, braucht Barkeeper |
-| [ ] N6 | Bildungspyramide: Schulungen für das Personal (Grundlagen → Fach → Meister), kosten Geld und Zeit |
+| [x] N6 | Bildungspyramide: Schulungen für das Personal (Grundlagen → Fach → Meister), kosten Geld und Zeit |
 | [ ] N7 | Keller-Club ausbauen: Barpersonal, Security, DJs buchen oder fest anstellen, Club-Nächte wählbar |
 | [x] N8 | Lieferdienst (à la Lieferando): eigener Liefer-Manager und Fahrer, Plattformgebühr, Bestellungen nebenher |
 
@@ -632,3 +632,10 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Bestellungen kommen nach der Andrangskurve × Bewertung, die eigenen Köche kochen sie (Konkurrenz zum Saal). Fertige Bestellungen holt der Fahrer an der Theke ab (Münzen, „🛵 +x €“).
   - Zu spät (>75 Spielminuten) gibt schlechte Online-Bewertungen und die Beschwerde „Lieferung zu spät“.
   - Bericht: „davon Lieferdienst“ und „Liefer-App (Provision, Verpackung)“. SAVE_VERSION 14.
+
+- **2026-12-02 · N6 erledigt:** Bildungspyramide (`sim/training.ts`) pro Mitarbeiter:
+  - 🧱 Basis „Hygiene & Service“ (150 €, Abendkurs: Stimmung und Hygiene-Score).
+  - 🎯 Fachkurs je Rolle (450 €, 1 Tag weg, ab 2★: +1★, 8 % schneller).
+  - 👑 Meisterkurs (1.200 €, 2 Tage weg, ab 4★ und Restaurant-Stufe 3: +1★, 15 % schneller, Köche +Qualität).
+  - Kurse starten am nächsten Morgen; wer auf Schulung ist, fehlt im Lokal (auch Empfang, Bar, Lieferdienst).
+  - UI als Pyramide in der Personal-Karte; Kosten als „Weiterbildung“ im Bericht. SAVE_VERSION 15.

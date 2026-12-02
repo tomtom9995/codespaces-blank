@@ -1,3 +1,4 @@
+import { hygieneTrained } from './training';
 /**
  * Story layer: city reputation, restaurant image, timed modifiers and
  * decision events (single events and multi-step storylines).
@@ -172,7 +173,7 @@ export function hygieneScore(state: SimState): number {
   const counters = state.objects.some((o) => o.type === 'counter') ? 0.1 : 0;
   const cooks = state.staff.filter((m) => m.role === 'cook');
   const skill = cooks.length ? cooks.reduce((a, m) => a + m.skill, 0) / cooks.length : 1;
-  return clamp(0.45 + counters + skill * 0.06 + state.ingredientLevel * 0.06 - dirty * 0.5 + (has(state, 'cheapSupplier') ? -0.15 : 0), 0, 1);
+  return clamp(0.45 + counters + hygieneTrained(state) * 0.12 + skill * 0.06 + state.ingredientLevel * 0.06 - dirty * 0.5 + (has(state, 'cheapSupplier') ? -0.15 : 0), 0, 1);
 }
 
 export const EVENTS: Readonly<Record<string, StoryEvent>> = {

@@ -12,6 +12,7 @@ import { storyDailyCost, storyEvening, storyMorning, storyRent } from './story';
 import { fairWage } from './staff';
 import { payLoans } from './bank';
 import { settleDelivery } from './delivery';
+import { advanceTrainings, startTrainings } from './training';
 import { checkCareer } from './career';
 import { overdraftInterest, overdraftLimit, refreshOffers, settleDeals } from './deals';
 
@@ -134,6 +135,7 @@ export function endDay(state: SimState): DayReport {
   state.cash -= wages + rent + marketing;
   // Loan payments: only the interest is a cost, repayment just moves money.
   payLoans(state);
+  advanceTrainings(state);
   settleDelivery(state);
   for (const n of settleDeals(state)) note(state, n.icon, n.text);
   // Overdraft (Dispo): interest on a negative balance.
@@ -159,7 +161,8 @@ export function endDay(state: SimState): DayReport {
       marketing -
       ds.loanInterest -
       ds.contracts -
-      ds.deliveryFees,
+      ds.deliveryFees -
+      ds.training,
   );
   // Far below the overdraft limit two nights running: the bank cancels the account.
   const limit = overdraftLimit(state);
@@ -229,6 +232,7 @@ export function startNextDay(state: SimState): boolean {
   rollWeather(state);
   generateCandidates(state);
   refreshOffers(state);
+  startTrainings(state);
   generateReservations(state);
   storyMorning(state);
   return true;
