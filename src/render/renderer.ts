@@ -164,6 +164,8 @@ export async function createView(
   const rig = new CameraRig(center, bounds);
   people.setCamera(rig.camera);
   passersby.layer.setCamera(rig.camera);
+  // Passers-by step around guests waiting on the sidewalk.
+  passersby.layer.setObstacles(() => people.positions());
 
   // Post-processing (TSL, WebGPU and WebGL2): GTAO, bloom, FXAA – switchable in ?debug=1.
   const post = new PostPipeline(renderer, scene, rig.camera);

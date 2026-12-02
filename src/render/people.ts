@@ -50,6 +50,14 @@ interface Actor {
   iconKey: string;
   heading: number;
   phase: number;
+  /** Position from the sim this frame (cell centre), before stepping aside. */
+  baseX: number;
+  baseZ: number;
+  /** Eased sidestep offset so people do not walk through each other. */
+  offX: number;
+  offZ: number;
+  sitting: boolean;
+  moving: boolean;
 }
 
 /** Pool of low-poly people with walk bob, sitting pose and status icons. */
@@ -127,6 +135,10 @@ export class PeopleLayer {
           ? Math.abs(Math.sin(time * 6 + a.phase)) * 0.03
           : 0;
       a.root.position.set(x + 0.5, (p.sitting ? 0.12 : 0) + bob, z + 0.5);
+      a.baseX = x + 0.5;
+      a.baseZ = z + 0.5;
+      a.sitting = p.sitting;
+      a.moving = moving;
       // Keep the contact shadow on the floor while the body bobs or sits.
       a.shadow.position.y = 0.014 - a.root.position.y;
       if (a.mixer) {
@@ -176,7 +188,73 @@ export class PeopleLayer {
       this.group.remove(a.root);
       this.actors.delete(id);
     }
+    this.separate();
     void this.tmp;
+  }
+
+  /** Other people to keep clear of (e.g. guests waiting in the queue, for passers-by). */
+  private obstacles: (() => readonly { x: number; z: number }[]) | null = null;
+
+  setObstacles(fn: () => readonly { x: number; z: number }[]): void {
+    this.obstacles = fn;
+  }
+
+  /** Where the standing/walking people are (for other layers to avoid). */
+  positions(): { x: number; z: number }[] {
+    const out: { x: number; z: number }[] = [];
+    for (const a of this.actors.values()) if (!a.sitting) out.push({ x: a.root.position.x, z: a.root.position.z });
+    return out;
+  }
+
+  /**
+   * Stepping aside: people closer than a shoulder width push each other apart.
+   * Walkers sidestep (perpendicular to where they go) instead of being pushed
+   * back. Purely visual – the simulation is unchanged.
+   */
+  private separate(): void {
+    const R = 0.55;
+    const list = [...this.actors.values()].filter((a) => !a.sitting);
+    const others = this.obstacles?.() ?? [];
+    for (const a of list) {
+      let px = 0;
+      let pz = 0;
+      const push = (bx: number, bz: number, weight: number, tie: number) => {
+        let dx = a.baseX - bx;
+        let dz = a.baseZ - bz;
+        let d = Math.hypot(dx, dz);
+        if (d >= R) return;
+        if (d < 1e-3) {
+          // Same spot: step to the side, direction decided by who is who.
+          dx = Math.cos(a.heading) * tie;
+          dz = -Math.sin(a.heading) * tie;
+          d = 1;
+        }
+        const k = ((R - d) / R) * weight;
+        px += (dx / d) * k;
+        pz += (dz / d) * k;
+      };
+      for (const b of list) if (b !== a) push(b.baseX, b.baseZ, 0.5, a.phase > b.phase ? 1 : -1);
+      for (const o of others) push(o.x, o.z, 1, 1);
+      if (a.moving) {
+        // Keep going forward: only the sideways part of the push.
+        const fx = Math.sin(a.heading);
+        const fz = Math.cos(a.heading);
+        const along = px * fx + pz * fz;
+        // Mostly sideways; a little front/back keeps people in a line apart.
+        px -= along * fx * 0.6;
+        pz -= along * fz * 0.6;
+      }
+      const len = Math.hypot(px, pz);
+      const max = 0.42;
+      if (len > max) {
+        px = (px / len) * max;
+        pz = (pz / len) * max;
+      }
+      a.offX += (px - a.offX) * 0.3;
+      a.offZ += (pz - a.offZ) * 0.3;
+      a.root.position.x = a.baseX + a.offX;
+      a.root.position.z = a.baseZ + a.offZ;
+    }
   }
 
   private create(p: PersonView): Actor {
@@ -243,6 +321,12 @@ export class PeopleLayer {
       iconKey: '',
       heading: 0,
       phase: (p.id * 1.7) % 6.28,
+      baseX: 0,
+      baseZ: 0,
+      offX: 0,
+      offZ: 0,
+      sitting: false,
+      moving: false,
     };
   }
 
@@ -292,6 +376,12 @@ export class PeopleLayer {
       iconKey: '',
       heading: 0,
       phase: (p.id * 1.7) % 6.28,
+      baseX: 0,
+      baseZ: 0,
+      offX: 0,
+      offZ: 0,
+      sitting: false,
+      moving: false,
     };
   }
 }

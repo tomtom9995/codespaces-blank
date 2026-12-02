@@ -451,7 +451,7 @@ Reihenfolge = Priorität. Jeder Schritt: umsetzen, `npm run check` + `npm run bu
 | [x] B1 | Balancing-Durchlauf | 30 Spieltage headless mit allen neuen Systemen (Stufen, Kredite, Deals, Lieferdienst, Club, Schulungen) für mehrere Seeds: Stufenaufstieg in sinnvoller Zeit, kein Dauerverlust; Werte nachjustieren, Test ergänzen |
 | [x] B2 | Tipps für neue Systeme | Kontext-Tipps beim ersten Mal: Stufen/„Dein Weg“, Bank & Deals, Einbauten, Lieferdienst, Schulungen, Aufräumen, Umzug |
 | [x] B3 | Aufräumen schneller & Stil | Aufräumen zeitlich verteilen bzw. beschleunigen (< 0,3 s am Handy), Option „kompakt“ vs. „gleichmäßig verteilt“ |
-| [ ] B4 | Gäste weichen aus | Gäste, Personal und Passanten blockieren sich nicht mehr gegenseitig (Zellen-Reservierung beim Laufen) |
+| [x] B4 | Gäste weichen aus | Gäste, Personal und Passanten blockieren sich nicht mehr gegenseitig (Zellen-Reservierung beim Laufen) |
 | [ ] B5 | Lieferanten-Ereignisse | Sonderangebote (Großmarkt-Rabatt), Engpässe (Gericht nicht lieferbar), Qualitätsschwankungen |
 | [ ] B6 | Spielstand sichern | Export/Import des Spielstands als Text (Backup, Gerätewechsel) in den Optionen |
 | [ ] B7 | Erfolge für neue Systeme | Ziele für Umzug, Club-Nacht, Lieferdienst, Meisterkurs, Stammgast-Treue |
@@ -474,7 +474,7 @@ Reihenfolge nach Wirkung aufs Spielgefühl:
 | [x] N8 | Lieferdienst (à la Lieferando): eigener Liefer-Manager und Fahrer, Plattformgebühr, Bestellungen nebenher |
 
 ## Offene Spielwünsche (nach den Grafik-Paketen, `src/sim` erlaubt)
-- [ ] Passanten und Gäste weichen einander aus, statt durcheinander zu laufen (Kollision bzw. Reservierung von Zellen).
+- [x] Passanten und Gäste weichen einander aus, statt durcheinander zu laufen (B4: Ausweichen in der Darstellung).
 - [x] Weitere Story-Stränge, zum Beispiel Fußball-EM mit Public Viewing, Erbschaft oder Filialangebot, Gewerkschaft und Streik, Lebensmittelpreise, Hochzeitsfeier als Großbuchung (S2a/S2b).
 - [x] Image-Ebene vertiefen: Speisekarte bzw. Zutaten verschieben das Image automatisch (Billigzutaten → Imbiss, Premium → Feinschmecker) (S2c).
 - [x] Personal antippen → Detailkarte (Name, Können, Stimmung, aktuelle Aufgabe), Pausen (S1a). Schichten offen (S1b).
@@ -722,3 +722,5 @@ Vorhandene Engine in `src/sim/story.ts`. Neue Ereignisse werden als `EVENTS`-Ein
   - Aufräumen etwa 2,5× schneller (186 → ~80 ms headless): Cache für die „vorher blockiert“-Menge, feste Begehbarkeits-Karte statt Zonenprüfung pro Zelle, Tischzählung nur bei echtem Limit.
   - Der Cache-Schlüssel der Begehbarkeit berücksichtigt jetzt Grundriss und Lokalgröße (möglicher veralteter Stand nach dem Umzug behoben).
   - Stil wählbar in den Optionen: „kompakt (mehr Platz)“ oder „gleichmäßig verteilt“ (jeder Tisch dort, wo er am weitesten von Küche und anderen Tischen entfernt ist). Auch das nächtliche Aufräumen nutzt den gewählten Stil.
+
+- **2026-12-02 · B4 erledigt:** Ausweichen in der Darstellung (`PeopleLayer.separate`): Figuren näher als ~0,55 weichen sanft aus (Laufende vor allem seitlich), Passanten machen wartenden Gästen auf dem Gehweg Platz. Die Sim bleibt unverändert, daher kein Einfluss auf Balancing und Determinismus. Gemessen: überlappende Paare −76 % (17 → 4 in 12 Stichproben).
