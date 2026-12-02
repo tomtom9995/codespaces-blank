@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { contactShadow } from './contact';
 import { mat } from './meshes';
 import { PALETTE } from './palette';
 
@@ -32,6 +33,7 @@ const apronGeo = new THREE.BoxGeometry(0.26, 0.28, 0.04);
 
 interface Actor {
   root: THREE.Group;
+  shadow: THREE.Mesh;
   body: THREE.Mesh;
   legs: [THREE.Object3D, THREE.Object3D];
   arms: [THREE.Object3D, THREE.Object3D];
@@ -75,6 +77,8 @@ export class PeopleLayer {
           ? Math.abs(Math.sin(time * 6 + a.phase)) * 0.03
           : 0;
       a.root.position.set(x + 0.5, (p.sitting ? 0.12 : 0) + bob, z + 0.5);
+      // Keep the contact shadow on the floor while the body bobs or sits.
+      a.shadow.position.y = 0.014 - a.root.position.y;
       // Legs swing while walking, bend when sitting; arms counter-swing.
       const swing = moving ? Math.sin(time * 11 + a.phase) * 0.7 : 0;
       a.legs[0].rotation.x = p.sitting ? -1.4 : swing;
@@ -147,11 +151,13 @@ export class PeopleLayer {
       apron.position.set(0, 0.42, 0.17);
       root.add(apron);
     }
+    const shadow = contactShadow(0.6, 0.6, 0.5);
+    root.add(shadow);
     const icon = new THREE.Sprite();
     icon.visible = false;
     icon.renderOrder = 10;
     root.add(icon);
-    return { root, body, legs, arms, icon, iconKey: '', heading: 0, phase: (p.id * 1.7) % 6.28 };
+    return { root, shadow, body, legs, arms, icon, iconKey: '', heading: 0, phase: (p.id * 1.7) % 6.28 };
   }
 }
 

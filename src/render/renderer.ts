@@ -96,6 +96,7 @@ export function createView(
 
   const setQuality = (next: Quality) => {
     q = next;
+    objects.setLampLights(q === 'high');
     daylight.sun.shadow.mapSize.set(q === 'high' ? 2048 : 1024, q === 'high' ? 2048 : 1024);
     daylight.sun.shadow.map?.dispose();
     daylight.sun.shadow.map = null;
@@ -144,6 +145,7 @@ export function createView(
     render: (dt: number) => {
       lot.updateWalls(rig, dt);
       bloom.strength = daylight.bloom;
+      objects.updateLamps(daylight.lamps);
       if (q === 'high') composer.render(dt);
       else renderer.render(scene, rig.camera);
     },

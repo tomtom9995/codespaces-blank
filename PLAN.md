@@ -219,7 +219,7 @@ Die Pakete V, G und S sind in Schritte geteilt, die jeweils in ein Session-Limit
 | Schritt | Inhalt | Paket |
 |---|---|---|
 | [x] V1a | Sonne mit klaren PCFSoft-Schatten, enges Shadow-Frustum, weniger Hemisphere-/Umgebungslicht, warmes Sonnenlicht, kühlere Schatten | V1 |
-| [~] V1b | Fake-AO (Kontaktschatten-Decals, Wandecken), Stehlampen mit PointLight (Hoch), Start-Zoom ~80 % Breite, flacherer Winkel beim Reinzoomen, „+X €“ größer mit Kontur und Pop | V1 |
+| [x] V1b | Fake-AO (Kontaktschatten-Decals, Wandecken), Stehlampen mit PointLight (Hoch), Start-Zoom ~80 % Breite, flacherer Winkel beim Reinzoomen, „+X €“ größer mit Kontur und Pop | V1 |
 | [ ] V2a | Kulisse: Gehweg, Straße mit prozedural fahrenden Autos, Bäume/Hecken, 2–3 Fassaden, Laternen, Rand-Fade, Himmelsfarbe | V2 |
 | [ ] V2b | Passanten (einige biegen als Gäste ab, rein visuell), Rasen bzw. Terrasse mit Sonnenschirmen oder Beeten | V2 |
 | [ ] V3a | Tischgedeck (Teller, Gläser, Besteck), Essen beim Servieren, Töpfe/Pfannen, Dampf-Partikel | V3 |
@@ -255,6 +255,12 @@ _(Jede Session ergänzt hier 1–3 Zeilen: Datum, Schritt, Stand, offene Punkte.
   - Shadow-Frustum eng um Raum, Terrasse und Garten (±12).
   - Vergleich per `node scripts/compare-shot.mjs <name> [ticks]` (feste Kamera, Demo, Seed 7).
   - Offen für V2: Licht und Himmel berücksichtigen das Wetter noch nicht (Regen = trotzdem Sonne).
+- 2026-12-02 · **V1b erledigt:**
+  - Kontaktschatten-Decals (`src/render/contact.ts`) unter allen Möbeln, Figuren und Säulen, AO-Streifen an den Wänden.
+  - Stehlampen mit PointLight, nur in Qualität „Schön“, max. 8, Helligkeit folgt der Tageszeit.
+  - Start-Kamera passt den Raum auf 80 % der Breite ein (`fitRoom`), nah 36° / Übersicht 56° Neigung.
+  - „+X €“ mit 84-px-Schrift, dunkler Kontur und Pop.
+  - Hinweis: Die Rasen- bzw. Kiesfläche rechts wirkt noch leer – das ist Thema in V2b.
 
 ## Visuelles Upgrade V1–V3 (ohne externe Assets, vor G1)
 

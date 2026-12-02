@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { footprint } from '../sim/catalog';
 import type { PlacedObject } from '../sim/state';
+import { CATALOG } from '../sim/catalog';
+import { contactShadow } from './contact';
 import { createObjectMesh } from './meshes';
 import { PALETTE } from './palette';
 
@@ -10,6 +12,28 @@ export class ObjectLayer {
   private readonly meshes = new Map<number, THREE.Group>();
   private readonly placed = new Map<number, string>();
   private hiddenId = 0;
+  /** Real point lights in floor lamps (quality "high" only). */
+  private lampLights = false;
+
+  setLampLights(on: boolean): void {
+    if (on === this.lampLights) return;
+    this.lampLights = on;
+    for (const mesh of this.meshes.values()) {
+      if (mesh.userData.type !== 'lamp') continue;
+      const light = mesh.getObjectByName('lampLight');
+      if (on && !light) addLampLight(mesh);
+      if (!on && light) mesh.remove(light);
+    }
+  }
+
+  /** Lamp brightness follows the time of day (0 = day, 1 = night). */
+  updateLamps(level: number): void {
+    if (!this.lampLights) return;
+    for (const mesh of this.meshes.values()) {
+      const light = mesh.getObjectByName('lampLight') as THREE.PointLight | undefined;
+      if (light) light.intensity = 0.4 + level * 5;
+    }
+  }
 
   /** Hides one object (while it is being dragged). */
   setHidden(id: number): void {
@@ -38,12 +62,16 @@ export class ObjectLayer {
       this.placed.set(o.id, key);
       const mesh = createObjectMesh(o.type);
       mesh.userData.objectId = o.id;
+      addContactShadow(mesh, o.type);
+      if (o.type === 'lamp' && this.lampLights) addLampLight(mesh);
       placeMesh(mesh, o);
       this.meshes.set(o.id, mesh);
       this.group.add(mesh);
     }
     for (const [id, mesh] of this.meshes) {
       if (seen.has(id)) continue;
+      const light = mesh.getObjectByName('lampLight');
+      if (light) mesh.remove(light);
       this.group.remove(mesh);
       this.meshes.delete(id);
       this.placed.delete(id);
@@ -161,4 +189,28 @@ export class SelectionOutline {
   hide(): void {
     this.group.visible = false;
   }
+}
+
+/** Footprint-sized soft shadow; tables and big pieces get a stronger one. */
+function addContactShadow(mesh: THREE.Group, type: PlacedObject['type']): void {
+  const def = CATALOG[type];
+  const strong = type === 'table2' || type === 'table4' || type === 'counter' || type === 'stove' || type === 'aquarium';
+  const pad = type === 'chair' ? 1.0 : type === 'plant' || type === 'lamp' || type === 'heater' || type === 'parasol' ? 0.8 : 1.2;
+  mesh.add(contactShadow(def.w * pad, def.d * pad, strong ? 0.6 : 0.45));
+}
+
+const MAX_LAMP_LIGHTS = 8;
+let lampLightCount = 0;
+
+/** Warm point light inside a floor lamp shade (capped for performance). */
+function addLampLight(mesh: THREE.Group): void {
+  if (lampLightCount >= MAX_LAMP_LIGHTS) return;
+  const light = new THREE.PointLight(0xffc27a, 2, 4.5, 2);
+  light.name = 'lampLight';
+  light.position.set(0, 1.35, 0);
+  mesh.add(light);
+  lampLightCount++;
+  light.addEventListener('removed', () => {
+    lampLightCount--;
+  });
 }

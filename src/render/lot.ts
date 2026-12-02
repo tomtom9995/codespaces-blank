@@ -3,6 +3,7 @@ import { LAYOUTS } from '../sim/content';
 import { DOOR_X, MAIN_D, MAIN_W, type SimState } from '../sim/state';
 import { GARDEN_COLS, GARDEN_DOOR_Z, TERRACE_ROWS, outdoorOpen } from '../sim/zones';
 import type { CameraRig } from './cameraRig';
+import { contactShadow, wallOcclusion } from './contact';
 import { glowMat, mat } from './meshes';
 import { PALETTE } from './palette';
 import { asphalt, floorTexture, grass, gravel, pavers, planks } from './textures';
@@ -103,6 +104,13 @@ export class LotLayer {
 
     this.buildWalls(sim);
     this.buildStructure(sim);
+    // Fake AO: darker floor along the inside of the walls.
+    g.add(
+      wallOcclusion(0, 0, MAIN_W, 'z+'),
+      wallOcclusion(0, 0, MAIN_D, 'x+'),
+      wallOcclusion(0, MAIN_D, MAIN_W, 'z-', 0.45),
+      wallOcclusion(MAIN_W, 0, MAIN_D, 'x-', 0.45),
+    );
     this.buildOutdoor(sim, gCols, tRows);
     this.buildSurroundings(sim);
     this.addSign(sim, 'garden', MAIN_W + gCols);
@@ -182,6 +190,9 @@ export class LotLayer {
 
   private buildStructure(sim: SimState): void {
     for (const b of LAYOUTS[sim.layout].blocks) {
+      const ao = contactShadow(b.w + 0.9, b.d + 0.9, 0.6);
+      ao.position.set(b.x + b.w / 2, 0.012, b.z + b.d / 2);
+      this.group.add(ao);
       if (b.kind === 'pillar') {
         const p = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 2.4, 16), mat(PALETTE.wall));
         p.position.set(b.x + 0.5, 1.2, b.z + 0.5);

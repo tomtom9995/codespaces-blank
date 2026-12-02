@@ -37,19 +37,57 @@ export class CameraRig {
     this.camera.fov = this.camera.aspect < 0.8 ? 46 : 36;
     this.camera.updateProjectionMatrix();
     if (!this.fitted) {
-      // First layout: frame the main room (≈ 18 units across in this view).
-      const vfov = THREE.MathUtils.degToRad(this.camera.fov);
-      const hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.camera.aspect);
-      this.distance = Math.min(this.maxDistance, 9.5 / Math.tan(hfov / 2));
+      this.fitRoom(0.8);
       this.fitted = true;
-      this.update();
     }
+  }
+
+  /** Distance at which the room fills the requested share of the screen width. */
+  private overviewDistance = 34;
+
+  /**
+   * Picks the distance so the main room (12 × 16) spans `share` of the screen
+   * width, by projecting its corners (binary search).
+   */
+  fitRoom(share: number): void {
+    const corners = [
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(12, 0, 0),
+      new THREE.Vector3(0, 0, 16),
+      new THREE.Vector3(12, 0, 16),
+      new THREE.Vector3(0, 1.9, 0),
+    ];
+    let lo = this.minDistance;
+    let hi = this.maxDistance;
+    for (let i = 0; i < 24; i++) {
+      this.distance = (lo + hi) / 2;
+      this.overviewDistance = this.distance;
+      this.update();
+      let minX = Infinity;
+      let maxX = -Infinity;
+      for (const c of corners) {
+        const p = c.clone().project(this.camera);
+        minX = Math.min(minX, p.x);
+        maxX = Math.max(maxX, p.x);
+      }
+      if ((maxX - minX) / 2 > share) lo = this.distance;
+      else hi = this.distance;
+    }
+    this.overviewDistance = this.distance;
+    this.update();
+  }
+
+  /** Close-ups look flatter (36°), the overview steeper (56°). */
+  private pitchFor(distance: number): number {
+    const t = THREE.MathUtils.clamp((distance - this.minDistance) / (this.overviewDistance - this.minDistance), 0, 1);
+    return THREE.MathUtils.degToRad(36 + 20 * t);
   }
 
   update(): void {
     this.target.x = THREE.MathUtils.clamp(this.target.x, this.bounds.min.x, this.bounds.max.x);
     this.target.z = THREE.MathUtils.clamp(this.target.z, this.bounds.min.y, this.bounds.max.y);
     this.distance = THREE.MathUtils.clamp(this.distance, this.minDistance, this.maxDistance);
+    this.pitch = this.pitchFor(this.distance);
     const h = Math.cos(this.pitch) * this.distance;
     this.camera.position.set(
       this.target.x + Math.sin(this.yaw) * h,
