@@ -1,5 +1,5 @@
-import { t } from '../i18n';
-import { FAME_STEPS, fameStars, mastery, TRAITS, type CookProfile } from '../sim/cooks';
+import { loc, t } from '../i18n';
+import { bioOf, FAME_STEPS, fameStars, mastery, TRAITS, type CookProfile } from '../sim/cooks';
 import { CUISINES, type CuisineId } from '../sim/content';
 import { recipeOf } from '../sim/menu';
 import type { SimState } from '../sim/state';
@@ -32,6 +32,18 @@ function cuisineName(id: CuisineId): string {
 /** Detail block for the staff card. */
 export function cookBlock(state: SimState, p: CookProfile): HTMLElement {
   const box = el('div', 'card-block');
+  // Life story from the content pool (P5b).
+  const bio = bioOf(p);
+  if (bio) {
+    box.append(
+      el('div', 'section-title', t('📖 Über {name}', { name: bio.name })),
+      el('div', 'row-sub', `${loc(bio.origin)}. ${loc(bio.story)}`),
+      el('div', 'row-sub', t('💪 Stärke: {text}', { text: loc(bio.strength) })),
+      el('div', 'row-sub', t('🫣 Schwäche: {text}', { text: loc(bio.weakness) })),
+      el('div', 'row-sub', t('🌀 Macke: {text}', { text: loc(bio.quirk) })),
+      el('div', 'row-sub', t('❤ Lieblingsgericht: {text}', { text: loc(bio.favorite) })),
+    );
+  }
   box.append(el('div', 'section-title', t('👨‍🍳 Am Herd')));
   const own = p.cuisine === state.setup.cuisine;
   box.append(

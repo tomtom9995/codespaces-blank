@@ -11,7 +11,9 @@ import { t } from '../i18n';
  * Profiles are derived from the person's id (no extra random draws), so
  * applicant lists and balancing stay the same for a seed.
  */
+import { COOKS, type CookBio } from '../content';
 import { CUISINES, type CuisineId } from './content';
+import { recipeOf } from './menu';
 import type { SimState, Staff } from './state';
 
 export type CookTrait = 'perfectionist' | 'speedy' | 'creative' | 'steady';
@@ -19,6 +21,8 @@ export type CookTrait = 'perfectionist' | 'speedy' | 'creative' | 'steady';
 export interface CookProfile {
   cuisine: CuisineId;
   trait: CookTrait;
+  /** Id of the cook's life story in src/content/cooks.json (P5b). */
+  bio?: string;
   /** Portions cooked per recipe. */
   dishes: Record<string, number>;
   signature: string | null;
@@ -55,6 +59,34 @@ export function profileFor(id: number, own: CuisineId): Pick<CookProfile, 'cuisi
   return { cuisine, trait: TRAIT_IDS[(h >>> 4) % TRAIT_IDS.length]! };
 }
 
+/**
+ * A cook from the content pool for a person id (P5b): same cuisine choice as
+ * profileFor, without random draws; nobody appears twice (team and
+ * applicants). Null once the pool is used up.
+ */
+export function bioFor(state: SimState, id: number): CookBio | null {
+  const used = new Set<string>();
+  for (const s of state.staff) if (s.cook?.bio) used.add(s.cook.bio);
+  for (const c of state.candidates) if (c.cook?.bio) used.add(c.cook.bio);
+  const free = COOKS.filter((b) => !used.has(b.id));
+  if (free.length === 0) return null;
+  const want = profileFor(id, state.setup.cuisine).cuisine;
+  const pool = free.filter((b) => b.cuisine === want);
+  const from = pool.length > 0 ? pool : free;
+  return from[(hash(id) >>> 7) % from.length] ?? null;
+}
+
+/** Profile fields and name for a new cook (from the pool, or derived from the id). */
+export function cookFor(state: SimState, id: number): { profile: Pick<CookProfile, 'cuisine' | 'trait' | 'bio'>; name: string | null } {
+  const b = bioFor(state, id);
+  if (!b) return { profile: profileFor(id, state.setup.cuisine), name: null };
+  return { profile: { cuisine: b.cuisine, trait: b.trait, bio: b.id }, name: b.name };
+}
+
+export function bioOf(p: Pick<CookProfile, 'bio'> | undefined): CookBio | null {
+  return (p?.bio && COOKS.find((b) => b.id === p.bio)) || null;
+}
+
 export function newProfile(id: number, own: CuisineId): CookProfile {
   return { ...profileFor(id, own), dishes: {}, signature: null, fame: 0 };
 }
@@ -79,6 +111,9 @@ export function cookQuality(state: SimState, s: Staff, recipeId: string): number
   if (p.signature === recipeId) q += 0.06;
   if (p.trait === 'perfectionist') q += 0.04;
   if (p.trait === 'speedy') q -= 0.03;
+  // Everyone has a weak spot (P5b).
+  const weak = bioOf(p)?.weakCourse;
+  if (weak && weak !== 'none' && recipeOf(state, recipeId)?.course === weak) q -= 0.04;
   return q;
 }
 

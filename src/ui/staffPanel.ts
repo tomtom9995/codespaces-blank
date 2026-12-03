@@ -1,4 +1,4 @@
-import { t } from '../i18n';
+import { loc, t } from '../i18n';
 import { LOAD_ICON, LOAD_TEXT, loadLevel } from '../sim/load';
 import {
   HALF_TEXT,
@@ -25,6 +25,7 @@ import { formatMoney } from './format';
 import { mountSheet } from './sheet';
 import { meter, skillStars, tabs } from './tabs';
 import { cookLine, signatureLine } from './cookInfo';
+import { bioOf } from '../sim/cooks';
 
 const ROLE: Record<StaffRole, { plural: string; icon: string; job: string }> = {
   waiter: { plural: t('Kellner'), icon: '🤵', job: t('Bestellen, Servieren, Kassieren, Abräumen') },
@@ -200,6 +201,9 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
         const main = el('div', 'row-main');
         main.append(el('div', 'row-title', c.name), el('div', 'row-sub', t('{skill} · möchte {wage}/Tag', { skill: skillStars(c.skill), wage: formatMoney(c.wage) })));
         if (c.cook) main.append(el('div', 'row-sub', cookLine(s, c.cook)));
+        // A cook from the pool brings a story (P5b): where from and one quirk.
+        const bio = bioOf(c.cook);
+        if (bio) main.append(el('div', 'row-sub bio-line', `${loc(bio.origin)} · ${loc(bio.quirk)}`));
         const hire = button(`btn small ${needsStove ? '' : 'good'}`, needsStove ? t('Nur einstellen') : t('Einstellen'), () => h.onHire(c.id));
         hire.disabled = full;
         row.append(main, hire);

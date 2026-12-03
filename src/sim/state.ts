@@ -54,7 +54,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 29;
+export const SAVE_VERSION = 30;
 
 export interface PlacedObject {
   id: number;
@@ -246,7 +246,7 @@ export interface Candidate {
   skill: number;
   wage: number;
   /** Cooks: home cuisine and trait, shown before hiring. */
-  cook?: Pick<CookProfile, 'cuisine' | 'trait'>;
+  cook?: Pick<CookProfile, 'cuisine' | 'trait' | 'bio'>;
 }
 
 export interface MenuItem {
@@ -954,6 +954,10 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     // v28 → v29: the rival chain (P4a).
     save.chain = createChain();
     save.version = 29;
+  }
+  if (save.version === 29) {
+    // v29 → v30: new cooks come from the content pool with a story (P5b); existing cooks keep theirs.
+    save.version = 30;
   }
   // Branches carry full game states of their own: upgrade them too.
   if (Array.isArray(save.branches))
