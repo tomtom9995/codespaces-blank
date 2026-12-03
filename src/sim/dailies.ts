@@ -99,6 +99,7 @@ export function checkDailies(state: SimState, closing = false): void {
     state.dayStats.story += d.reward;
     const title = dailyTitle(state, d);
     state.events.push({ type: 'dailyDone', title, reward: d.reward });
-    state.dayStats.notes.push(`✅ ${t('Tagesaufgabe „{task}“: +{n}', { task: title, n: euro(d.reward) })}`);
+    state.dayStats.dailyBonus = (state.dayStats.dailyBonus ?? 0) + d.reward;
+    state.dayStats.dailyDone = (state.dayStats.dailyDone ?? 0) + 1;
   }
 }

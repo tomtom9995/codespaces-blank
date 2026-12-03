@@ -305,6 +305,7 @@ export type SimEvent =
   | { type: 'dishStars'; recipeId: string; stars: number; before: number }
   | { type: 'goalReached'; goal: string }
   | { type: 'dailyDone'; title: string; reward: number }
+  | { type: 'systemUnlocked'; icon: string; label: string; what: string }
   | { type: 'feedback'; text: string; good: boolean }
   | { type: 'story'; id: string }
   | { type: 'gameOver' }
@@ -325,6 +326,11 @@ export interface SimStats {
 export type PaymentMode = 'cash' | 'terminal' | 'pos';
 
 export interface DayStats {
+  /** Daily task rewards and how many were done (P6b, optional: older saves). */
+  dailyBonus?: number;
+  dailyDone?: number;
+  /** Tip jar for a happy day on levels 1–2 (P6a). */
+  tipJar?: number;
   /** Names hired today (optional: older saves). */
   hired?: string[];
   /** Terrace fee and energy outside (optional: older saves). */
@@ -450,6 +456,8 @@ export interface CalendarState {
 }
 
 export interface DayReport extends DayStats {
+  /** Lines about tomorrow (P6c, optional: older saves). */
+  outlook?: string[];
   day: number;
   wages: number;
   rent: number;

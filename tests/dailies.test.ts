@@ -59,7 +59,7 @@ describe('daily tasks (P6b)', () => {
     runTicks(s, 100000);
     expect(s.dailies[0]!.done).toBe(true);
     expect(s.reports.at(-1)!.story).toBeGreaterThanOrEqual(40);
-    expect(s.reports.at(-1)!.notes.some((n) => n.includes('✅'))).toBe(true);
+    expect(s.reports.at(-1)!.dailyBonus).toBeGreaterThanOrEqual(40);
   });
 
   it('upgrades v30 saves', () => {

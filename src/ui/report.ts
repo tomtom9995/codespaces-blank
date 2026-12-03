@@ -297,6 +297,8 @@ export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame
         ...marketingLines(r),
         ...(r.cardFees > 0 ? [line(t('Kartenzahlung'), formatSigned(-r.cardFees))] : []),
         ...(r.story !== 0 ? [line(t('Sonstiges (Story, Aktionen)'), formatSigned(r.story))] : []),
+        ...((r.dailyBonus ?? 0) > 0 ? [line(t('  davon Tagesaufgaben ✅ ({n}×)', { n: r.dailyDone ?? 0 }), formatSigned(r.dailyBonus ?? 0), 'sub-line good')] : []),
+        ...((r.tipJar ?? 0) > 0 ? [line(t('  davon Trinkgeldglas 🫙'), formatSigned(r.tipJar ?? 0), 'sub-line good')] : []),
         ...((r.loanInterest ?? 0) > 0 ? [line(t('Zinsen (Kredit, Dispo)'), formatSigned(-r.loanInterest))] : []),
         ...((r.contracts ?? 0) > 0 ? [line(t('Lieferverträge & Folgen'), formatSigned(-r.contracts))] : []),
         ...((r.deliveryFees ?? 0) > 0 ? [line(t('Liefer-App (Provision, Verpackung)'), formatSigned(-r.deliveryFees))] : []),
@@ -314,6 +316,7 @@ export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame
         ...(r.notes ?? []).map((n) => el('div', 'report-sub bad', n)),
         ...complaintLines(r),
         ...loadChart(r),
+        ...(r.outlook && r.outlook.length > 0 ? [el('div', 'section-title', t('🔭 Morgen')), ...r.outlook.map((o) => el('div', 'report-sub outlook', o))] : []),
       ];
       tab = 'today';
       render();

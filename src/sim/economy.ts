@@ -11,6 +11,7 @@ import { generateCandidates } from './staff';
 import { emptyDayStats, type DayReport, type SimState } from './state';
 import { checkGoals } from './goals';
 import { checkDailies, pickDailies } from './dailies';
+import { outlook, unlockedToday } from './intro';
 import { generateReservations } from './reservations';
 import { storyDailyCost, storyEvening, storyMorning, storyProfitShare, storyRent } from './story';
 import { QUIT, ROLE_NAMES, fairWage, fireStaff, wantsToQuit } from './staff';
@@ -204,7 +205,7 @@ export function endDay(state: SimState): DayReport {
   if (jar > 0) {
     state.cash += jar;
     ds.story = round2(ds.story + jar);
-    note(state, '🫙', t('Trinkgeldglas für einen guten Tag: {n}', { n: euro(jar) }));
+    ds.tipJar = jar;
   }
   ds.loanInterest = round2(ds.loanInterest);
   ds.loanRepay = round2(ds.loanRepay);
@@ -258,6 +259,7 @@ export function endDay(state: SimState): DayReport {
     dayRating: Math.round(dayRating * 10) / 10,
     rating: state.rating,
     cash: round2(state.cash),
+    outlook: outlook(state),
   };
   // The branch managers close their day too.
   if (state.branches.length > 0) {
@@ -324,6 +326,7 @@ export function startNextDay(state: SimState): boolean {
   generateReservations(state);
   storyMorning(state);
   pickDailies(state);
+  for (const u of unlockedToday(state)) state.events.push({ type: 'systemUnlocked', icon: u.icon, label: u.label, what: u.what });
   return true;
 }
 

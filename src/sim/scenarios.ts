@@ -11,6 +11,7 @@ import { DEFAULT_SETUP, SMALL_ROOM, createSimState, type RestaurantSetup, type S
 import { placeObject, placeSet } from './world';
 import { openingBuzz } from './story';
 import { pickDailies } from './dailies';
+import { INTRO_SKIP } from './intro';
 
 function placer(s: SimState) {
   return (type: ObjectType, x: number, z: number, rot: Rotation = 0) => {
@@ -118,6 +119,7 @@ export function createDemoState(seed: number, setup: RestaurantSetup = DEFAULT_S
   s.regulars = createRegulars(s);
   const lvl = levelFor(s);
   s.career = { level: lvl, history: [{ level: lvl, day: 1 }] };
+  s.story.flags.push(INTRO_SKIP); // the demo shows every system
   return s;
 }
 

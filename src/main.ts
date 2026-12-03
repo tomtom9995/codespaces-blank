@@ -43,6 +43,7 @@ import { mountStaffCard } from './ui/staffCard';
 import { mountFinancePanel } from './ui/financePanel';
 import { mountCareerPanel } from './ui/careerPanel';
 import { FEATURE_NAMES, levelInfo } from './sim/career';
+import { systemOpen, unlockedToday } from './sim/intro';
 import { blockedObjects, computeSeating } from './sim/world';
 import { clubOpenTonight } from './sim/business';
 import { Music } from './ui/music';
@@ -605,6 +606,10 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           toast(t('🏅 Ziel erreicht: {goal}', { goal: e.goal }));
           sound.play('day');
           break;
+        case 'systemUnlocked':
+          toast(t('🔓 Neu: {icon} {label} – {what}', { icon: e.icon, label: e.label, what: e.what }));
+          sound.play('day');
+          break;
         case 'dailyDone':
           toast(t('✅ Tagesaufgabe geschafft: {task} · +{n}', { task: e.title, n: euro(e.reward) }));
           sound.play('coin');
@@ -741,6 +746,10 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     }
     hud.setClock(weekdayName(sim), clockText(sim), WEATHER_INFO[sim.calendar.weather].icon, sim.phase === 'running' && !doorsOpen(sim));
     hud.setRating(sim.rating, levelInfo(sim).icon);
+    hud.setSystems(
+      { marketing: systemOpen(sim, 'marketing'), operations: systemOpen(sim, 'operations') },
+      unlockedToday(sim).map((u) => u.id),
+    );
     if (frameNo % 10 === 0) {
       const q = queuedGroups(sim);
       const urgency = q.reduce((m, g) => Math.max(m, g.patienceMax > 0 ? 1 - g.patience / g.patienceMax : 0), 0);
