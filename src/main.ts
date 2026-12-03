@@ -421,6 +421,14 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   });
 
   new ResizeObserver(() => view.resize()).observe(canvas);
+  // Landscape (P2c): an open side panel covers the right – centre the restaurant in the free area.
+  const syncInset = () => {
+    const r = uiRoot.querySelector<HTMLElement>('.panel-sheet:not(.hidden)')?.getBoundingClientRect();
+    // Width plus margin (the slide-in animation may still be moving the panel).
+    view.rig.setRightInset(r && r.width < innerWidth * 0.6 ? r.width + 16 : 0);
+  };
+  new MutationObserver(syncInset).observe(uiRoot, { attributes: true, attributeFilter: ['class'] });
+  addEventListener('resize', syncInset);
 
   // Pause when the tab is hidden (and save); resume without a giant delta.
   let hidden = document.hidden;

@@ -480,7 +480,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P1c | Sprachdateien de/en | Alle Texte in Sprachdateien, kein fest verdrahteter Text; Sprachwahl |
 | [x] P2a | Icon-Set | Emojis durch einheitliches, lizenzfreies Icon-Set ersetzen |
 | [x] P2b | Spiel-Look | Eigene Spielschrift, gestaltete Panels (Papier/Holz/Kreide), Buttons mit Zuständen und Animation, Lesbarkeit (aus B20) |
-| [ ] P2c | Querformat | Vollwertiges Layout für iPad quer und Mac |
+| [x] P2c | Querformat | Vollwertiges Layout für iPad quer und Mac |
 | [ ] P2d | Touch-Steuerung | Verschieben/Zoomen/Tippen zuverlässig, keine verschluckten Gesten, kein versehentliches Auswählen; Gesten-Tests |
 | [ ] P2e | Maus & Tastatur | Eingabeart automatisch erkennen (Wechsel zur Laufzeit), Maus (Ziehen, Rad, Rechtsklick), Tastatur (WASD, +/-, Leertaste, 1–4, Esc, Kürzel), Hilfe-Seite je Eingabeart, Tests |
 | [ ] P2f | Spielmenü | Startbildschirm (Fortsetzen, Neues Spiel, Laden/Speichern, Einstellungen inkl. Sprache und Steuerung, Hilfe), Pausemenü |
@@ -1192,3 +1192,10 @@ Danach (bestehender Backlog)
 - **Status-Blasen oben** (Geld, Uhrzeit, Ruf): Papierrand und feste Unterkante wie die Knöpfe.
 - **Vorlese-Texte** der Preisknöpfe („Bruschetta billiger/teurer“) waren noch nicht übersetzt.
 - **Bewusst so gelassen:** Die Listen behalten weiße Karten auf Papier. Holz und Kreide bleiben Akzente, damit Zahlen gut lesbar bleiben.
+
+**P2c erledigt – Querformat (iPad quer, Mac):**
+- **Ab 900 × 560 px im Querformat** öffnen Panels als Spalte rechts (höchstens 440 px bzw. 42 % der Breite), von unterhalb der Tempo-Leiste bis zum unteren Rand. Das Restaurant bleibt links sichtbar.
+- **Untere Leiste bleibt bedienbar,** links neben dem Panel. So wechselst du direkt von Personal zu Speisekarte, ohne zu schließen.
+- **Kamera rückt mit:** Mit offenem Panel gleitet das Bild nach links, und die Mitte der Szene liegt in der Mitte des freien Bereichs (`CameraRig.setRightInset`, View-Offset der Kamera, gleicher Maßstab). Tippen und Ziehen treffen weiter genau.
+- **Baumenü und Auswahlkarte** sind ein mittiger Streifen (höchstens 720 px) statt voller Breite.
+- **Handy quer** (unter 560 px Höhe) behält bewusst das Handy-Layout. Für eine Seitenspalte ist dort zu wenig Höhe.
