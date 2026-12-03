@@ -128,6 +128,8 @@ export function settleContest(state: SimState): Staff | undefined {
   const cook = state.staff.find((s) => s.id === en.cookId);
   if (cook?.cook) cook.cook.fame = Math.min(100, cook.cook.fame + (place === 1 ? 18 : place > 0 ? 6 : 0));
   if (place === 1) state.contests.wins += 1;
+  // The rival chain notices your wins (P4a).
+  if (place === 1 && state.chain.stage === 1) state.chain.strength = Math.min(100, state.chain.strength + 5);
   state.contests.entry = null;
   return cook;
 }

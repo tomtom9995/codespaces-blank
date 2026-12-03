@@ -23,6 +23,7 @@ Projekt: mobiler Restaurant-Simulator als Web-App (TypeScript + Vite + Three.js)
 - `reservations.ts` Reservierungsbuch · `story.ts` Ruf, Image, Effekte, Ereignisse/Handlungsstränge (`autoDecide` für Tests)
 - `marketing.ts` Werbekanäle, Aktionen, Gästemix, Andrang
 - `feedback.ts` Ambiente, Kennzahlen, Gästestimmen · `advisor.ts` Restaurant-Check (Bedürfnis-Leisten) · `goals.ts` Ziele
+- Inhalte als Daten: `src/content/*.json` mit Schema in `src/content/index.ts` (`SCHEMAS`), geprüft von `tests/content.test.ts`; Spielertexte dort als `{ de, en }`, Anzeige über `loc()`
 - `commands.ts` einzige Schreib-Schnittstelle für die UI, `scenarios.ts` Neues Spiel + Demo, `config.ts` Balancing-Konstanten
 - Spielstand-Format ändert sich → `SAVE_VERSION` in `state.ts` erhöhen und in `migrate()` hochrüsten, damit Spieler ihren Stand behalten.
 - Gäste in der Schlange stehen außerhalb des Rasters (`glide` statt `path`); `isOutside()` vor Pfadsuche prüfen.

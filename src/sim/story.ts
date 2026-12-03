@@ -15,6 +15,8 @@ import { ambienceScore } from './feedback';
 import { nextFloat } from './rng';
 import { CONTEST_TIERS, bestEntry, contestPossible, contestTier, deliUnlocked, enterContest, judgeContest, prizeFor, settleContest } from './contests';
 import { dishRating, stars } from './dishes';
+import { chapterDue } from './campaign';
+import { CHAIN_NAME, chainArrives, chainBeaten, chainMoveDue, chainMoved, chainTraffic, poachCook, successScore } from './chain';
 import type { SimState } from './state';
 import { raiseSuppliers, setAllSuppliers, supplyTier } from './supply';
 
@@ -143,7 +145,7 @@ function sum(state: SimState, key: 'budgetShift' | 'gourmetShift' | 'quality' | 
 
 /** Traffic from reputation (0 → 0.6×, 50 → 1×, 100 → 1.4×) and story modifiers. */
 export function storyTraffic(state: SimState): number {
-  return (0.6 + 0.008 * state.story.reputation) * product(state, 'traffic');
+  return (0.6 + 0.008 * state.story.reputation) * product(state, 'traffic') * chainTraffic(state);
 }
 
 export function storyMixShift(state: SimState): { budget: number; gourmet: number } {
@@ -326,7 +328,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
         dish: r ? `${r.icon} ${r.name}` : '',
         stars: '★'.repeat(st) + '☆'.repeat(5 - st),
         cook: e?.cook.name ?? '',
-      });
+      }) + (contestTier(s) === 2 && s.story.seen.includes('ch4_wish') ? ' ' + t('Erna hat die Einladung schon an ihren Kühlschrank geheftet.') : '');
     },
     options: (s) => {
       const tier = CONTEST_TIERS[contestTier(s)]!;
@@ -403,6 +405,347 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
     },
   },
 
+  // ---------------------------------------------------- Rival chain (P4a)
+  chain_arrives: {
+    id: 'chain_arrives',
+    icon: '🏭',
+    kicker: t('Gegenspieler'),
+    title: t('„{chain}“ will in deine Stadt', { chain: CHAIN_NAME }),
+    text: () =>
+      t('„{chain}“ hat 300 Filialen, Werbespots im Fernsehen und eine Zentrale, die alles rechnet. Der Expansionschef sitzt an deinem Tresen: „Wir kaufen Ihr Lokal. Oder wir machen nebenan auf. Ihre Wahl.“', { chain: CHAIN_NAME }),
+    when: (s) => chainArrives(s),
+    once: true,
+    weight: 4,
+    options: () => [
+      {
+        label: t('Kampfansage in der Zeitung'),
+        hint: t('−300 € · Ruf +4 · Kette schwächer'),
+        cost: 300,
+        apply: (s) => {
+          s.cash -= 300;
+          s.dayStats.story -= 300;
+          s.chain.stage = 1;
+          s.chain.lastMove = s.day;
+          s.chain.strength = 50;
+          rep(s, 4);
+          result(s, t('Kampfansage'), t('„David gegen Goliath“ titelt die Zeitung. Die Stadt steht hinter dir – vorerst.'), '🏭');
+        },
+      },
+      {
+        label: t('Höflich ablehnen'),
+        hint: t('Die Kette kommt trotzdem'),
+        apply: (s) => {
+          s.chain.stage = 1;
+          s.chain.lastMove = s.day;
+          result(s, t('Nicht verkäuflich'), t('Der Expansionschef lächelt: „Wir sehen uns.“ Er meint es ernst.'), '🏭');
+        },
+      },
+    ],
+  },
+  chain_outlet: {
+    id: 'chain_outlet',
+    icon: '🏭',
+    kicker: t('Gegenspieler'),
+    title: t('Neue Filiale von „{chain}“', { chain: CHAIN_NAME }),
+    text: (s) => t('Zwei Straßen weiter hängt ein Banner: „Bald auch hier – {chain}!“ Es wäre Filiale Nummer {n} in deinem Viertel. Jede kostet dich Gäste.', { chain: CHAIN_NAME, n: s.chain.outlets + 1 }),
+    when: (s) => chainMoveDue(s, 'outlet'),
+    weight: 6,
+    options: () => [
+      {
+        label: t('Bürgerinitiative unterstützen'),
+        hint: t('−900 € · Filiale verhindert · Kette −10'),
+        cost: 900,
+        apply: (s) => {
+          s.cash -= 900;
+          s.dayStats.story -= 900;
+          chainMoved(s, -10);
+          rep(s, 3);
+          result(s, t('Filiale verhindert'), t('Die Anwohner wollen keinen Systemgastro-Klotz. Das Banner verschwindet.'), '✊');
+        },
+      },
+      {
+        label: t('Stammkarte als Antwort'),
+        hint: t('−400 € · −3 % Gäste · Kette −15'),
+        cost: 400,
+        apply: (s) => {
+          s.cash -= 400;
+          s.dayStats.story -= 400;
+          s.chain.outlets += 1;
+          chainMoved(s, -15);
+          result(s, t('Die Filiale macht auf'), t('Aber deine Stammkarte hält die Leute bei dir. Bei „{chain}“ bleibt es leerer als geplant.', { chain: CHAIN_NAME }), '💳');
+        },
+      },
+      {
+        label: t('Hinnehmen'),
+        hint: t('dauerhaft −3 % Gäste · Kette +5'),
+        apply: (s) => {
+          s.chain.outlets += 1;
+          chainMoved(s, 5);
+          result(s, t('Die Filiale macht auf'), t('Neonschild, Kampfpreise, lange Schlangen. Ein paar deiner Gäste gehen jetzt dorthin.'), '🏭');
+        },
+      },
+    ],
+  },
+  chain_poach: {
+    id: 'chain_poach',
+    icon: '🕴',
+    kicker: t('Gegenspieler'),
+    title: t('„{chain}“ will deinen besten Koch', { chain: CHAIN_NAME }),
+    text: (s) => {
+      const c = poachCook(s);
+      return c ? t('{name} hat ein Angebot von „{chain}“: Küchenchef der neuen Filiale, doppeltes Gehalt, Firmenwagen. {name} will wissen, was du bietest.', { name: c.name, chain: CHAIN_NAME }) : t('Die Kette hat es bei deiner Küche versucht – niemand wollte wechseln.');
+    },
+    when: (s) => chainMoveDue(s, 'poach'),
+    weight: 6,
+    options: (s) => {
+      const c = poachCook(s);
+      if (!c) return [{ label: t('Gut so'), hint: t('Kette −5'), apply: (st) => { chainMoved(st, -5); result(st, t('Treue Küche'), t('Niemand geht.'), '🤝'); } }];
+      const opts: StoryOption[] = [];
+      if (c.cook?.signature)
+        opts.push({
+          label: t('Eigene Ecke auf der Karte'),
+          hint: t('{name} bleibt · Kette −12', { name: c.name }),
+          apply: (st) => {
+            const x = st.staff.find((y) => y.id === c.id);
+            if (x) x.morale = Math.min(1, x.morale + 0.3);
+            chainMoved(st, -12);
+            result(st, t('{name} bleibt', { name: c.name }), t('Bei dir steht der eigene Name auf der Karte. Bei der Kette wäre es eine Nummer im Handbuch.'), '👨‍🍳');
+          },
+        });
+      opts.push(
+        {
+          label: t('Gehalt erhöhen'),
+          hint: t('+12 % Lohn · Kette −8'),
+          apply: (st) => {
+            raiseWage(st, c.id);
+            chainMoved(st, -8);
+            result(st, t('{name} bleibt', { name: c.name }), t('Mehr Lohn – und die Kette geht leer aus.'), '🤝');
+          },
+        },
+        {
+          label: t('Ziehen lassen'),
+          hint: t('{name} geht · Kette +10', { name: c.name }),
+          apply: (st) => {
+            fireStaff(st, c.id);
+            chainMoved(st, 10);
+            result(st, t('{name} wechselt zur Kette', { name: c.name }), t('Eine Lücke in der Küche – unter 👥 findest du Bewerber.'), '👋');
+          },
+        },
+      );
+      return opts;
+    },
+  },
+  chain_reviews: {
+    id: 'chain_reviews',
+    icon: '💬',
+    kicker: t('Gegenspieler'),
+    title: t('Eine Welle Ein-Stern-Bewertungen'),
+    text: () => t('Über Nacht stehen 40 neue Bewertungen im Netz, alle mit einem Stern, alle mit fast demselben Text. Ein Zufall? Die Spur führt zu einer Agentur, die für „{chain}“ arbeitet.', { chain: CHAIN_NAME }),
+    when: (s) => chainMoveDue(s, 'reviews'),
+    weight: 6,
+    options: () => [
+      {
+        label: t('Anwalt einschalten'),
+        hint: t('−700 € · Bewertungen gelöscht · Kette −18'),
+        cost: 700,
+        apply: (s) => {
+          s.cash -= 700;
+          s.dayStats.story -= 700;
+          chainMoved(s, -18);
+          result(s, t('Gelöscht und abgemahnt'), t('Die Plattform löscht die Fake-Bewertungen, die Agentur unterschreibt eine Unterlassung. Peinlich für die Kette.'), '⚖');
+        },
+      },
+      {
+        label: t('Öffentlich antworten'),
+        hint: t('Ruf +2 · 5 Tage −4 % Gäste · Kette −6'),
+        apply: (s) => {
+          addModifier(s, { id: 'fakeReviews', label: t('Fake-Bewertungen'), icon: '💬', traffic: 0.96 }, 5);
+          rep(s, 2);
+          chainMoved(s, -6);
+          result(s, t('Klare Worte'), t('Deine Antwort wird geteilt. Die meisten glauben dir – nicht alle.'), '💬');
+        },
+      },
+      {
+        label: t('Ignorieren'),
+        hint: t('6 Tage −8 % Gäste · Kette +5'),
+        apply: (s) => {
+          addModifier(s, { id: 'fakeReviews', label: t('Fake-Bewertungen'), icon: '💬', traffic: 0.92 }, 6);
+          chainMoved(s, 5);
+          result(s, t('Funkstille'), t('Die Bewertungen bleiben stehen. Neue Gäste lesen sie.'), '💬');
+        },
+      },
+    ],
+  },
+  chain_lease: {
+    id: 'chain_lease',
+    icon: '🔑',
+    kicker: t('Gegenspieler'),
+    title: t('„{chain}“ bietet deinem Vermieter mehr', { chain: CHAIN_NAME }),
+    text: () => t('Dein Vermieter ruft an, hörbar verlegen: „{chain}“ zahlt deutlich mehr Miete für dein Haus. Er würde lieber mit dir weitermachen – aber nicht umsonst.', { chain: CHAIN_NAME }),
+    when: (s) => chainMoveDue(s, 'lease'),
+    weight: 6,
+    options: () => [
+      {
+        label: t('Langen Vertrag unterschreiben'),
+        hint: t('−1.200 € · Miete bleibt · Kette −12'),
+        cost: 1200,
+        apply: (s) => {
+          s.cash -= 1200;
+          s.dayStats.story -= 1200;
+          chainMoved(s, -12);
+          result(s, t('Zehn Jahre sicher'), t('Der Vertrag ist unterschrieben. Die Kette muss sich ein anderes Haus suchen.'), '🔑');
+        },
+      },
+      {
+        label: t('Höhere Miete zahlen'),
+        hint: t('dauerhaft Miete +10 % · Kette +3'),
+        apply: (s) => {
+          const old = activeModifiers(s).find((m) => m.id === 'chainRent')?.rent ?? 1;
+          addModifier(s, { id: 'chainRent', label: t('Mietaufschlag wegen {chain}', { chain: CHAIN_NAME }), icon: '🔑', rent: Math.round(old * 1.1 * 100) / 100 }, PERMANENT);
+          chainMoved(s, 3);
+          result(s, t('Mehr Miete'), t('Du bleibst – und zahlst ab jetzt mehr.'), '🔑');
+        },
+      },
+    ],
+  },
+  chain_retreat: {
+    id: 'chain_retreat',
+    icon: '🎉',
+    kicker: t('Gegenspieler'),
+    title: t('„{chain}“ zieht sich zurück', { chain: CHAIN_NAME }),
+    text: (s) => t('Die Zentrale hat gerechnet: Deine Stadt lohnt sich nicht. {n} Filialen schließen, die Neonschilder kommen ab. Ihre Gäste suchen ein neues Stammlokal – deins.', { n: s.chain.outlets }),
+    when: (s) => chainBeaten(s),
+    weight: 10,
+    options: () => [
+      {
+        label: t('Gewonnen!'),
+        hint: t('10 Tage +12 % Gäste · Ruf +10'),
+        apply: (s) => {
+          s.chain.stage = 2;
+          s.chain.outlets = 0;
+          addModifier(s, { id: 'chainGone', label: t('Gäste von {chain}', { chain: CHAIN_NAME }), icon: '🎉', traffic: 1.12 }, 10);
+          rep(s, 10);
+          result(s, t('Die Kette ist weg'), t('David hat Goliath geschlagen. Die Zeitung will ein Interview.'), '🎉');
+        },
+      },
+    ],
+  },
+
+  // ---------------------------------------------------- Campaign: Erna's dream (P4b)
+  ch1_postcard: {
+    id: 'ch1_postcard',
+    icon: '✉',
+    kicker: t('Kapitel 1'),
+    title: t('Ernas Postkarte'),
+    text: () =>
+      t('Eine Postkarte mit Möwen drauf, die Schrift etwas zittrig: „Du hast dich getraut! Ich wollte mein Leben lang ein eigenes Lokal und habe es nie gewagt. Mach eins draus, von dem die ganze Stadt redet. Deine Großtante Erna.“'),
+    options: () => [
+      {
+        label: t('Zurückschreiben: Versprochen!'),
+        hint: t('Dein Ziel: die erste Adresse der Stadt'),
+        apply: (s) => result(s, t('Ein Versprechen an Erna'), t('Unter 🎯 Dein Weg siehst du, wie weit du bist.'), '✉'),
+      },
+    ],
+  },
+  ch2_visit: {
+    id: 'ch2_visit',
+    icon: '👵',
+    kicker: t('Kapitel 2'),
+    title: t('Erna kommt zum Essen'),
+    text: (s) => {
+      const e = bestEntry(s);
+      const r = e ? recipeOf(s, e.recipeId) : undefined;
+      return t('Erna steht in der Tür, im guten Mantel, und sieht sich lange um. „Hier hätte mein Klavier gestanden“, sagt sie und zeigt in eine Ecke. Dein bestes Gericht ist gerade {dish}.', { dish: r ? `${r.icon} ${r.name}` : t('noch keins') });
+    },
+    options: (s) => {
+      const e = bestEntry(s);
+      const good = !!e && stars(dishRating(s, e.recipeId)) >= 4;
+      return [
+        {
+          label: t('Ihr dein bestes Gericht servieren'),
+          hint: good ? t('Ruf +3 · Team motiviert') : t('Ruf +1'),
+          apply: (st) => {
+            rep(st, good ? 3 : 1);
+            if (good) for (const m of st.staff) m.morale = Math.min(1, m.morale + 0.1);
+            result(
+              st,
+              good ? t('Erna isst auf und schweigt lange') : t('Erna lächelt tapfer'),
+              good ? t('„Genau so“, sagt sie dann. Das Team hat zugesehen und strahlt.') : t('„Das wird schon“, sagt sie. Bessere Zutaten und Übung machen aus einem Gericht ein Erlebnis.'),
+              '👵',
+            );
+          },
+        },
+        {
+          label: t('Nach Feierabend mit ihr reden'),
+          hint: t('Erna erzählt von früher'),
+          apply: (st) => {
+            flag(st, 'ernaTold');
+            result(st, t('Ernas Geschichte'), t('Sie wollte mit ihrem Verlobten Viktor ein Café eröffnen. Dann bekam er ein Angebot von einer großen Firma – und ging. „Er hat das Rechnen dem Träumen vorgezogen“, sagt sie.'), '👵');
+          },
+        },
+      ];
+    },
+  },
+  ch3_viktor: {
+    id: 'ch3_viktor',
+    icon: '📰',
+    kicker: t('Kapitel 3'),
+    title: t('Ein alter Bekannter'),
+    text: (s) =>
+      s.chain.stage === 0
+        ? t('In der Zeitung: „{chain} will in unsere Stadt – Expansionschef Viktor Hahn: ‚Wir übernehmen das Viertel.‘“ Erna ruft an. „Das ist er“, sagt sie nur. „Das ist mein Viktor.“', { chain: CHAIN_NAME })
+        : t('Erna hat das Foto in der Zeitung gesehen: Der Expansionschef von „{chain}“ heißt Viktor Hahn. „Das ist er“, sagt sie. „Er hat das Café nie gewollt – und jetzt will er deins.“', { chain: CHAIN_NAME }),
+    options: (s) => [
+      {
+        label: t('Jetzt erst recht'),
+        hint: s.chain.stage === 0 ? t('Ruf +2 · die Kette kommt') : t('Ruf +2 · Kette −5'),
+        apply: (st) => {
+          rep(st, 2);
+          if (st.chain.stage === 0) schedule(st, 'chain_arrives', 1);
+          else if (st.chain.stage === 1) st.chain.strength = Math.max(0, st.chain.strength - 5);
+          result(st, t('Es wird persönlich'), t('Das ist nicht mehr nur Geschäft. Das ist Ernas Geschichte – und jetzt deine.'), '📰');
+        },
+      },
+    ],
+  },
+  ch4_wish: {
+    id: 'ch4_wish',
+    icon: '📖',
+    kicker: t('Kapitel 4'),
+    title: t('Ernas Wunsch'),
+    text: () =>
+      t('Ein Päckchen von Erna: ihr Rezeptbuch, abgegriffen und voller Fettflecken. Auf der letzten Seite steht in großer Schrift: „Gewinn die Goldene Kochmütze. Und zeig Viktor, dass man keine Kette braucht, um die Beste zu sein.“'),
+    options: () => [
+      {
+        label: t('Für Erna'),
+        hint: t('dauerhaft Qualität + durch Ernas Rezepte'),
+        apply: (s) => {
+          addModifier(s, { id: 'ernaBook', label: t('Ernas Rezeptbuch'), icon: '📖', quality: 0.03 }, PERMANENT);
+          result(s, t('Das letzte Kapitel beginnt'), t('Unter 🎯 Dein Weg steht, was noch fehlt.'), '📖');
+        },
+      },
+    ],
+  },
+  ch_finale: {
+    id: 'ch_finale',
+    icon: '🌟',
+    kicker: t('Finale'),
+    title: t('Die erste Adresse der Stadt'),
+    text: () =>
+      t('Die Zeitung widmet dir die Titelseite. Am Fenstertisch sitzt Erna, vor sich ein Glas Sekt, in der Ecke steht ein Klavier, das du heimlich gekauft hast. „Das Lokal, das ich nie hatte“, sagt sie. „Jetzt hab ich es doch.“'),
+    options: () => [
+      {
+        label: t('Auf Erna!'),
+        hint: t('dauerhaft mehr Gäste · Ruf +10'),
+        apply: (s) => {
+          rep(s, 10);
+          addModifier(s, { id: 'ernaDream', label: t('Ernas Traum'), icon: '🌟', traffic: 1.05, satisfaction: 0.02 }, PERMANENT);
+          result(s, t('Geschafft'), t('Die Geschichte ist erzählt – dein Lokal läuft weiter. Spiel so lange, wie du willst.'), '🌟');
+        },
+      },
+    ],
+  },
+
   // ---------------------------------------------------- Competitor & health office storyline
   competitor_opens: {
     id: 'competitor_opens',
@@ -411,7 +754,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
     title: t('Gegenüber eröffnet eine Burger-Kette'),
     text: () => t('Billige Burger, laute Werbung. Die Sparfüchse laufen erst mal rüber. Wie reagierst du?'),
     once: true,
-    when: (s) => s.day >= 5,
+    when: (s) => s.day >= 5 && s.chain.stage !== 1,
     weight: 3,
     options: () => [
       {
@@ -451,7 +794,9 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
     kicker: t('Gesundheitsamt'),
     title: t('Anonyme Anzeige – Kontrolle übermorgen'),
     text: (s) =>
-      t('Jemand hat dich beim Gesundheitsamt angeschwärzt – vermutlich die Konkurrenz. Übermorgen kommt die Kontrolle. Deine Hygiene-Einschätzung: {v} %.', { v: Math.round(hygieneScore(s) * 100) }),
+      s.chain.stage === 1
+        ? t('Jemand hat dich beim Gesundheitsamt angeschwärzt – die Anzeige kam von einer Adresse, die „{chain}“ gehört. Übermorgen kommt die Kontrolle. Deine Hygiene-Einschätzung: {v} %.', { chain: CHAIN_NAME, v: Math.round(hygieneScore(s) * 100) })
+        : t('Jemand hat dich beim Gesundheitsamt angeschwärzt – vermutlich die Konkurrenz. Übermorgen kommt die Kontrolle. Deine Hygiene-Einschätzung: {v} %.', { v: Math.round(hygieneScore(s) * 100) }),
     options: () => [
       {
         label: t('Grundreinigung durch Profis'),
@@ -844,10 +1189,11 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
   inheritance: {
     id: 'inheritance',
     icon: '📜',
-    kicker: t('Notar'),
-    title: t('Großtante Erna hat dir etwas vererbt'),
-    text: () => t('4.000 € und ihr handgeschriebenes Rezeptbuch. „Für das Lokal, das ich nie hatte“, steht auf der ersten Seite.'),
-    when: (s) => s.day >= 5,
+    kicker: t('Post'),
+    title: t('Ein Umschlag von Großtante Erna'),
+    text: () => t('Darin: 4.000 € und ein Stapel Karteikarten mit Rezepten. „Ich hab mein Leben lang für ein Lokal gespart, das ich nie hatte. Jetzt soll das Geld in deins.“'),
+    // Erna's savings come after her postcard (P4b/P4c).
+    when: (s) => s.day >= 5 && s.story.seen.includes('ch1_postcard'),
     once: true,
     weight: 1,
     options: () => [
@@ -868,7 +1214,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
           s.dayStats.story += 1500;
           addModifier(s, { id: 'erna', label: t('Ernas Rezepte'), icon: '📜', quality: 0.06, satisfaction: 0.02 }, 14);
           rep(s, 4);
-          result(s, t('Omas Küche'), t('Die Gäste fragen nach dem Geheimnis.'), '🥧');
+          result(s, t('Ernas Küche'), t('Die Gäste fragen nach dem Geheimnis.'), '🥧');
         },
       },
     ],
@@ -1090,7 +1436,8 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
     title: t('Der „{rIVAL}“ eröffnet gegenüber', { rIVAL: RIVAL }),
     text: () =>
       t('Schräg gegenüber hat der „{rIVAL}“ aufgemacht: frisch renoviert, Eröffnungsrabatt, Luftballons an der Tür. Die ersten deiner Gäste schauen neugierig rüber.', { rIVAL: RIVAL }),
-    when: (s) => s.day >= 12 && s.rating >= 3 && !activeModifiers(s).some((m) => m.id === 'competitor'),
+    // One opponent at a time: not while the Tellerwerk chain is in town (P4c).
+    when: (s) => s.day >= 12 && s.rating >= 3 && s.chain.stage !== 1 && !activeModifiers(s).some((m) => m.id === 'competitor'),
     once: true,
     weight: 2,
     options: () => [
@@ -1570,9 +1917,14 @@ export function storyMorning(state: SimState): void {
   const st = state.story;
   // Daily drift: reputation slowly follows the guest rating.
   st.reputation = clamp(st.reputation + (state.rating - 3) * 0.6, 0, 100);
+  // The rival chain grows with your success (P4a).
+  if (state.chain.stage === 1) state.chain.strength = clamp(state.chain.strength + successScore(state) * 1.5, 0, 100);
   st.modifiers = st.modifiers.filter((m) => m.until >= state.day);
   if (st.pending) return;
   if (state.day === 3 && !st.seen.includes('unesco_start')) return trigger(state, 'unesco_start');
+  // The campaign's turning points come first (P4b).
+  const ch = chapterDue(state);
+  if (ch) return trigger(state, ch);
   if (tryScheduled(state)) return;
   if (state.day < 3 || state.day - st.lastEventDay < 2 || !chance(state, 0.4)) return;
   const pool = RANDOM_EVENTS.filter((e) => (!e.once || !st.seen.includes(e.id)) && e.when?.(state));

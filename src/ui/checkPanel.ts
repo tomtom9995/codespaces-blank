@@ -1,3 +1,4 @@
+import { CHAIN_NAME } from '../sim/chain';
 import { t } from '../i18n';
 import { imageTarget, wishText } from '../sim/regulars';
 import { computeNeeds } from '../sim/advisor';
@@ -93,6 +94,18 @@ export function mountCheckPanel(root: HTMLElement) {
     img.append(el('span', '', t('🍟 Imbiss')), el('span', '', t('🍷 Feinschmecker')), knob);
     box.append(el('div', 'row-title', t('Image')), img, el('div', 'row-sub', t('Imbiss-Image zieht Sparfüchse, Feinschmecker-Image zieht Genießer an.')));
     content.append(box);
+    // The rival chain (P4a): how strong it is and what it costs you.
+    if (s.chain.stage === 1) {
+      const rival = el('div', 'panel-section');
+      const head = el('div', 'need-head');
+      head.append(el('span', 'need-label', t('🏭 {chain}: Stärke {n}', { chain: CHAIN_NAME, n: Math.round(s.chain.strength) })), meter(s.chain.strength / 100));
+      rival.append(
+        head,
+        el('div', 'row-sub', s.chain.outlets > 0 ? t('{n} Filialen in deinem Viertel kosten dich {p} % der Gäste.', { n: s.chain.outlets, p: s.chain.outlets * 3 }) : t('Noch keine Filiale in deinem Viertel.')),
+        el('div', 'row-sub', t('Wehrst du dich, wird die Kette schwächer. Bei 0 zieht sie ab. Je erfolgreicher du bist, desto öfter greift sie an.')),
+      );
+      content.append(rival);
+    }
     const mods = activeModifiers(s);
     content.append(el('div', 'section-title', t('Laufende Effekte')));
     if (mods.length === 0) content.append(el('div', 'empty-hint', t('Keine.')));
@@ -188,7 +201,7 @@ export function mountCheckPanel(root: HTMLElement) {
   const render = (s: SimState) => {
     sim = s;
     const needs = tab === 'check' ? computeNeeds(s).map((n) => Math.round(n.value * 20)).join() : '';
-    const key = `${tab}|${needs}|${s.feedback.length}:${s.feedback[0]?.text ?? ''}|${s.goals.length}|${s.reservations.map((r) => r.status).join()}|${Math.round(s.story.reputation)}|${s.story.log.length}|${s.story.modifiers.length}|${s.regulars.map((r) => `${r.loyalty}${r.wish?.since ?? ''}`).join()}|${Math.round(s.story.image * 50)}`;
+    const key = `${tab}|${needs}|${s.feedback.length}:${s.feedback[0]?.text ?? ''}|${s.goals.length}|${s.reservations.map((r) => r.status).join()}|${Math.round(s.story.reputation)}|${s.story.log.length}|${s.story.modifiers.length}|${s.regulars.map((r) => `${r.loyalty}${r.wish?.since ?? ''}`).join()}|${Math.round(s.story.image * 50)}|${s.chain.stage}${Math.round(s.chain.strength)}${s.chain.outlets}`;
     if (key === lastKey) return;
     lastKey = key;
     bar.set(tab);

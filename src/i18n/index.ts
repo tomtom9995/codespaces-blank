@@ -51,6 +51,13 @@ export function t(text: string, params?: Params): string {
   return out.replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? String(params[k] ?? '') : m));
 }
 
+/** Text from a content file (`{ de, en }`, see src/content) in the current language, with placeholders. */
+export function loc(text: { de: string; en: string }, params?: Params): string {
+  const out = text[current] || text.de;
+  if (!params) return out;
+  return out.replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? String(params[k] ?? '') : m));
+}
+
 const numCache = new Map<string, Intl.NumberFormat>();
 function numFormat(key: string, make: () => Intl.NumberFormat): Intl.NumberFormat {
   const k = `${locale()}|${key}`;

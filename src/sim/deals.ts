@@ -3,7 +3,7 @@ import { t } from '../i18n';
  * Supplier deals and less official money, modelled on how bars and
  * restaurants are really financed:
  *
- * - Brewery loan ("Brauereidarlehen"): interest-free money, paid off by
+ * - Drinks supplier loan: interest-free money, paid off by
  *   buying their beer. Minimum purchase per day, compensation for every
  *   missing drink, penalty for leaving early.
  * - Equipment for a supply contract (tap system, fridge, espresso machine).
@@ -57,9 +57,9 @@ export const DEALS: Record<DealId, DealTemplate> = {
   breweryLoan: {
     id: 'breweryLoan',
     icon: '🍺',
-    partner: t('Brauerei Hopfenstolz'),
-    title: t('Brauereidarlehen'),
-    pitch: t('„5.000 € auf die Hand, null Zinsen. Sie schenken nur unser Bier aus – das Darlehen trinkt sich quasi von selbst ab.“'),
+    partner: t('Getränkehaus Hopfenstolz'),
+    title: t('Darlehen vom Getränkelieferanten'),
+    pitch: t('„5.000 € auf die Hand, null Zinsen. Sie schenken nur unsere Getränke aus – das Darlehen trinkt sich quasi von selbst ab.“'),
     cash: 5000,
     gear: null,
     days: 30,
@@ -74,7 +74,7 @@ export const DEALS: Record<DealId, DealTemplate> = {
     inspection: 0,
     shady: false,
     terms: [
-      t('Keine Zinsen – getilgt wird über den Bierbezug'),
+      t('Keine Zinsen – getilgt wird über deinen Getränkeeinkauf'),
       t('Getränke im Einkauf 15 % teurer (nur Hopfenstolz)'),
       t('Mindestabnahme 30 Getränke pro Tag, sonst 3 € je fehlendes'),
       t('Vorzeitiger Ausstieg: Restdarlehen + 1.500 € Vertragsstrafe'),
@@ -83,7 +83,7 @@ export const DEALS: Record<DealId, DealTemplate> = {
   breweryGear: {
     id: 'breweryGear',
     icon: '🚰',
-    partner: t('Brauerei Hopfenstolz'),
+    partner: t('Getränkehaus Hopfenstolz'),
     title: t('Zapfanlage & Schankausstattung'),
     pitch: t('„Neue Zapfanlage, Kühlung, Gläser mit Logo – alles von uns gestellt. Sie binden sich nur an unser Fass.“'),
     cash: 0,
