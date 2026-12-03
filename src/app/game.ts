@@ -70,6 +70,8 @@ export class GameController {
     this.mode = mode;
     this.deselect();
     this.item = null;
+    this.fillMode = false;
+    this.ui.buildBar.setFill(false);
     this.rot = 0;
     this.history = [];
     this.view.ghost.hide();
@@ -77,7 +79,7 @@ export class GameController {
     this.ui.buildBar.setSelected(null);
     this.ui.buildBar.show(mode === 'build');
     this.ui.buildBar.setUndo(false);
-    this.ui.buildBar.setHint('Wähle etwas aus – dann auf den Boden tippen.');
+    this.ui.buildBar.setHint(t('Wähle etwas aus – dann auf den Boden tippen.'));
     this.ui.setMode(mode);
   }
 
@@ -88,7 +90,34 @@ export class GameController {
 
   // ---------------------------------------------------------------- build mode
 
+  /** PL-2: fill tool – the next tap fills the free area under the finger with tables. */
+  fillMode = false;
+
+  toggleFill(): void {
+    this.fillMode = !this.fillMode;
+    this.item = null;
+    this.view.ghost.hide();
+    this.ui.buildBar.setSelected(null);
+    this.ui.buildBar.setFill(this.fillMode);
+    this.ui.buildBar.setHint(this.fillMode ? t('Tippe auf eine freie Fläche – sie wird mit Tischen gefüllt.') : t('Wähle etwas aus – dann auf den Boden tippen.'));
+  }
+
+  private fillAt(cell: Cell): void {
+    const r = this.command({ type: 'fillArea', x: cell.x, z: cell.z });
+    if (!r.ok) return;
+    this.history.push(r.ids ?? []);
+    this.ui.buildBar.setUndo(true);
+    this.ui.play?.('place');
+    this.view.objects.sync(this.sim.objects);
+    const n = r.id ?? 0;
+    this.ui.buildBar.setHint(n === 1 ? t('1 Tisch aufgestellt – „Zurück“ nimmt ihn wieder weg.') : t('{n} Tische aufgestellt – „Zurück“ nimmt sie wieder weg.', { n }), 'ok');
+  }
+
   selectItem(item: BuildItem): void {
+    if (this.fillMode) {
+      this.fillMode = false;
+      this.ui.buildBar.setFill(false);
+    }
     this.item = item;
     this.rot = 0;
     this.ui.buildBar.setSelected(item);
@@ -193,6 +222,10 @@ export class GameController {
   tap(sx: number, sy: number): void {
     const cell = this.cellAt(sx, sy);
     if (this.mode === 'build') {
+      if (this.fillMode) {
+        if (cell) this.fillAt(cell);
+        return;
+      }
       if (!this.item) {
         this.ui.toast('Wähle zuerst etwas aus der Leiste');
         return;

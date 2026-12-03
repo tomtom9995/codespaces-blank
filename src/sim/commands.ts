@@ -1,3 +1,4 @@
+import { fillArea } from './fill';
 import { upgradeObject, upgradeTableware } from './furnish';
 import { t } from '../i18n';
 import { setPayment } from './payment';
@@ -58,6 +59,7 @@ export type Command =
   | { type: 'placeSet'; set: SetId; x: number; z: number; rot: Rotation }
   | { type: 'upgrade'; id: number }
   | { type: 'upgradeTableware' }
+  | { type: 'fillArea'; x: number; z: number }
   | { type: 'move'; id: number; x: number; z: number; rot: Rotation }
   | { type: 'undoPlace'; ids: number[] }
   | { type: 'hire'; role: StaffRole }
@@ -107,7 +109,7 @@ export type Command =
   | { type: 'setManager'; id: number; level: ManagerLevel }
   | { type: 'branchTransfer'; id: number; amount: number };
 
-export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid' | 'breakUsed' | LoanError | DealError | FixtureError | 'arrangeBusy' | 'arrangeNoGain' | BranchError | SpecialError | 'talkedToday' | 'dayOffTaken' | 'noStoveSpot' | 'notUpgradable' | 'tierLocked';
+export type CommandError = PlaceError | SellError | MenuError | ExpansionError | 'staffLimit' | 'invalid' | 'breakUsed' | LoanError | DealError | FixtureError | 'arrangeBusy' | 'arrangeNoGain' | BranchError | SpecialError | 'talkedToday' | 'dayOffTaken' | 'noStoveSpot' | 'notUpgradable' | 'tierLocked' | 'noSpace';
 export type CommandResult = { ok: true; id?: number; ids?: number[] } | { ok: false; error: CommandError };
 
 const fail = (error: CommandError): CommandResult => ({ ok: false, error });
@@ -129,6 +131,10 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
       return upgradeObject(state, cmd.id);
     case 'upgradeTableware':
       return upgradeTableware(state);
+    case 'fillArea': {
+      const r = fillArea(state, cmd.x, cmd.z);
+      return r.ok ? { ok: true, ids: r.ids, id: r.tables } : fail(r.error);
+    }
     case 'placeSet':
       return placeSet(state, cmd.set, cmd.x, cmd.z, cmd.rot);
     case 'move':
@@ -334,6 +340,7 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   branchClosed: t('Diese Filiale ist geschlossen'),
   notFound: t('Nicht gefunden'),
   notUpgradable: t('Höher geht es nicht'),
+  noSpace: t('Hier passt kein Tisch hin'),
   tierLocked: t('Diese Ausstattung ist noch nicht freigeschaltet'),
   inUse: t('Wird gerade benutzt'),
   staffLimit: t('Mehr Personal dieser Art passt nicht'),

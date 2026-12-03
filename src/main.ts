@@ -227,20 +227,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onSelect: (item) => game.selectItem(item),
     onRotate: () => game.rotate(),
     onUndo: () => game.undo(),
-    onTidy: () => {
-      const r = game.command({ type: 'autoArrange' });
-      if (r.ok) {
-        view.objects.sync(sim.objects);
-        const gain = r.id ?? 0;
-        if (gain < 0) {
-          toast(t('🧹 Gerade sitzen Gäste – wird heute Nacht aufgeräumt'));
-          return;
-        }
-        toast(gain > 0 ? gain === 1 ? t('🧹 Aufgeräumt – Platz für 1 Tisch mehr') : t('🧹 Aufgeräumt – Platz für {gain} Tische mehr', { gain }) : t('🧹 Aufgeräumt – alles ordentlich'));
-        sound.play('place');
-        persist();
-      }
-    },
+    onFill: () => game.toggleFill(),
     onClose: () => game.setMode('play'),
   });
   const selection = mountSelectionPanel(uiRoot, {
