@@ -670,6 +670,13 @@ html[data-text='large'] #ui {
     transform: scale(1.04);
   }
 }
+.report-sub.outlook {
+  color: var(--ink);
+}
+.btn.fresh {
+  box-shadow: 0 0 0 3px #f2b84b;
+  animation: need-pulse 1.4s ease-in-out infinite;
+}
 .has-panel .need-chip {
   display: none;
 }

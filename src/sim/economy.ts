@@ -10,6 +10,8 @@ import { sendEveryoneHome } from './guests';
 import { generateCandidates } from './staff';
 import { emptyDayStats, type DayReport, type SimState } from './state';
 import { checkGoals } from './goals';
+import { checkDailies, pickDailies } from './dailies';
+import { outlook, unlockedToday } from './intro';
 import { generateReservations } from './reservations';
 import { storyDailyCost, storyEvening, storyMorning, storyProfitShare, storyRent } from './story';
 import { QUIT, ROLE_NAMES, fairWage, fireStaff, wantsToQuit } from './staff';
@@ -163,8 +165,10 @@ export function endDay(state: SimState): DayReport {
   storyEvening(state);
   regularsEvening(state);
   const ds = state.dayStats;
-  ds.story = -storyDailyCost(state);
-  state.cash += ds.story;
+  // Story money booked during the day (catering, food truck, daily tasks) stays in the report.
+  const storyCost = storyDailyCost(state);
+  ds.story = round2(ds.story - storyCost);
+  state.cash -= storyCost;
   // Side businesses run alongside / after the restaurant.
   ds.annex = runAnnex(state);
   const club = runClub(state);
@@ -195,12 +199,13 @@ export function endDay(state: SimState): DayReport {
     ds.loanInterest += od;
     note(state, '🏦', t('Konto im Minus: {n} Dispozinsen', { n: euro(od, 2) }));
   }
+  checkDailies(state, true);
   // Small places live on goodwill: a tip jar for happy days on the first two levels (P6a).
   const jar = tipJar(state);
   if (jar > 0) {
     state.cash += jar;
     ds.story = round2(ds.story + jar);
-    note(state, '🫙', t('Trinkgeldglas für einen guten Tag: {n}', { n: euro(jar) }));
+    ds.tipJar = jar;
   }
   ds.loanInterest = round2(ds.loanInterest);
   ds.loanRepay = round2(ds.loanRepay);
@@ -254,6 +259,7 @@ export function endDay(state: SimState): DayReport {
     dayRating: Math.round(dayRating * 10) / 10,
     rating: state.rating,
     cash: round2(state.cash),
+    outlook: outlook(state),
   };
   // The branch managers close their day too.
   if (state.branches.length > 0) {
@@ -319,6 +325,8 @@ export function startNextDay(state: SimState): boolean {
   regularsMorning(state);
   generateReservations(state);
   storyMorning(state);
+  pickDailies(state);
+  for (const u of unlockedToday(state)) state.events.push({ type: 'systemUnlocked', icon: u.icon, label: u.label, what: u.what });
   return true;
 }
 

@@ -105,8 +105,22 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
   ];
   for (const [b, panel] of hints) b?.setAttribute('title', t('{label} (Taste {key})', { label: b.getAttribute('aria-label') ?? '', key: panelKey(panel) ?? '' }));
   root.appendChild(bottom);
+  // Guided start (P6c): systems appear one by one; a new one pulses until it is opened.
+  const seen = new Set<string>();
+  const gated: [string, HTMLButtonElement | undefined][] = [
+    ['marketing', mkBtn],
+    ['operations', opBtn],
+  ];
+  for (const [id, b] of gated) b?.addEventListener('click', () => seen.add(id));
 
   return {
+    setSystems(open: Record<string, boolean>, fresh: readonly string[]) {
+      for (const [id, b] of gated) {
+        if (!b) continue;
+        b.classList.toggle('hidden', !open[id]);
+        b.classList.toggle('fresh', fresh.includes(id) && !seen.has(id));
+      }
+    },
     setCash(value: number) {
       const text = `💰 ${formatMoney(value)}`;
       if (cash.textContent !== text) cash.textContent = text;

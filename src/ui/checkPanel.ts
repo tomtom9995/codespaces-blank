@@ -1,10 +1,11 @@
 import { CHAIN_NAME } from '../sim/chain';
-import { t } from '../i18n';
+import { euro, t } from '../i18n';
 import { imageTarget, regularStory, wishText } from '../sim/regulars';
 import { todaysGossip } from '../sim/gossip';
 import { computeNeeds } from '../sim/advisor';
 import { LOCATIONS, SEGMENTS } from '../sim/content';
 import { GOALS } from '../sim/goals';
+import { dailyProgress, dailyTitle } from '../sim/dailies';
 import { formatHour } from '../sim/calendar';
 import { activeModifiers } from '../sim/story';
 import type { SimState } from '../sim/state';
@@ -198,6 +199,24 @@ export function mountCheckPanel(root: HTMLElement) {
   };
 
   const renderGoals = (s: SimState) => {
+    if (s.dailies.length > 0) {
+      content.append(el('div', 'section-title', t('Heute')));
+      for (const d of s.dailies) {
+        const now = Math.min(dailyProgress(s, d), d.target);
+        const row = el('div', `need-row daily ${d.done ? 'done' : ''}`);
+        const head = el('div', 'need-head');
+        head.append(el('span', 'need-label', `${d.done ? '✅' : '🎯'} ${dailyTitle(s, d)}`), meter(d.done ? 1 : now / d.target));
+        row.append(head);
+        const sub = d.done
+          ? t('Geschafft: +{n}', { n: euro(d.reward) })
+          : d.kind === 'happy'
+            ? t('Zählt bei Feierabend · Belohnung {n}', { n: euro(d.reward) })
+            : t('{now} von {target} · Belohnung {n}', { now, target: d.target, n: euro(d.reward) });
+        row.append(el('div', 'row-sub', sub));
+        content.append(row);
+      }
+      content.append(el('div', 'section-title', t('Meilensteine')));
+    }
     content.append(el('div', 'panel-foot', t('{g} von {gOALS} Zielen erreicht', { g: GOALS.filter((g) => s.goals.includes(g.id)).length, gOALS: GOALS.length })));
     for (const g of GOALS) {
       const done = s.goals.includes(g.id);
@@ -210,7 +229,7 @@ export function mountCheckPanel(root: HTMLElement) {
   const render = (s: SimState) => {
     sim = s;
     const needs = tab === 'check' ? computeNeeds(s).map((n) => Math.round(n.value * 20)).join() : '';
-    const key = `${tab}|${s.day}|${needs}|${s.feedback.length}:${s.feedback[0]?.text ?? ''}|${s.goals.length}|${s.reservations.map((r) => r.status).join()}|${Math.round(s.story.reputation)}|${s.story.log.length}|${s.story.modifiers.length}|${s.regulars.map((r) => `${r.loyalty}${r.wish?.since ?? ''}`).join()}|${Math.round(s.story.image * 50)}|${s.chain.stage}${Math.round(s.chain.strength)}${s.chain.outlets}`;
+    const key = `${tab}|${s.day}|${needs}|${s.feedback.length}:${s.feedback[0]?.text ?? ''}|${s.goals.length}|${s.reservations.map((r) => r.status).join()}|${Math.round(s.story.reputation)}|${s.story.log.length}|${s.story.modifiers.length}|${s.regulars.map((r) => `${r.loyalty}${r.wish?.since ?? ''}`).join()}|${Math.round(s.story.image * 50)}|${s.chain.stage}${Math.round(s.chain.strength)}${s.chain.outlets}|${tab === 'goals' ? s.dailies.map((d) => `${d.done ? 1 : 0}${dailyProgress(s, d)}`).join() : ''}`;
     if (key === lastKey) return;
     lastKey = key;
     bar.set(tab);
