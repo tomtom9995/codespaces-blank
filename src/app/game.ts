@@ -3,6 +3,7 @@ import { t } from '../i18n';
 import { CATALOG, footprint, isTable, type ObjectType, type Rotation } from '../sim/catalog';
 import { errorText, applyCommand, type Command, type CommandResult } from '../sim/commands';
 import { DIRS, cellOf } from '../sim/grid';
+import { snapSpot, type Spot } from '../sim/placement';
 import type { SimState } from '../sim/state';
 import { FIXTURE_LEVEL } from '../sim/fixtures';
 import { canMoveGroup, canPlace, canPlaceSet, moveGroupOf, objectAt, objectById, planGroupMove, setParts, type SetPart } from '../sim/world';
@@ -98,26 +99,34 @@ export class GameController {
   }
 
   /** Parts and validity of the current item anchored at a tapped cell. */
-  private plan(cell: Cell): { parts: SetPart[]; err: ReturnType<typeof canPlace> } | null {
+  private plan(cell: Cell): { parts: SetPart[]; err: ReturnType<typeof canPlace>; anchor: Spot } | null {
     const item = this.item;
     if (!item) return null;
+    // PL-1: if the spot does not fit, snap to the nearest one that does (turned if needed).
     if (item.kind === 'set') {
-      const parts = setParts(item.id, cell.x, cell.z, this.rot);
-      return { parts, err: canPlaceSet(this.sim, item.id, cell.x, cell.z, this.rot) };
+      const check = (x: number, z: number, r: Rotation) => canPlaceSet(this.sim, item.id, x, z, r);
+      const spot = snapSpot(cell.x, cell.z, this.rot, check);
+      const a = spot ?? { x: cell.x, z: cell.z, rot: this.rot, snapped: false };
+      return { parts: setParts(item.id, a.x, a.z, a.rot), err: spot ? null : check(cell.x, cell.z, this.rot), anchor: a };
     }
     const type = item.type;
     const { w, d } = footprint(type, this.rot);
-    const x = cell.x - Math.floor((w - 1) / 2);
-    const z = cell.z - Math.floor((d - 1) / 2);
-    const rot = type === 'chair' ? (this.chairFacing(x, z) ?? this.rot) : this.rot;
-    return { parts: [{ type, x, z, rot }], err: canPlace(this.sim, type, x, z, rot) };
+    const x0 = cell.x - Math.floor((w - 1) / 2);
+    const z0 = cell.z - Math.floor((d - 1) / 2);
+    const chair = type === 'chair';
+    const rotAt = (x: number, z: number, r: Rotation) => (chair ? (this.chairFacing(x, z) ?? r) : r);
+    const check = (x: number, z: number, r: Rotation) => canPlace(this.sim, type, x, z, rotAt(x, z, r));
+    const spot = snapSpot(x0, z0, this.rot, check, !chair && w !== d);
+    const a = spot ?? { x: x0, z: z0, rot: this.rot, snapped: false };
+    const rot = rotAt(a.x, a.z, a.rot);
+    return { parts: [{ type, x: a.x, z: a.z, rot }], err: spot ? null : check(x0, z0, this.rot), anchor: { ...a, rot } };
   }
 
   private preview(cell: Cell): void {
     const p = this.plan(cell);
     if (!p) return;
     this.view.ghost.showParts(p.parts, p.err === null);
-    this.ui.buildBar.setHint(p.err ? errorText(this.sim, p.err) : t('Loslassen zum Platzieren'), p.err ? 'bad' : 'ok');
+    this.ui.buildBar.setHint(p.err ? errorText(this.sim, p.err) : p.anchor.snapped ? t('Eingerastet – loslassen zum Platzieren') : t('Loslassen zum Platzieren'), p.err ? 'bad' : 'ok');
   }
 
   private placeAt(cell: Cell): void {
@@ -133,7 +142,7 @@ export class GameController {
     const first = p.parts[0];
     const r =
       item.kind === 'set'
-        ? this.command({ type: 'placeSet', set: item.id, x: cell.x, z: cell.z, rot: this.rot })
+        ? this.command({ type: 'placeSet', set: item.id, x: p.anchor.x, z: p.anchor.z, rot: p.anchor.rot })
         : first
           ? this.command({ type: 'place', object: first.type, x: first.x, z: first.z, rot: first.rot })
           : null;
@@ -213,8 +222,9 @@ export class GameController {
   holdStart(sx: number, sy: number): boolean {
     const cell = this.cellAt(sx, sy);
     if (this.mode === 'build') {
-      if (!this.item || !cell) return false;
-      this.preview(cell);
+      const aim = this.cellAt(sx, sy - this.aimLift) ?? cell;
+      if (!this.item || !aim) return false;
+      this.preview(aim);
       return true;
     }
     const id = this.view.pickObject(sx, sy) || (cell ? (objectAt(this.sim, cell.x, cell.z)?.id ?? 0) : 0);
@@ -222,19 +232,23 @@ export class GameController {
     if (!o) return false;
     this.select(id);
     this.startMove(id);
-    if (cell) this.previewMove(cell);
+    const aim = this.cellAt(sx, sy - this.aimLift) ?? cell;
+    if (aim) this.previewMove(aim);
     return true;
   }
 
+  /** PL-1: while aiming with a finger the piece floats this many pixels above it, so the finger does not hide it. */
+  aimLift = 0;
+
   holdMove(sx: number, sy: number): void {
-    const cell = this.cellAt(sx, sy);
+    const cell = this.cellAt(sx, sy - this.aimLift);
     if (!cell) return;
     if (this.mode === 'build') this.preview(cell);
     else if (this.movingId) this.previewMove(cell);
   }
 
   holdEnd(sx: number, sy: number): void {
-    const cell = this.cellAt(sx, sy);
+    const cell = this.cellAt(sx, sy - this.aimLift);
     if (this.mode === 'build') {
       if (cell) this.placeAt(cell);
       else this.view.ghost.hide();

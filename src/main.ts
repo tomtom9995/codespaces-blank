@@ -430,6 +430,8 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
       return true;
     },
   });
+  // Touch: the piece floats above the finger while aiming (PL-1); mouse aims exactly.
+  game.aimLift = matchMedia('(pointer: coarse)').matches ? 56 : 0;
   mountBuildInfo(uiRoot);
   const debug = params.debug ? mountDebug(uiRoot) : null;
   debug?.addToggles([

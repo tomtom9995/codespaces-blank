@@ -1795,6 +1795,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Berühmte Köche locken Gäste an (bis +15 %).': 'Famous cooks draw guests (up to +15 %).',
   'Ruhm wächst mit sehr guten Tellern des Signature-Gerichts.': 'Fame grows with excellent plates of the signature dish.',
   'Signature-Gericht von {name}': 'Signature dish of {name}',
+  'Eingerastet – loslassen zum Platzieren': 'Snapped into place – release to place',
   '⬆ {tier} {mark} · {cost}': '⬆ {tier} {mark} · {cost}',
   '{tier} · {info}': '{tier} · {info}',
   '🍽 Neues Geschirr ist da': '🍽 The new tableware has arrived',
