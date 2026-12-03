@@ -247,6 +247,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onSell: () => game.sellSelected(),
     onMove: () => game.moveSelected(),
     onRotate: () => game.rotateSelected(),
+    onUpgrade: () => game.upgradeSelected(),
     onClose: () => game.deselect(),
   });
   const staffPanel = mountStaffPanel(uiRoot, {
@@ -338,6 +339,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onLearn: (id) => run({ type: 'learnRecipe', id }, t('Neues Rezept gelernt 📖')),
     onIngredients: (level) => run({ type: 'setIngredients', level }),
     onSupplier: (group, tier) => run({ type: 'setSupplier', group, tier }),
+    onTableware: () => run({ type: 'upgradeTableware' }, t('🍽 Neues Geschirr ist da')),
     onSpecial: (id) => {
       run({ type: 'setSpecial', recipeId: id }, id ? t('⭐ Neues Tagesgericht') : t('Kein Tagesgericht mehr'));
       menuPanel.refresh(sim);

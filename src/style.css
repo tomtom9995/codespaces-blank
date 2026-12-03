@@ -218,7 +218,16 @@ body {
     animation: cash-fade 1.1s linear forwards;
   }
   .chip.bump,
-  .btn.fresh {
+  .select-upgrade {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+.select-upgrade[hidden] {
+  display: none;
+}
+.btn.fresh {
     animation: none;
   }
 }

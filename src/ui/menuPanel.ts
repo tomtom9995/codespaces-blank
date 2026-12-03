@@ -12,6 +12,7 @@ import { mountSheet } from './sheet';
 import { skillStars, tabs } from './tabs';
 import { signatureCook } from './cookInfo';
 import { RATE_MIN_SERVED, dishRating, qualityParts, stars } from '../sim/dishes';
+import { TABLEWARE_COST, TIER_MARK, TIER_NAMES, tablewareEffect, tierUnlocked, unlockHint, type Tier } from '../sim/furnish';
 
 export interface MenuHandlers {
   onPrice(dish: string, price: number): void;
@@ -20,6 +21,7 @@ export interface MenuHandlers {
   onLearn(id: string): void;
   onIngredients(level: number): void;
   onSupplier(group: SupplyGroup, tier: number): void;
+  onTableware(): void;
   onSpecial(id: string | null): void;
 }
 
@@ -207,11 +209,27 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
       }
       content.append(sec);
     }
+    // Tableware for the whole restaurant (AS-1).
+    const ware = el('div', 'panel-section supply-group');
+    const cur = (s.tableware ?? 0) as Tier;
+    ware.append(el('div', 'row-title', t('🍽 Geschirr')), el('div', 'row-sub', t('Gilt für das ganze Restaurant · jetzt: {name}', { name: TIER_NAMES[cur] ?? '' })));
+    for (const tier of [1, 2] as Tier[]) {
+      const owned = cur >= tier;
+      const open = tierUnlocked(s, tier);
+      const b = button(`choice ${owned ? 'selected' : ''}`, '', () => h.onTableware());
+      b.disabled = owned || !open || tier !== cur + 1;
+      b.append(
+        el('div', 'choice-title', `${TIER_MARK[tier]} ${TIER_NAMES[tier]}${owned ? '' : ` · ${formatMoney(TABLEWARE_COST[tier])}`}`),
+        el('div', 'choice-sub', open ? tablewareEffect(tier) : unlockHint(tier)),
+      );
+      ware.append(b);
+    }
+    content.append(ware);
   };
 
   const render = (s: SimState) => {
     sim = s;
-    const key = `${tab}|${s.menu.map((m) => m.recipeId + m.price + (m.stars ?? '') + ((m.served ?? 0) >= RATE_MIN_SERVED ? 'k' : '')).join()}|${s.staff.length}|${s.knownRecipes.length}|${SUPPLY_GROUPS.map((g) => s.supply[g]).join('')}${s.career.level}|${Math.floor(s.cash / 50)}|${s.special?.recipeId ?? ''}|${specialFreshness(s)}|${s.regulars.map((r) => r.wish?.kind ?? '').join()}`;
+    const key = `${tab}|${s.menu.map((m) => m.recipeId + m.price + (m.stars ?? '') + ((m.served ?? 0) >= RATE_MIN_SERVED ? 'k' : '')).join()}|${s.staff.length}|${s.knownRecipes.length}|${SUPPLY_GROUPS.map((g) => s.supply[g]).join('')}${s.career.level}|${Math.floor(s.cash / 50)}|${s.special?.recipeId ?? ''}|${specialFreshness(s)}|${s.regulars.map((r) => r.wish?.kind ?? '').join()}|${s.tableware}|${s.rating}`;
     if (key === lastKey) return;
     lastKey = key;
     bar.set(tab);

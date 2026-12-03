@@ -1,3 +1,4 @@
+import { TIERABLE, TIER_MARK, TIER_NAMES, objectValue, tierEffect, tierOf, tierUnlocked, unlockHint, upgradeCost, type Tier } from '../sim/furnish';
 import { t } from '../i18n';
 import { CATALOG, footprint, isTable, type ObjectType, type Rotation } from '../sim/catalog';
 import { errorText, applyCommand, type Command, type CommandResult } from '../sim/commands';
@@ -14,7 +15,7 @@ export type Mode = 'play' | 'build';
 export interface GameUi {
   buildBar: BuildBar;
   selection: {
-    show(t: string, i: string, sell: string | null): void;
+    show(t: string, i: string, sell: string | null, up?: { label: string; note: string; ok: boolean } | null): void;
     setMoving(moving: boolean): void;
     hide(): void;
   };
@@ -323,7 +324,7 @@ export class GameController {
     const def = CATALOG[o.type];
     const { w, d } = footprint(o.type, o.rot);
     this.view.outline.show(o.x, o.z, w, d);
-    const refund = Math.floor(def.cost / 2);
+    const refund = Math.floor(objectValue(o) / 2);
     const base = def.seats ? t('{n} Plätze', { n: def.seats }) : def.ambience ? t('Ambiente +{n}', { n: def.ambience }) : t('Wert {cost}', { cost: formatMoney(def.cost) });
     if (o.locked) {
       const lvl = FIXTURE_LEVEL[o.type] ?? 1;
@@ -342,7 +343,31 @@ export class GameController {
     }
     // Drag & drop hint: hold to pick up; a table takes its chairs along.
     const info = isTable(o.type) ? t('{base} · gedrückt halten & ziehen zum Verschieben (mit Stühlen)', { base }) : t('{base} · gedrückt halten & ziehen zum Verschieben', { base });
-    this.ui.selection.show(`${def.icon} ${def.name}`, info, t('Verkaufen +{refund}', { refund: formatMoney(refund) }));
+    const tier = tierOf(o);
+    const name = tier > 0 ? `${def.icon} ${def.name} ${TIER_MARK[tier]}` : `${def.icon} ${def.name}`;
+    const cost = upgradeCost(o);
+    let up: { label: string; note: string; ok: boolean } | null = null;
+    if (cost !== null) {
+      const next = (tier + 1) as Tier;
+      const open = tierUnlocked(this.sim, next);
+      up = {
+        label: t('⬆ {tier} {mark} · {cost}', { tier: TIER_NAMES[next] ?? '', mark: TIER_MARK[next] ?? '', cost: formatMoney(cost) }),
+        note: open ? tierEffect(o.type, next) : unlockHint(next),
+        ok: open,
+      };
+    }
+    const tierInfo = TIERABLE.includes(o.type) ? t('{tier} · {info}', { tier: TIER_NAMES[tier] ?? '', info }) : info;
+    this.ui.selection.show(name, tierInfo, t('Verkaufen +{refund}', { refund: formatMoney(refund) }), up);
+  }
+
+  upgradeSelected(): void {
+    if (!this.selectedId) return;
+    const r = this.command({ type: 'upgrade', id: this.selectedId });
+    if (r.ok) {
+      this.ui.play?.('place');
+      this.view.objects.sync(this.sim.objects);
+      this.select(this.selectedId);
+    }
   }
 
   deselect(): void {

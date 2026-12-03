@@ -5,6 +5,7 @@ export interface SelectionHandlers {
   onSell(): void;
   onMove(): void;
   onRotate(): void;
+  onUpgrade(): void;
   onClose(): void;
 }
 
@@ -24,13 +25,24 @@ export function mountSelectionPanel(root: HTMLElement, h: SelectionHandlers) {
   const sell = button('btn bad', t('Verkaufen'), h.onSell);
   const actions = el('div', 'select-actions');
   actions.append(rotate, move, sell);
+  // Furnishing tier (AS-1): upgrade what is standing, the old piece counts towards it.
+  const upgrade = button('btn good wide', '', h.onUpgrade);
+  const upgradeNote = el('div', 'select-hint');
+  const upRow = el('div', 'select-upgrade');
+  upRow.append(upgrade, upgradeNote);
   const hint = el('div', 'select-hint', t('Tipp: Möbel gedrückt halten und ziehen, um sie zu verschieben.'));
-  card.append(head, actions, hint);
+  card.append(head, actions, upRow, hint);
   root.appendChild(card);
   return {
-    show(t: string, i: string, sellLabel: string | null) {
+    show(t: string, i: string, sellLabel: string | null, up: { label: string; note: string; ok: boolean } | null = null) {
       title.textContent = t;
       info.textContent = i;
+      upRow.hidden = up === null;
+      if (up) {
+        upgrade.textContent = up.label;
+        upgrade.disabled = !up.ok;
+        upgradeNote.textContent = up.note;
+      }
       sell.hidden = sellLabel === null;
       if (sellLabel) sell.textContent = sellLabel;
       card.classList.remove('hidden');
