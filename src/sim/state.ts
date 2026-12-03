@@ -24,6 +24,7 @@ import type { Reservation } from './reservations';
 import { createStory, type StoryState } from './story';
 import { createRng, nextFloat, type RngState } from './rng';
 import type { SupplyGroup } from './supply';
+import { newProfile, type CookProfile } from './cooks';
 
 /** Whole lot: main room 12×16, terrace rows in front, garden to the right. */
 export const GRID_WIDTH = 20;
@@ -51,7 +52,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 25;
+export const SAVE_VERSION = 26;
 
 export interface PlacedObject {
   id: number;
@@ -211,6 +212,8 @@ export interface Staff extends Walker {
    * missing = `shift` on every day.
    */
   week?: ('full' | 'early' | 'late' | 'off')[];
+  /** Cooks only: home cuisine, trait, practice, signature dish, fame (P3b). */
+  cook?: CookProfile;
   /** Working days in a row (for the morale effect of days off). */
   streak?: number;
 }
@@ -236,6 +239,8 @@ export interface Candidate {
   name: string;
   skill: number;
   wage: number;
+  /** Cooks: home cuisine and trait, shown before hiring. */
+  cook?: Pick<CookProfile, 'cuisine' | 'trait'>;
 }
 
 export interface MenuItem {
@@ -282,6 +287,8 @@ export type SimEvent =
   | { type: 'dayEnded'; day: number }
   | { type: 'staffQuit'; name: string; role?: StaffRole; reason?: string }
   | { type: 'skillUp'; name: string; skill: number }
+  | { type: 'signatureDish'; name: string; recipeId: string }
+  | { type: 'cookFamous'; name: string; fame: number }
   | { type: 'goalReached'; goal: string }
   | { type: 'feedback'; text: string; good: boolean }
   | { type: 'story'; id: string }
@@ -908,6 +915,12 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     save.supply = { veg: level, meat: level, dairy: level, dry: level, drinks: level };
     delete save.ingredientLevel;
     save.version = 25;
+  }
+  if (save.version === 25) {
+    // v25 → v26: cooks get a personality (P3b): home cuisine = your kitchen, trait from their id.
+    const own = ((save.setup as { cuisine?: CuisineId } | undefined)?.cuisine ?? 'italian') as CuisineId;
+    for (const s of (save.staff as Staff[] | undefined) ?? []) if (s.role === 'cook' && !s.cook) s.cook = { ...newProfile(s.id, own), cuisine: own };
+    save.version = 26;
   }
   // Branches carry full game states of their own: upgrade them too.
   if (Array.isArray(save.branches))

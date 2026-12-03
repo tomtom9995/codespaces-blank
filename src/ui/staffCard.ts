@@ -11,6 +11,7 @@ import { button, el } from './dom';
 import { formatMoney, formatSigned } from './format';
 import { mountSheet } from './sheet';
 import { meter, skillStars } from './tabs';
+import { cookBlock } from './cookInfo';
 
 export interface StaffCardHandlers {
   onRaise(id: number): void;
@@ -69,6 +70,7 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
       skill.append(xp, el('div', 'row-sub', t('Noch {xp} Handgriffe bis {n}', { xp: need - m.xp, n: '★'.repeat(m.skill + 1) })));
     } else skill.append(el('div', 'row-sub', t('Meisterklasse – höchstes Können')));
     out.push(skill);
+    if (m.cook) out.push(cookBlock(s, m.cook));
 
     // What they do right now.
     const now = el('div', 'card-block');

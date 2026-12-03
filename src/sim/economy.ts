@@ -26,6 +26,7 @@ import { checkCareer } from './career';
 import { overdraftInterest, overdraftLimit, refreshOffers, settleDeals } from './deals';
 import { hasBackroom, outdoorOpen } from './zones';
 import { outdoorDayCost } from './outdoor';
+import { cookCalm, fadeFame } from './cooks';
 
 /** A line for tonight's report and the news log. */
 function note(state: SimState, icon: string, text: string): void {
@@ -67,7 +68,8 @@ function updateMorale(state: SimState, report: DayReport): void {
   const quit: NonNullable<DayReport['team']>['quit'] = [];
   for (const s of [...state.staff]) {
     const reasons = moraleForecast(state, s);
-    const delta = reasons.reduce((a, r) => a + r.delta, 0);
+    const sum = reasons.reduce((a, r) => a + r.delta, 0);
+    const delta = sum < 0 ? sum * cookCalm(s) : sum;
     s.morale = Math.max(0, Math.min(1, s.morale + delta));
     s.streak = worksToday(state, s) ? (s.streak ?? 0) + 1 : 0;
     s.busyTicks = 0;
@@ -183,6 +185,7 @@ export function endDay(state: SimState): DayReport {
   // Loan payments: only the interest is a cost, repayment just moves money.
   payLoans(state);
   advanceTrainings(state);
+  fadeFame(state);
   settleDelivery(state);
   for (const n of settleDeals(state)) note(state, n.icon, n.text);
   // Overdraft (Dispo): interest on a negative balance.

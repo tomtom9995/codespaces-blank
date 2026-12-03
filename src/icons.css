@@ -51,7 +51,7 @@
   font-weight: 600;
   font-display: block;
   src: url('/fonts/icons-7.woff2') format('woff2');
-  unicode-range: U+2600,U+26c5,U+2728,U+2744,U+2b50,U+1f305,U+1f30d,U+1f319,U+1f31f,U+1f327-1f328,U+1f331,U+1f333-1f334,U+1f337,U+1f33e-1f33f,U+1f342,U+1f41f-1f420,U+1f490,U+1f525,U+1f986,U+1f988,U+1f9a0,U+1fab4,U+200d;
+  unicode-range: U+2600,U+26a1,U+26c5,U+2728,U+2744,U+2b50,U+1f305,U+1f30d,U+1f319,U+1f31f,U+1f327-1f328,U+1f331,U+1f333-1f334,U+1f337,U+1f33e-1f33f,U+1f342,U+1f41f-1f420,U+1f490,U+1f525,U+1f986,U+1f988,U+1f9a0,U+1fab4,U+200d;
 }
 
 @font-face {
@@ -60,7 +60,7 @@
   font-weight: 600;
   font-display: block;
   src: url('/fonts/icons-8.woff2') format('woff2');
-  unicode-range: U+1f3c3,U+1f468,U+1f481,U+1f574,U+1f64b,U+1f6b6,U+1f91d,U+1f935,U+1f9b0-1f9b1,U+1f9cd,U+1f9d3,U+200d;
+  unicode-range: U+1f3c3,U+1f468,U+1f481,U+1f574,U+1f64b,U+1f6b6,U+1f91d,U+1f935,U+1f9b0-1f9b1,U+1f9cd,U+1f9d3,U+1f9d8,U+200d;
 }
 
 @font-face {

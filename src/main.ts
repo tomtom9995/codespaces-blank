@@ -11,6 +11,7 @@ import { toPersonViews } from './app/people';
 import { clearSave, getPref, loadGame, saveGame, setPref } from './app/save';
 import { decodeSave, encodeSave } from './app/saveCode';
 import { ROLE_NAMES } from './sim/staff';
+import { recipeOf } from './sim/menu';
 import { AutoQuality, QUALITY_LABEL, autoStart, storedQuality, type QualityPref } from './app/quality';
 import { updateGlow } from './render/meshes';
 import { bindTouchInput } from './input/touch';
@@ -551,7 +552,17 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           sound.play('angry');
           break;
         case 'skillUp':
-          toast(`${e.name} ist besser geworden: ${'★'.repeat(e.skill)}`);
+          toast(t('{name} ist besser geworden: {stars}', { name: e.name, stars: '★'.repeat(e.skill) }));
+          break;
+        case 'signatureDish': {
+          const r = recipeOf(sim, e.recipeId);
+          toast(t('👨‍🍳 {name} hat ein Signature-Gericht: {icon} {dish}', { name: e.name, icon: r?.icon ?? '', dish: r?.name ?? '' }));
+          sound.play('day');
+          break;
+        }
+        case 'cookFamous':
+          toast(e.fame >= 90 ? t('🌟 {name} ist jetzt ein Star-Koch!', { name: e.name }) : e.fame >= 60 ? t('📰 Die ganze Stadt spricht von {name}.', { name: e.name }) : t('🗣 {name} wird in der Nachbarschaft bekannt.', { name: e.name }));
+          sound.play('day');
           break;
         case 'regularWish':
           toast(t('💭 Stammgast {name}: {text}', { name: e.name, text: e.text }));

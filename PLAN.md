@@ -485,7 +485,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P2e | Maus & Tastatur | Eingabeart automatisch erkennen (Wechsel zur Laufzeit), Maus (Ziehen, Rad, Rechtsklick), Tastatur (WASD, +/-, Leertaste, 1–4, Esc, Kürzel), Hilfe-Seite je Eingabeart, Tests |
 | [x] P2f | Spielmenü | Startbildschirm (Fortsetzen, Neues Spiel, Laden/Speichern, Einstellungen inkl. Sprache und Steuerung, Hilfe), Pausemenü |
 | [x] P3a | Zutaten & Lieferanten | Rezepte aus Zutaten mit Qualitätsstufen, Preisen und Lieferanten |
-| [ ] P3b | Köche als Persönlichkeiten | Fähigkeiten je Küche/Rezept, Erfahrung, Spezialisierung, Signature-Gerichte, Ruhm |
+| [x] P3b | Köche als Persönlichkeiten | Fähigkeiten je Küche/Rezept, Erfahrung, Spezialisierung, Signature-Gerichte, Ruhm |
 | [ ] P3c | Gerichtqualität | Wertung aus Rezept, Zutaten und Koch, sichtbar und spürbar |
 | [ ] P3d | Kochwettbewerbe | Ereignisse mit Ruhm, Preisgeld, Freischaltungen |
 | [ ] P4a | Gegenspieler-Kette | Aggressive Kette wirbt Standorte, Personal und Gäste ab und reagiert auf deine Erfolge |
@@ -1242,3 +1242,18 @@ Danach (bestehender Backlog)
 - **Kompatibel:** Image, Stammgäste, Hygiene und Berater nutzen den Durchschnitt über die Karte (`supplyTier`). Das Sparkurs-Ereignis stellt alle Gruppen auf Discounter, der Investor hebt alle auf mindestens Regional.
 - **Spielstand v25:** Die alte Zutatenstufe wird zu allen Gruppen auf derselben Stufe. Mit „Standard“ bleiben alle Zahlen gleich, das Balancing ist unverändert.
 - **Tests:** `tests/supply.test.ts`.
+
+**P3b erledigt – Köche als Persönlichkeiten** (`src/sim/cooks.ts`):
+- **Heimatküche:** Die Hälfte der Köche stammt aus deiner Küche und kocht deine Gerichte besser (+0,05 Qualität). Die anderen kommen aus einer anderen Küche. Schon in der Bewerberliste sichtbar („🥨 Wirtshaus · 🎯 Perfektionist“).
+- **Charakter:**
+  - 🎯 Perfektionist: +0,04 Qualität, 10 % langsamer.
+  - ⚡ Schnellkoch: 12 % schneller, −0,03 Qualität.
+  - 🎨 Kreativkopf: übt 1,5× so schnell.
+  - 🧘 Ruhiger Typ: verliert über Nacht nur halb so viel Stimmung.
+- **Übung je Gericht:** Jede Portion zählt. Nach 40 Portionen beherrscht der Koch das Gericht (bis +0,05 Qualität). Das erste beherrschte Hauptgericht oder Dessert wird zum **Signature-Gericht** (+0,06, Meldung, 👨‍🍳 in der Speisekarte).
+- **Ruhm (0–100):** Sehr gute Teller (ab 75 %) des Signature-Gerichts bringen Ruhm, über Nacht schwindet er leicht. Stufen 25/60/90 lösen „wird bekannt“, „die ganze Stadt spricht von …“ und „Star-Koch“ aus, dazu Ruf +1 bzw. +3. Der berühmteste Koch bringt bis +15 % Andrang.
+- **Ohne Zufallsziehung:** Profile kommen aus der ID der Person. Bewerberlisten und Balancing bleiben für einen Seed gleich, und der eingestellte Koch ist genau der Bewerber, den du gesehen hast.
+- **Personalkarte:** Block „👨‍🍳 Am Herd“ mit Heimatküche, Charakter, Signature-Gericht oder Übungsbalken und Ruhm-Sternen.
+- **Spielstand v26:** Bestehende Köche bekommen deine Küche als Heimat und einen Charakter aus ihrer ID.
+- **Nebenbei:** Die Meldung „… ist besser geworden“ und „(unter fair)“ sind jetzt übersetzt.
+- **Tests:** `tests/cooks.test.ts`.

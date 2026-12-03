@@ -10,6 +10,7 @@ import { button, el } from './dom';
 import { formatMoney, formatMoneyExact } from './format';
 import { mountSheet } from './sheet';
 import { skillStars, tabs } from './tabs';
+import { signatureCook } from './cookInfo';
 
 export interface MenuHandlers {
   onPrice(dish: string, price: number): void;
@@ -118,7 +119,9 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
         const mood = f > 1.3 ? t('Zu teuer') : f > 1.08 ? t('Etwas teuer') : f < 0.85 ? t('Sehr günstig') : t('Fair');
         const sub = el('div', 'row-sub', t('Fair {basePrice} · {mood}{v}', { basePrice: formatMoney(r.basePrice), mood, v: seasonTag(s, r) }));
         sub.dataset.mood = r.season && r.season !== season(s) ? 'warn' : f > 1.3 ? 'bad' : f > 1.08 ? 'warn' : 'ok';
-        main.append(el('div', 'row-title', `${activeSpecial(s) === r.id ? '⭐ ' : ''}${r.icon} ${r.name}`), sub);
+        const chef = signatureCook(s, r.id);
+        main.append(el('div', 'row-title', `${activeSpecial(s) === r.id ? '⭐ ' : ''}${r.icon} ${r.name}${chef ? ' 👨‍🍳' : ''}`), sub);
+        if (chef) main.append(el('div', 'row-sub', t('Signature-Gericht von {name}', { name: chef })));
         const minus = button('btn round small-round', '−', () => h.onPrice(r.id, m.price - 0.5));
         const plus = button('btn round small-round', '+', () => h.onPrice(r.id, m.price + 0.5));
         minus.setAttribute('aria-label', t('{name} billiger', { name: r.name }));
