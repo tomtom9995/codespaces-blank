@@ -1,4 +1,4 @@
-import { t } from './i18n';
+import { euro, t } from './i18n';
 import './app/lang';
 import './icons.css';
 import '@fontsource-variable/nunito/wght.css';
@@ -604,6 +604,10 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
         case 'goalReached':
           toast(t('🏅 Ziel erreicht: {goal}', { goal: e.goal }));
           sound.play('day');
+          break;
+        case 'dailyDone':
+          toast(t('✅ Tagesaufgabe geschafft: {task} · +{n}', { task: e.title, n: euro(e.reward) }));
+          sound.play('coin');
           break;
         case 'dayEnded':
           music.stinger('day');

@@ -10,6 +10,7 @@ import { sendEveryoneHome } from './guests';
 import { generateCandidates } from './staff';
 import { emptyDayStats, type DayReport, type SimState } from './state';
 import { checkGoals } from './goals';
+import { checkDailies, pickDailies } from './dailies';
 import { generateReservations } from './reservations';
 import { storyDailyCost, storyEvening, storyMorning, storyProfitShare, storyRent } from './story';
 import { QUIT, ROLE_NAMES, fairWage, fireStaff, wantsToQuit } from './staff';
@@ -163,8 +164,10 @@ export function endDay(state: SimState): DayReport {
   storyEvening(state);
   regularsEvening(state);
   const ds = state.dayStats;
-  ds.story = -storyDailyCost(state);
-  state.cash += ds.story;
+  // Story money booked during the day (catering, food truck, daily tasks) stays in the report.
+  const storyCost = storyDailyCost(state);
+  ds.story = round2(ds.story - storyCost);
+  state.cash -= storyCost;
   // Side businesses run alongside / after the restaurant.
   ds.annex = runAnnex(state);
   const club = runClub(state);
@@ -195,6 +198,7 @@ export function endDay(state: SimState): DayReport {
     ds.loanInterest += od;
     note(state, '🏦', t('Konto im Minus: {n} Dispozinsen', { n: euro(od, 2) }));
   }
+  checkDailies(state, true);
   // Small places live on goodwill: a tip jar for happy days on the first two levels (P6a).
   const jar = tipJar(state);
   if (jar > 0) {
@@ -319,6 +323,7 @@ export function startNextDay(state: SimState): boolean {
   regularsMorning(state);
   generateReservations(state);
   storyMorning(state);
+  pickDailies(state);
   return true;
 }
 

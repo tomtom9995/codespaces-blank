@@ -1283,6 +1283,31 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
       { label: t('Nicht dabei'), hint: t('Normales Wochenende'), apply: (s) => result(s, t('Kein Truck'), '', '🚚') },
     ],
   },
+  // ---------------------------------------------------- P6b: bridging money with a catch
+  catering: {
+    id: 'catering',
+    icon: '🥡',
+    kicker: t('Anfrage'),
+    title: t('Catering für eine Firmenfeier'),
+    text: (s) => t('Eine Firma braucht heute Mittag Essen für 40 Leute und zahlt {n} sofort. Deine Köche kochen dann vor und sind abends langsamer.', { n: euro(cateringPay(s)) }),
+    when: (s) => s.day >= 3 && s.cash < 1500 && s.career.level <= 3 && !activeModifiers(s).some((m) => m.id === 'catering'),
+    weight: 5,
+    options: (s) => [
+      {
+        label: t('Auftrag annehmen'),
+        hint: t('+{n} sofort · heute Essen −8 % Qualität', { n: euro(cateringPay(s)) }),
+        apply: (st) => {
+          const pay = cateringPay(st);
+          st.cash += pay;
+          st.dayStats.story += pay;
+          addModifier(st, { id: 'catering', label: t('Catering-Tag'), icon: '🥡', quality: -0.08 }, 1);
+          for (const m of st.staff) if (m.role === 'cook') m.morale = clamp(m.morale - 0.04, 0, 1);
+          result(st, t('40 Portionen ausgeliefert'), t('Die Firma zahlt {n}. Heute Abend ist die Küche müde.', { n: euro(pay) }), '🥡');
+        },
+      },
+      { label: t('Ablehnen'), hint: t('Volle Kraft für deine Gäste'), apply: (st) => result(st, t('Kein Catering'), '', '🥡') },
+    ],
+  },
   // ---------------------------------------------------- P0c: card payment as a decision
   card_question: {
     id: 'card_question',
@@ -2071,4 +2096,10 @@ function poachTarget(s: SimState): SimState['staff'][number] | null {
 /** New restaurants draw the curious: more guests for the first three days (P6a). */
 export function openingBuzz(state: SimState): void {
   addModifier(state, { id: 'opening', label: t('Neueröffnung'), icon: '🎉', traffic: 1.3 }, 3);
+}
+
+/** What a catering job pays: more with level and a bigger kitchen team. */
+export function cateringPay(state: SimState): number {
+  const cooks = state.staff.filter((m) => m.role === 'cook').length;
+  return 250 + state.career.level * 150 + cooks * 60;
 }

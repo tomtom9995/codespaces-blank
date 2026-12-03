@@ -1,5 +1,6 @@
 import { createChain, type ChainState } from './chain';
 import { createContests, type ContestState } from './contests';
+import type { DailyTask } from './dailies';
 import { t } from '../i18n';
 import { createRegulars, type Regular } from './regulars';
 import { createDelivery, type DeliveryState } from './delivery';
@@ -54,7 +55,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 30;
+export const SAVE_VERSION = 31;
 
 export interface PlacedObject {
   id: number;
@@ -303,6 +304,7 @@ export type SimEvent =
   | { type: 'cookFamous'; name: string; fame: number }
   | { type: 'dishStars'; recipeId: string; stars: number; before: number }
   | { type: 'goalReached'; goal: string }
+  | { type: 'dailyDone'; title: string; reward: number }
   | { type: 'feedback'; text: string; good: boolean }
   | { type: 'story'; id: string }
   | { type: 'gameOver' }
@@ -510,6 +512,8 @@ export interface SimState {
   supply: Record<SupplyGroup, number>;
   /** Cooking competitions (P3d, see contests.ts). */
   contests: ContestState;
+  /** Today's small tasks with a bonus (P6b). */
+  dailies: DailyTask[];
   /** The rival chain (P4a, see chain.ts). */
   chain: ChainState;
   /** Active advertising channels. */
@@ -644,6 +648,7 @@ export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SE
     knownRecipes: recipes.map((x) => x.id),
     supply: { veg: 1, meat: 1, dairy: 1, dry: 1, drinks: 1 },
     contests: createContests(),
+    dailies: [],
     chain: createChain(),
     campaigns: [],
     promotions: [],
@@ -958,6 +963,11 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
   if (save.version === 29) {
     // v29 → v30: new cooks come from the content pool with a story (P5b); existing cooks keep theirs.
     save.version = 30;
+  }
+  if (save.version === 30) {
+    // v30 → v31: daily tasks (P6b), picked fresh the next morning.
+    save.dailies = [];
+    save.version = 31;
   }
   // Branches carry full game states of their own: upgrade them too.
   if (Array.isArray(save.branches))
