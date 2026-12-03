@@ -147,6 +147,23 @@ export class CameraRig {
     this.update();
   }
 
+  /** A finger is on the screen: no gliding until it lifts. */
+  private touching = false;
+
+  /** A finger touches down: stop gliding. True if the camera was visibly moving (that press then selects nothing). */
+  stopGlide(): boolean {
+    const moving = !this.touching && this.panVel.lengthSq() > 1;
+    this.panVel.set(0, 0, 0);
+    this.touching = true;
+    return moving;
+  }
+
+  /** All fingers lifted: glide on only if the finger was still moving when it let go. */
+  release(): void {
+    this.touching = false;
+    if (performance.now() - this.lastPan > 80) this.panVel.set(0, 0, 0);
+  }
+
   /** Follow a moving point until the player pans again. */
   follow(fn: (() => THREE.Vector3 | null) | null): void {
     this.followFn = fn;
@@ -176,7 +193,7 @@ export class CameraRig {
       this.update();
       return;
     }
-    if (performance.now() - this.lastPan < 60) return; // finger still down
+    if (this.touching) return; // finger still down
     if (this.panVel.lengthSq() < 0.01) return;
     this.target.addScaledVector(this.panVel, dt);
     this.panVel.multiplyScalar(Math.exp(-dt * 5));
