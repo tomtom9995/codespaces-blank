@@ -33,7 +33,7 @@
   font-weight: 600;
   font-display: block;
   src: url('/fonts/icons-5.woff2') format('woff2');
-  unicode-range: U+2693,U+26f1-26f2,U+1f3aa,U+1f3d7,U+1f3d9,U+1f3db,U+1f3e0,U+1f3e2,U+1f3e6,U+1f3ea,U+1f3ec,U+1f3f0,U+1f5fa,U+1f68c,U+1f694,U+1f69a,U+1f6a7,U+1f6f3,U+1f6f5,U+200d;
+  unicode-range: U+2693,U+26f1-26f2,U+1f3aa,U+1f3d7,U+1f3d9,U+1f3db,U+1f3e0,U+1f3e2,U+1f3e6,U+1f3ea,U+1f3ec-1f3ed,U+1f3f0,U+1f5fa,U+1f68c,U+1f694,U+1f69a,U+1f6a7,U+1f6f3,U+1f6f5,U+200d;
 }
 
 @font-face {
