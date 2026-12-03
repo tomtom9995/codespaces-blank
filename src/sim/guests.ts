@@ -1,3 +1,4 @@
+import { appealSatisfaction, tableAppeal } from './appeal';
 import { tableComfort, tableExtra } from './furnish';
 import { ratingWeight } from './dishes';
 import { cardAccepted, cashOnlyPenalty, PAYMENT } from './payment';
@@ -272,6 +273,8 @@ function assignTables(state: SimState): void {
     return !!t && isOutdoorZone(zoneAt(t.x, t.z));
   };
   const canSeat = state.staff.some((m) => m.role === 'host' || m.role === 'waiter');
+  // PL-3: the best spots (by the glass, cosy) fill first, the ones by the kitchen last.
+  const appeal = new Map(tables.map((t) => [t.tableId, tableAppeal(state, objectById(state, t.tableId)).value]));
   for (const group of waiting) {
     const mine = group.reservationId ? held.get(group.reservationId) : undefined;
     const ordered = [...tables]
@@ -282,7 +285,7 @@ function assignTables(state: SimState): void {
         // Fans of fresh air try outdoor tables first, everyone else indoor first.
         const pa = outside(a.tableId) === group.likesOutdoor ? 0 : 1;
         const pb = outside(b.tableId) === group.likesOutdoor ? 0 : 1;
-        return pa - pb;
+        return pa - pb || (appeal.get(b.tableId) ?? 0) - (appeal.get(a.tableId) ?? 0);
       });
     for (const table of ordered) {
       if (taken.has(table.tableId) || table.chairIds.length < group.size) continue;
@@ -442,7 +445,7 @@ export function computeSatisfaction(state: SimState, group: Group): number {
   const zone = table ? zoneAt(table.x, table.z) : 'main';
   const outside = zone === 'terrace' || zone === 'garden';
   const fresh = (outside && group.likesOutdoor ? 0.05 : 0) + (outside ? outdoorSatisfaction(state, zone) : 0);
-  return Math.max(0, Math.min(1, sum + host + card + fresh + tableComfort(state, group) + promotionSatisfaction(state) + storySatisfaction(state) + dealSatisfaction(state)));
+  return Math.max(0, Math.min(1, sum + host + card + fresh + tableComfort(state, group) + appealSatisfaction(state, table) + promotionSatisfaction(state) + storySatisfaction(state) + dealSatisfaction(state)));
 }
 
 function recordGroupMetrics(state: SimState, group: Group): void {

@@ -1,3 +1,4 @@
+import { appealText, spotAppeal, tableAppeal } from '../sim/appeal';
 import { TIERABLE, TIER_MARK, TIER_NAMES, objectValue, tierEffect, tierOf, tierUnlocked, unlockHint, upgradeCost, type Tier } from '../sim/furnish';
 import { t } from '../i18n';
 import { CATALOG, footprint, isTable, type ObjectType, type Rotation } from '../sim/catalog';
@@ -155,7 +156,12 @@ export class GameController {
     const p = this.plan(cell);
     if (!p) return;
     this.view.ghost.showParts(p.parts, p.err === null);
-    this.ui.buildBar.setHint(p.err ? errorText(this.sim, p.err) : p.anchor.snapped ? t('Eingerastet – loslassen zum Platzieren') : t('Loslassen zum Platzieren'), p.err ? 'bad' : 'ok');
+    // PL-3: how popular the spot will be.
+    const tp = p.parts.find((x) => isTable(x.type));
+    const fp = tp ? footprint(tp.type, tp.rot) : null;
+    const appeal = tp && fp && !p.err ? appealText(spotAppeal(this.sim, tp.x, tp.z, fp.w, fp.d)) : '';
+    const msg = p.err ? errorText(this.sim, p.err) : p.anchor.snapped ? t('Eingerastet – loslassen zum Platzieren') : t('Loslassen zum Platzieren');
+    this.ui.buildBar.setHint(appeal ? `${msg} · ${appeal}` : msg, p.err ? 'bad' : 'ok');
   }
 
   private placeAt(cell: Cell): void {
@@ -403,7 +409,8 @@ export class GameController {
         ok: open,
       };
     }
-    const tierInfo = TIERABLE.includes(o.type) ? t('{tier} · {info}', { tier: TIER_NAMES[tier] ?? '', info }) : info;
+    const withAppeal = isTable(o.type) ? `${appealText(tableAppeal(this.sim, o))} · ${info}` : info;
+    const tierInfo = TIERABLE.includes(o.type) ? t('{tier} · {info}', { tier: TIER_NAMES[tier] ?? '', info: withAppeal }) : withAppeal;
     this.ui.selection.show(name, tierInfo, t('Verkaufen +{refund}', { refund: formatMoney(refund) }), up);
   }
 

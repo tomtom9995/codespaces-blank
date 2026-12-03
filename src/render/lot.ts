@@ -1,3 +1,4 @@
+import { GLAZING } from '../sim/appeal';
 import * as THREE from 'three';
 import { mergeStatic } from './merge';
 import { buildCellarEntrance, buildFoyer, buildRestrooms } from './foyer';
@@ -234,16 +235,16 @@ export class LotLayer {
         }
       }
     };
-    make('back', [[-0.2, MAIN_W + 0.1]], [2.5, 6, 9.5]);
-    make('left', [[0, MAIN_D]], [3, 8, 13]);
+    make('back', [[-0.2, MAIN_W + 0.1]], [...GLAZING.back]);
+    make('left', [[0, MAIN_D]], [...GLAZING.left]);
     make('front', [
       [-0.2, DOOR_X],
       [DOOR_X + 1, MAIN_W + 0.1],
-    ], [2.5, 9.5]);
+    ], [...GLAZING.front]);
     make('right', [
       [0, GARDEN_DOOR_Z],
       [GARDEN_DOOR_Z + 1, MAIN_D],
-    ], [3, 12.5]);
+    ], [...GLAZING.right]);
 
     // Wall sconces (glow in the evening) between the windows.
     const sconce = glowMat(0xffd08a, 1.6);
