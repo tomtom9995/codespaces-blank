@@ -1,5 +1,6 @@
 import { getLang, LANGS, t } from '../i18n';
 import { switchLang } from '../app/lang';
+import { textSize, toggleTextSize } from '../app/textSize';
 import { QUALITY_LABEL, type QualityPref } from '../app/quality';
 import { button, el } from './dom';
 import { mountSheet } from './sheet';
@@ -126,6 +127,14 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
     switchLang(LANGS[(i + 1) % LANGS.length]!.id);
   });
   langBtn.textContent = `🌐 ${t('Sprache')}: ${LANGS.find((l) => l.id === getLang())?.name ?? ''}`;
+  const textBtn = button('btn wide', '', () => {
+    toggleTextSize();
+    textLabel();
+  });
+  const textLabel = () => {
+    textBtn.textContent = textSize() === 'large' ? t('🔤 Schrift: groß') : t('🔤 Schrift: normal');
+  };
+  textLabel();
   const help = button('btn wide', t('❓ Wie funktioniert …?'), () => {
     sheet.close();
     h.onHelp();
@@ -133,6 +142,7 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
   sheet.body.append(
     help,
     langBtn,
+    textBtn,
     music,
     voice,
     sound,

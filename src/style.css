@@ -1,8 +1,13 @@
 :root {
-  --font: 'GameIcons', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font: 'GameIcons', 'Nunito Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --bg: #f6e7d4;
   --ink: #4a3a32;
   --panel: rgba(255, 250, 242, 0.92);
+  /* Game look (P2b): paper panels with a wooden header board. */
+  --paper: #fffaf2;
+  --paper-edge: #ead9c1;
+  --wood: linear-gradient(180deg, #b57a4a 0%, #9c6238 55%, #8a5531 100%);
+  --wood-ink: #fff6e6;
   --accent: #e57c6b;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
@@ -126,17 +131,37 @@ body {
   border-radius: 22px;
   background: #fffaf2;
   color: var(--ink);
-  font: 600 15px/1 inherit;
   font-family: inherit;
-  box-shadow: 0 2px 6px rgba(74, 58, 50, 0.18);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1;
+  /* Game look: a solid lower edge the button sinks into when pressed. */
+  box-shadow: 0 3px 0 var(--btn-edge, rgba(74, 58, 50, 0.2)), 0 4px 10px rgba(74, 58, 50, 0.14);
   touch-action: manipulation;
   cursor: pointer;
+  transition:
+    transform 0.09s ease-out,
+    box-shadow 0.09s ease-out,
+    filter 0.15s;
 }
-.btn:active {
-  transform: scale(0.96);
+.btn:active:not(:disabled) {
+  transform: translateY(2px) scale(0.98);
+  box-shadow: 0 1px 0 var(--btn-edge, rgba(74, 58, 50, 0.2)), 0 1px 4px rgba(74, 58, 50, 0.14);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) {
+    filter: brightness(1.05);
+  }
+}
+.btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 .btn:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
+  filter: grayscale(0.6);
+  box-shadow: none;
+  cursor: default;
 }
 .btn.round {
   width: 48px;
@@ -148,10 +173,12 @@ body {
 .btn.good {
   background: #5fbf7f;
   color: #fff;
+  --btn-edge: #3f9460;
 }
 .btn.bad {
   background: #ee7b6c;
   color: #fff;
+  --btn-edge: #c4574a;
 }
 .btn.big {
   min-height: 52px;
@@ -162,6 +189,34 @@ body {
 .btn.active {
   background: var(--ink);
   color: #fffaf2;
+  --btn-edge: #2b201b;
+  animation: btn-pop 0.18s ease-out;
+}
+@keyframes btn-pop {
+  50% {
+    transform: scale(1.06);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+  html .panel-sheet,
+  html .modal-card {
+    animation: none;
+  }
+  .btn.active {
+    animation: none;
+  }
+}
+
+/* Large text (Options › Text, B20): the whole overlay grows and gets more contrast. */
+html[data-text='large'] {
+  --ink: #2e231d;
+  --panel: rgba(255, 250, 242, 0.98);
+}
+html[data-text='large'] #ui {
+  zoom: 1.15;
 }
 
 .chip.negative {
@@ -190,6 +245,7 @@ body {
   padding: 10px;
   border-radius: 20px;
   background: var(--panel);
+  border: 1.5px solid var(--paper-edge);
   box-shadow: 0 6px 24px rgba(74, 58, 50, 0.22);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -335,7 +391,9 @@ body {
   border-radius: 20px;
   background: transparent;
   color: var(--ink);
-  font: 700 14px/1 inherit;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
   font-family: inherit;
   touch-action: manipulation;
 }
@@ -353,16 +411,38 @@ body {
   max-height: min(62vh, 520px);
   display: flex;
   flex-direction: column;
+  animation: sheet-in 0.2s ease-out;
 }
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+/* Wooden header board with the title burnt in. */
 .panel-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 2px 6px 6px;
+  margin: -10px -10px 8px;
+  padding: 4px 6px 4px 14px;
+  border-radius: 18px 18px 0 0;
+  background: var(--wood);
+  color: var(--wood-ink);
+  box-shadow:
+    inset 0 -3px 0 rgba(60, 34, 18, 0.25),
+    inset 0 1px 0 rgba(255, 230, 200, 0.35);
 }
 .panel-title {
   font-weight: 800;
   font-size: 18px;
+  text-shadow: 0 1px 0 rgba(60, 34, 18, 0.45);
+}
+.panel-head .btn.round {
+  width: 44px;
+  height: 44px;
+  font-size: 18px;
+  --btn-edge: rgba(60, 34, 18, 0.35);
 }
 .panel-body {
   overflow-y: auto;
@@ -375,6 +455,8 @@ body {
 }
 .panel-section {
   background: #fff;
+  border: 1px solid #f1e4d2;
+  box-shadow: 0 1px 0 rgba(74, 58, 50, 0.06);
   border-radius: 14px;
   padding: 8px 10px;
 }
@@ -454,11 +536,19 @@ body {
   overflow-y: auto;
   padding: 18px 18px 16px;
   border-radius: 22px;
-  background: #fffaf2;
+  background: var(--paper);
+  border: 1.5px solid var(--paper-edge);
   box-shadow: 0 12px 40px rgba(60, 45, 38, 0.35);
+  animation: card-in 0.22s ease-out;
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+@keyframes card-in {
+  from {
+    transform: scale(0.94);
+    opacity: 0;
+  }
 }
 .modal-title {
   font-size: 20px;
@@ -549,7 +639,9 @@ body {
   border-radius: 22px;
   background: #fff3cf;
   color: #7a5310;
-  font: 700 13px/1.2 inherit;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.2;
   font-family: inherit;
   text-align: left;
   box-shadow: 0 2px 8px rgba(74, 58, 50, 0.15);
@@ -585,7 +677,9 @@ body {
   border-radius: 11px;
   background: transparent;
   color: var(--ink);
-  font: 700 13px/1 inherit;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
   font-family: inherit;
   touch-action: manipulation;
 }
@@ -888,7 +982,9 @@ body {
   padding: 0 16px;
   border: 2px solid rgba(74, 58, 50, 0.15);
   border-radius: 16px;
-  font: 600 18px/1 inherit;
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1;
   font-family: inherit;
   color: var(--ink);
   background: #fff;
@@ -907,7 +1003,9 @@ body {
   border-radius: 22px;
   background: #fff;
   color: var(--ink);
-  font: 600 14px/1 inherit;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1;
   font-family: inherit;
   box-shadow: 0 1px 4px rgba(74, 58, 50, 0.12);
 }
@@ -938,7 +1036,9 @@ body {
 .top-bar .chip.queue {
   pointer-events: auto;
   border: 0;
-  font: 700 14px/1 inherit;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
   font-family: inherit;
   color: var(--ink);
   min-height: var(--touch);
@@ -1826,8 +1926,12 @@ body {
   background: var(--panel);
   color: var(--ink);
   box-shadow: 0 2px 8px rgba(74, 58, 50, 0.15);
-  font: 700 14px/1.2 inherit;
-  font: 600 12px/1.2 inherit;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.2;
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.2;
   font-family: inherit;
   white-space: nowrap;
   max-width: calc(100vw - 150px);
@@ -1867,7 +1971,9 @@ body {
   background: var(--panel);
   color: var(--ink);
   box-shadow: 0 2px 8px rgba(74, 58, 50, 0.15);
-  font: 600 12px/1.2 inherit;
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.2;
   font-family: inherit;
   white-space: nowrap;
   max-width: calc(100vw - 150px);

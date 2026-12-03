@@ -1,7 +1,7 @@
 // Layout check: opens every menu on phone, tablet and desktop sizes and reports
 // controls that stick out of the screen, have cut-off text, are covered by
 // other controls or (on touch screens) are too small to tap.
-// Usage: npm run build && npm run layout [-- --only iphone --lang en]
+// Usage: npm run build && npm run layout [-- --only iphone --lang en --text large]
 // Exits with 1 when problems are found (used in CI).
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -15,6 +15,8 @@ const { values } = parseArgs({
     strict: { type: "boolean", default: false },
     // Interface language (de, en): longer texts overflow differently.
     lang: { type: "string", default: "de" },
+    // Text size (normal, large): Options › Text makes the whole overlay 15 % bigger.
+    text: { type: "string", default: "normal" },
   },
 });
 
@@ -25,6 +27,7 @@ const VIEWPORTS = [
 ];
 
 const LANG = values.lang === "en" ? "en" : "de";
+const TEXT = values.text === "large" ? "large" : "normal";
 /** English labels of the controls the scenes click (only these few are needed here). */
 const EN_LABELS = {
   Bauen: "Build",
@@ -232,7 +235,7 @@ try {
     const page = await context.newPage();
     const pageErrors = [];
     page.on("pageerror", (e) => pageErrors.push(String(e)));
-    await page.goto(`${url}?scenario=demo&quality=low&lang=${LANG}`, {
+    await page.goto(`${url}?scenario=demo&quality=low&lang=${LANG}&text=${TEXT}`, {
       waitUntil: "load",
     });
     await page.waitForSelector(`[aria-label="${L("Optionen")}"]`, {
