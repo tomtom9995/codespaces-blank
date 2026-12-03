@@ -224,7 +224,7 @@ export function endDay(state: SimState): DayReport {
   // Far below the overdraft limit two nights running: the bank cancels the account.
   const limit = overdraftLimit(state);
   state.finance.overdraftNights = state.cash < -limit ? state.finance.overdraftNights + 1 : 0;
-  if (state.finance.overdraftNights === 1) note(state, '⚠️', t('Über dem Dispo-Limit (−{limit} €)! Noch eine Nacht, dann kündigt die Bank.', { limit }));
+  if (state.finance.overdraftNights === 1) note(state, '⚠', t('Über dem Dispo-Limit (−{limit} €)! Noch eine Nacht, dann kündigt die Bank.', { limit }));
   const dayRating = ds.satisfactionCount > 0 ? (ds.satisfactionSum / ds.satisfactionCount) * 5 : state.rating;
   state.rating = Math.round((state.rating * 0.5 + dayRating * 0.5) * 10) / 10;
   state.lossStreak = profit < 0 ? state.lossStreak + 1 : 0;

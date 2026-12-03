@@ -200,7 +200,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
   // ---------------------------------------------------- UNESCO storyline
   unesco_start: {
     id: 'unesco_start',
-    icon: '🏛️',
+    icon: '🏛',
     kicker: t('Stadtnachrichten'),
     title: t('Die Stadt bewirbt sich als UNESCO-Welterbe'),
     text: () =>
@@ -215,7 +215,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
           s.cash -= 600;
           rep(s, 6);
           flag(s, 'unescoSupport');
-          result(s, t('Du unterstützt die Welterbe-Initiative'), t('Dein Name steht auf der Unterstützerliste. Im Gutachten zählt jetzt auch dein Lokal.'), '🏛️');
+          result(s, t('Du unterstützt die Welterbe-Initiative'), t('Dein Name steht auf der Unterstützerliste. Im Gutachten zählt jetzt auch dein Lokal.'), '🏛');
           schedule(s, 'unesco_visit', 7, 15);
         },
       },
@@ -223,7 +223,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
         label: t('Abwarten'),
         hint: 'kostet nichts',
         apply: (s) => {
-          result(s, t('Du hältst dich raus'), t('Die Bewerbung läuft auch ohne dich weiter.'), '🏛️');
+          result(s, t('Du hältst dich raus'), t('Die Bewerbung läuft auch ohne dich weiter.'), '🏛');
           schedule(s, 'unesco_visit', 7, 15);
         },
       },
@@ -421,7 +421,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
               apply: (st) => {
                 st.cash -= 800;
                 rep(st, -12);
-                addModifier(st, { id: 'badPress', label: t('Schlechte Presse'), icon: '🗞️', traffic: 0.78 }, 5);
+                addModifier(st, { id: 'badPress', label: t('Schlechte Presse'), icon: '🗞', traffic: 0.78 }, 5);
                 result(st, t('Mängel bei der Kontrolle'), t('Bußgeld und hämische Schlagzeilen. Jetzt heißt es: sauber bleiben.'), '❌');
               },
             },
@@ -488,7 +488,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
           if (chance(s, 0.5)) result(s, t('Glück gehabt'), t('Dein Name taucht in den Berichten nicht auf.'), '😅');
           else {
             rep(s, -20);
-            addModifier(s, { id: 'badPress', label: t('Schlechte Presse'), icon: '🗞️', traffic: 0.75 }, 6);
+            addModifier(s, { id: 'badPress', label: t('Schlechte Presse'), icon: '🗞', traffic: 0.75 }, 6);
             result(s, t('Aufgeflogen!'), t('Die Zeitung findet deine Lieferscheine. Der Ruf ist ramponiert.'), '😱');
           }
         },
@@ -528,10 +528,10 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
         cost: 300,
         apply: (s) => {
           s.cash -= 300;
-          if (chance(s, 0.75)) result(s, t('Erhöhung abgewehrt'), t('Die Klausel im Vertrag war unwirksam.'), '⚖️');
+          if (chance(s, 0.75)) result(s, t('Erhöhung abgewehrt'), t('Die Klausel im Vertrag war unwirksam.'), '⚖');
           else {
             addModifier(s, { id: 'rent', label: t('Mieterhöhung'), icon: '🏠', rent: 1.2 }, PERMANENT);
-            result(s, t('Vor Gericht verloren'), t('Die Erhöhung bleibt.'), '⚖️');
+            result(s, t('Vor Gericht verloren'), t('Die Erhöhung bleibt.'), '⚖');
           }
         },
       },
@@ -738,7 +738,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
           } else result(s, t('Zu wenig für ihn'), t('Der Investor sucht sich ein anderes Lokal.'), '💼');
         },
       },
-      { label: t('Ablehnen'), hint: t('Unabhängig bleiben'), apply: (s) => result(s, t('Abgelehnt'), t('Dein Laden bleibt dein Laden.'), '🗝️') },
+      { label: t('Ablehnen'), hint: t('Unabhängig bleiben'), apply: (s) => result(s, t('Abgelehnt'), t('Dein Laden bleibt dein Laden.'), '🗝') },
     ],
   },
   inheritance: {
@@ -906,7 +906,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
   // ---------------------------------------------------- B5: supplier events
   supplier_sale: {
     id: 'supplier_sale',
-    icon: '🏷️',
+    icon: '🏷',
     kicker: t('Großmarkt'),
     title: t('Sonderangebot beim Großhändler'),
     text: () => t('Der Großmarkt räumt das Lager: Wer heute 300 € Vorkasse leistet, bekommt sechs Tage lang 20 % Rabatt auf den gesamten Einkauf.'),
@@ -920,16 +920,16 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
         apply: (s) => {
           s.cash -= 300;
           s.dayStats.story -= 300;
-          addModifier(s, { id: 'supplierSale', label: t('Großmarkt-Rabatt'), icon: '🏷️', foodCost: 0.8 }, 6);
-          result(s, t('Rabatt gesichert'), t('Bei viel Betrieb rechnet sich das schnell.'), '🏷️');
+          addModifier(s, { id: 'supplierSale', label: t('Großmarkt-Rabatt'), icon: '🏷', foodCost: 0.8 }, 6);
+          result(s, t('Rabatt gesichert'), t('Bei viel Betrieb rechnet sich das schnell.'), '🏷');
         },
       },
-      { label: t('Kein Bedarf'), hint: t('Nichts passiert'), apply: (s) => result(s, t('Abgelehnt'), '', '🏷️') },
+      { label: t('Kein Bedarf'), hint: t('Nichts passiert'), apply: (s) => result(s, t('Abgelehnt'), '', '🏷') },
     ],
   },
   supplier_shortage: {
     id: 'supplier_shortage',
-    icon: '⚠️',
+    icon: '⚠',
     kicker: t('Lieferengpass'),
     title: t('Eine Zutat ist nicht lieferbar'),
     text: (s) => t('Für „{v}“ fehlt die Hauptzutat – drei Tage lang. Ein anderer Lieferant hätte sie, aber deutlich teurer.', { v: shortageDishName(s) }),
@@ -949,8 +949,8 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
         hint: t('3 Tage nicht bestellbar'),
         apply: (s) => {
           const dish = shortageDish(s);
-          addModifier(s, { id: 'shortage', label: `${shortageDishName(s)} ausverkauft`, icon: '⚠️', unavailable: dish ?? '' }, 3);
-          result(s, t('Heute leider aus'), t('Ein paar Gäste sind enttäuscht, aber die Kasse stimmt.'), '⚠️');
+          addModifier(s, { id: 'shortage', label: `${shortageDishName(s)} ausverkauft`, icon: '⚠', unavailable: dish ?? '' }, 3);
+          result(s, t('Heute leider aus'), t('Ein paar Gäste sind enttäuscht, aber die Kasse stimmt.'), '⚠');
         },
       },
     ],
@@ -1010,9 +1010,9 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
         apply: (s) => {
           s.cash -= 400;
           s.dayStats.story -= 400;
-          addModifier(s, { id: 'rival', label: t('Probiertage gegen die Konkurrenz'), icon: '🍽️', traffic: 0.97 }, 5);
+          addModifier(s, { id: 'rival', label: t('Probiertage gegen die Konkurrenz'), icon: '🍽', traffic: 0.97 }, 5);
           startRival(s);
-          result(s, t('Probiertage'), t('Kleine Gratis-Häppchen vor der Tür – die Leute bleiben dir treu.'), '🍽️');
+          result(s, t('Probiertage'), t('Kleine Gratis-Häppchen vor der Tür – die Leute bleiben dir treu.'), '🍽');
         },
       },
       {
@@ -1029,7 +1029,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
   },
   rival_poach: {
     id: 'rival_poach',
-    icon: '🕴️',
+    icon: '🕴',
     kicker: t('Konkurrenz'),
     title: t('Der „{rIVAL}“ will dein Personal', { rIVAL: RIVAL }),
     text: (s) => {
@@ -1075,7 +1075,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
   },
   rival_pricewar: {
     id: 'rival_pricewar',
-    icon: '🏷️',
+    icon: '🏷',
     kicker: t('Preiskampf'),
     title: t('Der „{rIVAL}“ senkt die Preise', { rIVAL: RIVAL }),
     text: () => t('Neue Tafel vor dem „{rIVAL}“: „Alles 20 % billiger!“ Deine Stammgäste fragen schon, ob du mitziehst.', { rIVAL: RIVAL }),
@@ -1085,15 +1085,15 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
         hint: t('Ganze Karte dauerhaft 10 % billiger'),
         apply: (s) => {
           for (const m of s.menu) m.price = Math.max(1, Math.round(m.price * 0.9 * 2) / 2);
-          result(s, t('Preise gesenkt'), t('Die Gäste bleiben – die Marge schrumpft. Unter 📋 kannst du später wieder anpassen.'), '🏷️');
+          result(s, t('Preise gesenkt'), t('Die Gäste bleiben – die Marge schrumpft. Unter 📋 kannst du später wieder anpassen.'), '🏷');
         },
       },
       {
         label: t('Nicht mitmachen'),
         hint: t('4 Tage −12 % Gäste'),
         apply: (s) => {
-          addModifier(s, { id: 'pricewar', label: t('Preiskampf nebenan'), icon: '🏷️', traffic: 0.88 }, 4);
-          result(s, t('Du bleibst bei deinen Preisen'), t('Ein paar Schnäppchenjäger gehen rüber – die meisten kommen wieder.'), '🏷️');
+          addModifier(s, { id: 'pricewar', label: t('Preiskampf nebenan'), icon: '🏷', traffic: 0.88 }, 4);
+          result(s, t('Du bleibst bei deinen Preisen'), t('Ein paar Schnäppchenjäger gehen rüber – die meisten kommen wieder.'), '🏷');
         },
       },
       {
@@ -1191,7 +1191,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
   },
   harbor_cruise: {
     id: 'harbor_cruise',
-    icon: '🛳️',
+    icon: '🛳',
     kicker: t('Hafen'),
     title: t('Ein Kreuzfahrtschiff legt an'),
     text: () => t('3.000 Passagiere gehen für zwei Tage an Land. Mit einem Flyer-Team am Terminal könntest du einen Teil davon abholen.'),
@@ -1204,16 +1204,16 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
         cost: 250,
         apply: (s) => {
           s.cash -= 250;
-          addModifier(s, { id: 'cruise', label: t('Kreuzfahrtgäste'), icon: '🛳️', traffic: 1.45, gourmetShift: 0.1 }, 2);
-          result(s, t('Volles Haus'), t('Die Kreuzfahrer strömen herein.'), '🛳️');
+          addModifier(s, { id: 'cruise', label: t('Kreuzfahrtgäste'), icon: '🛳', traffic: 1.45, gourmetShift: 0.1 }, 2);
+          result(s, t('Volles Haus'), t('Die Kreuzfahrer strömen herein.'), '🛳');
         },
       },
       {
         label: t('Einfach abwarten'),
         hint: t('2 Tage etwas mehr Gäste'),
         apply: (s) => {
-          addModifier(s, { id: 'cruise', label: t('Kreuzfahrtgäste'), icon: '🛳️', traffic: 1.12 }, 2);
-          result(s, t('Ein paar verirren sich zu dir'), '', '🛳️');
+          addModifier(s, { id: 'cruise', label: t('Kreuzfahrtgäste'), icon: '🛳', traffic: 1.12 }, 2);
+          result(s, t('Ein paar verirren sich zu dir'), '', '🛳');
         },
       },
     ],
@@ -1268,7 +1268,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
   },
   critic: {
     id: 'critic',
-    icon: '🖋️',
+    icon: '🖋',
     kicker: t('Gerücht'),
     title: t('Ein Restaurantkritiker ist in der Stadt'),
     text: () => t('Die gefürchtete Kritikerin der Sonntagszeitung isst heute angeblich bei dir. Ihr Urteil hängt davon ab, wie zufrieden deine Gäste heute sind.'),
@@ -1283,7 +1283,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
           s.cash -= 180;
           addModifier(s, { id: 'criticChef', label: t('Chef kocht persönlich'), icon: '👨‍🍳', quality: 0.12 }, 1);
           flag(s, 'criticToday');
-          result(s, t('Alle Mann an Deck'), t('Der Chef steht heute selbst am Herd.'), '🖋️');
+          result(s, t('Alle Mann an Deck'), t('Der Chef steht heute selbst am Herd.'), '🖋');
         },
       },
       {
@@ -1291,7 +1291,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
         hint: t('das Urteil fällt heute Abend'),
         apply: (s) => {
           flag(s, 'criticToday');
-          result(s, t('Business as usual'), t('Mal sehen, was sie schreibt …'), '🖋️');
+          result(s, t('Business as usual'), t('Mal sehen, was sie schreibt …'), '🖋');
         },
       },
     ],
@@ -1442,8 +1442,8 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
         cost: 220,
         apply: (s) => {
           s.cash -= 220;
-          addModifier(s, { id: 'heat', label: t('Hitzewelle (klimatisiert)'), icon: '❄️', satisfaction: 0.04 }, 3);
-          result(s, t('Angenehm kühl'), t('Gäste bleiben gern drinnen.'), '❄️');
+          addModifier(s, { id: 'heat', label: t('Hitzewelle (klimatisiert)'), icon: '❄', satisfaction: 0.04 }, 3);
+          result(s, t('Angenehm kühl'), t('Gäste bleiben gern drinnen.'), '❄');
         },
       },
       {
@@ -1554,15 +1554,15 @@ export function storyEvening(state: SimState): void {
     const sat = avgSatisfaction(state);
     if (sat >= 0.75) {
       rep(state, 12);
-      addModifier(state, { id: 'review', label: t('Glänzende Kritik'), icon: '🖋️', traffic: 1.15, gourmetShift: 0.08 }, 7);
-      news(state, '🖋️', t('Sonntagszeitung: „Ein Juwel!“ – glänzende Kritik'));
+      addModifier(state, { id: 'review', label: t('Glänzende Kritik'), icon: '🖋', traffic: 1.15, gourmetShift: 0.08 }, 7);
+      news(state, '🖋', t('Sonntagszeitung: „Ein Juwel!“ – glänzende Kritik'));
     } else if (sat >= 0.55) {
       rep(state, 3);
-      news(state, '🖋️', t('Sonntagszeitung: „Solide Küche, nette Atmosphäre.“'));
+      news(state, '🖋', t('Sonntagszeitung: „Solide Küche, nette Atmosphäre.“'));
     } else {
       rep(state, -10);
-      addModifier(state, { id: 'review', label: t('Verriss'), icon: '🖋️', traffic: 0.85 }, 5);
-      news(state, '🖋️', t('Sonntagszeitung: Verriss – „Lange Wartezeiten, mäßiges Essen.“'));
+      addModifier(state, { id: 'review', label: t('Verriss'), icon: '🖋', traffic: 0.85 }, 5);
+      news(state, '🖋', t('Sonntagszeitung: Verriss – „Lange Wartezeiten, mäßiges Essen.“'));
     }
   }
 }

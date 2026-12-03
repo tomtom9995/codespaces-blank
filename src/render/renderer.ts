@@ -21,6 +21,7 @@ import { Passersby } from './passersby';
 import { SteamLayer } from './steam';
 import { CoinBursts } from './coins';
 import { BlockedMarkers } from './blocked';
+import { t } from '../i18n';
 
 export type Quality = 'low' | 'medium' | 'high';
 
@@ -247,12 +248,12 @@ export async function createView(
     },
     resize,
     prepare: async (hour, onStep) => {
-      onStep('Licht und Figuren werden geladen …', 0.55);
+      onStep(t('Licht und Figuren werden geladen …'), 0.55);
       await capped(Promise.all([envLight.preload(hour), characterReady]), 8000);
-      onStep('Shader werden vorbereitet …', 0.8);
+      onStep(t('Shader werden vorbereitet …'), 0.8);
       envLight.update(hour, daylight.sun.intensity);
       await capped(renderer.compileAsync(scene, rig.camera), 8000);
-      onStep('Gleich geht’s los …', 0.95);
+      onStep(t('Gleich geht’s los …'), 0.95);
     },
     render: (dt: number) => {
       renderer.info.reset();

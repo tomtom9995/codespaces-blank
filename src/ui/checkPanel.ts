@@ -85,7 +85,7 @@ export function mountCheckPanel(root: HTMLElement) {
     const st = s.story;
     const box = el('div', 'panel-section');
     const repLine = el('div', 'need-head');
-    repLine.append(el('span', 'need-label', t('🏙️ Ruf {reputation}', { reputation: Math.round(st.reputation) })), meter(st.reputation / 100));
+    repLine.append(el('span', 'need-label', t('🏙 Ruf {reputation}', { reputation: Math.round(st.reputation) })), meter(st.reputation / 100));
     box.append(repLine, el('div', 'row-sub', t('Der Ruf in der Stadt bestimmt, wie viele Leute überhaupt von dir hören. Er folgt langsam deiner Bewertung – und deinen Entscheidungen.')));
     const img = el('div', 'image-scale');
     const knob = el('span', 'image-knob');
@@ -149,7 +149,7 @@ export function mountCheckPanel(root: HTMLElement) {
       const daysLeft = r.wish ? Math.max(0, 7 - (s.day - r.wish.since)) : 0;
       row.append(
         el('div', 'row-title', `${r.icon} ${r.name}`),
-        el('div', 'row-sub', t('Treue {loyalty}{loyalty2}', { loyalty: '❤️'.repeat(r.loyalty), loyalty2: '🤍'.repeat(5 - r.loyalty) })),
+        el('div', 'row-sub', t('Treue {loyalty}{loyalty2}', { loyalty: '❤'.repeat(r.loyalty), loyalty2: '🤍'.repeat(5 - r.loyalty) })),
         el('div', `row-sub${r.wish ? ' wish' : ''}`, `${r.wish ? '💭 ' : '😊 '}${wishText(s, r)}${r.wish ? t(' · noch {daysLeft} Tage', { daysLeft }) : ''}`),
       );
       content.append(row);

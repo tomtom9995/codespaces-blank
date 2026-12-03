@@ -158,7 +158,7 @@ export const DEALS: Record<DealId, DealTemplate> = {
   },
   toni: {
     id: 'toni',
-    icon: '🕶️',
+    icon: '🕶',
     partner: t('„Getränke-Toni“'),
     title: t('Bargeld ohne Papierkram'),
     pitch: t('„3.000 bar, keine Fragen, keine Bank. Und meine Ware ist billig – frag nicht, woher.“'),

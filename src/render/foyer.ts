@@ -3,6 +3,8 @@ import { DOOR_X, FOYER, FOYER_FURNITURE, MAIN_D, MAIN_W } from '../sim/state';
 import { contactShadow } from './contact';
 import { glowMat, mat } from './meshes';
 import { PALETTE } from './palette';
+import { CANVAS_FONT } from './fonts';
+import { t } from '../i18n';
 
 function box(w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number, cast = true): THREE.Mesh {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
@@ -22,7 +24,7 @@ function plate(text: string, w: number, h: number, bg: string, fg: string): THRE
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.fillStyle = fg;
-    ctx.font = `bold ${Math.round(c.height * 0.6)}px -apple-system, "Segoe UI", Roboto, sans-serif`;
+    ctx.font = `bold ${Math.round(c.height * 0.6)}px ${CANVAS_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, c.width / 2, c.height / 2 + 2);
@@ -77,7 +79,7 @@ export function buildFoyer(g: THREE.Group): void {
   }
 
   // "Bitte warten – Sie werden platziert" stand at the edge of the carpet.
-  const sign = plate('Bitte warten', 0.5, 0.18, '#3d2a20', '#f3e6c8');
+  const sign = plate(t('Bitte warten'), 0.5, 0.18, '#3d2a20', '#f3e6c8');
   sign.position.set(DOOR_X + 1.35, 0.95, MAIN_D - 2.6);
   sign.rotation.y = -Math.PI / 2;
   g.add(sign);
@@ -131,7 +133,7 @@ export function buildCellarEntrance(g: THREE.Group, dug: boolean, club: boolean)
   }
   // Sign on a post: locked / cellar / club (neon).
   g.add(box(0.06, 1.6, 0.06, mat(0x2b3240), x0 + 2.4, 0.8, z0));
-  const text = club ? 'CLUB' : dug ? 'Keller' : '🔒 Keller';
+  const text = club ? 'CLUB' : dug ? t('Keller') : t('🔒 Keller');
   const sign = plate(text, 0.9, 0.32, club ? '#1a1030' : '#3d2a20', club ? '#ff5ad1' : '#f3e6c8');
   if (club) {
     // Neon: the label itself glows.

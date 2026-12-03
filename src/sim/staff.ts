@@ -615,13 +615,13 @@ export function taskText(state: SimState, s: Staff): string {
     case 'collect':
       return t('💶 kassiert an {table}', { table: table(group?.tableId) });
     case 'clean':
-      return out ? t('🍽️ bringt das Geschirr zum Pass') : t('🧽 räumt {ref} ab', { ref: table(tv.ref) });
+      return out ? t('🍽 bringt das Geschirr zum Pass') : t('🧽 räumt {ref} ab', { ref: table(tv.ref) });
     case 'seat':
       return out ? t('🚶 führt Gäste zu {group}', { group: table(group?.tableId) }) : t('👋 holt Gäste an der Tür ab');
     case 'serve':
       return out ? t('🍲 serviert an {table}', { table: table(order?.tableId) }) : t('🍲 holt das Essen am Pass');
     case 'cook': {
-      if (out) return t('🍽️ bringt die Teller zum Pass');
+      if (out) return t('🍽 bringt die Teller zum Pass');
       const names = (order?.dishes ?? []).map((id) => recipeOf(state, id)?.name ?? id);
       return names.length ? `🍳 kocht ${[...new Set(names)].join(', ')}` : '🍳 kocht';
     }

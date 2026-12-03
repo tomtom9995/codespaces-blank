@@ -474,7 +474,7 @@ export const PROMOTIONS: readonly PromotionDef[] = [
 export type ThemeId = 'landhaus' | 'modern' | 'retro' | 'nacht';
 export const THEMES: Readonly<Record<ThemeId, { name: string; icon: string; description: string }>> = {
   landhaus: { name: t('Landhaus'), icon: '🌾', description: t('Warmes Holz, Terrakotta, gemütlich.') },
-  modern: { name: t('Modern'), icon: '🏙️', description: t('Hell, klar, kühle Akzente.') },
+  modern: { name: t('Modern'), icon: '🏙', description: t('Hell, klar, kühle Akzente.') },
   retro: { name: t('Retro-Diner'), icon: '🎸', description: t('Mint, Kirschrot, Schachbrett.') },
   nacht: { name: t('Nachtbar'), icon: '🌙', description: t('Dunkelblau und Gold, edel.') },
 };

@@ -56,7 +56,7 @@ export class ModelLibrary {
       ktx2.detectSupport(renderer as never);
       this.loader.setKTX2Loader(ktx2);
     } catch (err) {
-      console.warn('KTX2 nicht verfügbar', err);
+      console.warn('KTX2 not available', err);
     }
   }
 
@@ -81,7 +81,7 @@ export class ModelLibrary {
       });
       return { scene: gltf.scene, animations: gltf.animations };
     } catch (err) {
-      console.warn('Figuren-Modell nicht geladen – prozedurale Figuren bleiben', err);
+      console.warn('Character model not loaded, using procedural figures', err);
       return null;
     }
   }
@@ -98,7 +98,7 @@ export class ModelLibrary {
         .loadAsync(BASE + entry.file)
         .then((gltf) => normalise(gltf.scene, type, entry))
         .catch((err: unknown) => {
-          console.warn(`Modell ${entry.file} konnte nicht geladen werden`, err);
+          console.warn(`Model ${entry.file} could not be loaded`, err);
           return null;
         });
       this.cache.set(entry.file, p);

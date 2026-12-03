@@ -95,7 +95,7 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
     );
     // Talk: the reaction before someone hands in their notice.
     const talk = el('div', `talk-box${wantsToQuit(m) ? ' warn' : ''}`);
-    if (wantsToQuit(m)) talk.append(el('div', 'row-title', t('⚠️ {name} denkt an Kündigung', { name: m.name })));
+    if (wantsToQuit(m)) talk.append(el('div', 'row-title', t('⚠ {name} denkt an Kündigung', { name: m.name })));
     const talkBtn = button('btn', t('💬 Gespräch (Chance {m} %)', { m: Math.round(talkChance(m) * 100) }), () => h.onTalk(m.id, 'talk'));
     talkBtn.disabled = m.talkedDay === s.day;
     if (talkBtn.disabled) talkBtn.textContent = t('💬 Heute schon gesprochen');
@@ -117,7 +117,7 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
 
     // Shift plan.
     const shiftBlock = el('div', 'card-block');
-    shiftBlock.append(el('div', 'section-title', t('🗓️ Schicht')));
+    shiftBlock.append(el('div', 'section-title', t('🗓 Schicht')));
     const week = WEEKDAYS.map((_, wd) => planFor(m, wd));
     const uniform = week.every((p) => p === week[0]) ? week[0] : null;
     if (!uniform) {

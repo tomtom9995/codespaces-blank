@@ -23,8 +23,8 @@ export class Voice {
   }
 
   get label(): string {
-    if (!this.supported) return t('🗣️ Vorlesen: nicht verfügbar');
-    return this.enabled ? t('🗣️ Vorlesen: an') : t('🤐 Vorlesen: aus');
+    if (!this.supported) return t('🗣 Vorlesen: nicht verfügbar');
+    return this.enabled ? t('🗣 Vorlesen: an') : t('🤐 Vorlesen: aus');
   }
 
   toggle(): void {

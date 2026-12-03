@@ -9,6 +9,8 @@ import { contactShadow, wallOcclusion } from './contact';
 import { glowMat, mat } from './meshes';
 import { PALETTE } from './palette';
 import { asphalt, floorTexture, grass, gravel, pavers, planks } from './textures';
+import { CANVAS_FONT } from './fonts';
+import { t } from '../i18n';
 
 type Side = 'back' | 'left' | 'front' | 'right';
 const NORMALS: Record<Side, [number, number]> = { back: [0, -1], left: [-1, 0], front: [0, 1], right: [1, 0] };
@@ -284,18 +286,18 @@ export class LotLayer {
     const g = this.group;
     const wallMat = mat(PALETTE.wall);
     const trimMat = mat(PALETTE.wallTrim);
-    const t = 0.16;
+    const thick = 0.16;
     const inner = (side: Side, from: number, to: number) => {
       const grp = new THREE.Group();
       const len = to - from;
       const horizontal = side === 'back';
-      const geo = new THREE.BoxGeometry(horizontal ? len : t, WALL_H, horizontal ? t : len).translate(0, WALL_H / 2, 0);
+      const geo = new THREE.BoxGeometry(horizontal ? len : thick, WALL_H, horizontal ? thick : len).translate(0, WALL_H / 2, 0);
       const m = new THREE.Mesh(geo, wallMat);
-      if (horizontal) m.position.set(from + len / 2, -0.02, z0 - t / 2);
-      else m.position.set(x1 + t / 2, -0.02, from + len / 2);
+      if (horizontal) m.position.set(from + len / 2, -0.02, z0 - thick / 2);
+      else m.position.set(x1 + thick / 2, -0.02, from + len / 2);
       m.castShadow = true;
       m.receiveShadow = true;
-      const top = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? len + 0.02 : t + 0.04, 0.1, horizontal ? t + 0.04 : len + 0.02).translate(0, -0.05, 0), trimMat);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? len + 0.02 : thick + 0.04, 0.1, horizontal ? thick + 0.04 : len + 0.02).translate(0, -0.05, 0), trimMat);
       top.position.copy(m.position);
       top.position.y += WALL_H;
       top.userData.keep = true;
@@ -304,7 +306,7 @@ export class LotLayer {
       g.add(grp);
       this.walls.push({ side, group: grp, level: side === 'back' ? 1 : CUT });
     };
-    if (z0 > 0) inner('back', 0, x1 + t);
+    if (z0 > 0) inner('back', 0, x1 + thick);
     inner('right', z0, MAIN_D);
     // Storage floor (bare concrete) and crates, clearly "not yours yet".
     const concrete = mat(0x9a948a);
@@ -333,7 +335,7 @@ export class LotLayer {
       c.castShadow = true;
       g.add(c);
     }
-    const sign = labelSprite('📦 Lager');
+    const sign = labelSprite(t('📦 Lager'));
     if (z0 > 0) sign.position.set(6, 1.4, z0 / 2);
     else sign.position.set((MAIN_W + x1) / 2, 1.4, 3);
     g.add(sign);
@@ -617,8 +619,8 @@ export class LotLayer {
   private addSign(sim: SimState, zone: 'terrace' | 'garden', gardenOwnedTo: number): void {
     const lvl = zone === 'terrace' ? sim.expansions.terrace.level : sim.expansions.garden.level;
     let text: string | null = null;
-    if (lvl === 0) text = zone === 'terrace' ? '🔒 Terrasse · 🏢 Ausbau' : '🔒 Biergarten · 🏢 Ausbau';
-    else if (!outdoorOpen(sim, zone)) text = zone === 'terrace' ? '⛔ Terrasse geschlossen' : '⛔ Biergarten zu';
+    if (lvl === 0) text = zone === 'terrace' ? t('🔒 Terrasse · 🏢 Ausbau') : t('🔒 Biergarten · 🏢 Ausbau');
+    else if (!outdoorOpen(sim, zone)) text = zone === 'terrace' ? t('⛔ Terrasse geschlossen') : t('⛔ Biergarten zu');
     if (!text) return;
     const sprite = labelSprite(text);
     if (zone === 'terrace') sprite.position.set(3, 1.1, MAIN_D + 1.2);
@@ -760,7 +762,7 @@ export function labelSprite(text: string): THREE.Sprite {
     ctx.roundRect?.(4, 4, 504, 88, 40);
     ctx.fill();
     ctx.fillStyle = '#4a3a32';
-    ctx.font = 'bold 40px -apple-system, "Segoe UI", Roboto, sans-serif';
+    ctx.font = `bold 40px ${CANVAS_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, 256, 50);

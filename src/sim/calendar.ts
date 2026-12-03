@@ -13,17 +13,17 @@ export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 export const SEASONS: Season[] = ['spring', 'summer', 'autumn', 'winter'];
 export const SEASON_INFO: Record<Season, { name: string; icon: string; traffic: number; outdoorShare: number }> = {
   spring: { name: t('Frühling'), icon: '🌷', traffic: 1.0, outdoorShare: 0.45 },
-  summer: { name: t('Sommer'), icon: '☀️', traffic: 1.05, outdoorShare: 0.7 },
+  summer: { name: t('Sommer'), icon: '☀', traffic: 1.05, outdoorShare: 0.7 },
   autumn: { name: t('Herbst'), icon: '🍂', traffic: 0.97, outdoorShare: 0.3 },
-  winter: { name: t('Winter'), icon: '❄️', traffic: 0.92, outdoorShare: 0 },
+  winter: { name: t('Winter'), icon: '❄', traffic: 0.92, outdoorShare: 0 },
 };
 
 export type Weather = 'sun' | 'clouds' | 'rain' | 'snow';
 export const WEATHER_INFO: Record<Weather, { name: string; icon: string; traffic: number }> = {
-  sun: { name: t('Sonnig'), icon: '☀️', traffic: 1.05 },
+  sun: { name: t('Sonnig'), icon: '☀', traffic: 1.05 },
   clouds: { name: t('Bewölkt'), icon: '⛅', traffic: 1.0 },
-  rain: { name: t('Regen'), icon: '🌧️', traffic: 0.85 },
-  snow: { name: t('Schnee'), icon: '🌨️', traffic: 0.8 },
+  rain: { name: t('Regen'), icon: '🌧', traffic: 0.85 },
+  snow: { name: t('Schnee'), icon: '🌨', traffic: 0.8 },
 };
 
 /** Chances per season: [sun, clouds, rain, snow] and temperature range. */

@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+import { CANVAS_FONT } from './fonts';
 import * as THREE from 'three';
 import { PALETTE } from './palette';
 
@@ -48,12 +50,12 @@ export class QueueLayer {
     c.strokeStyle = colors[level] ?? '#5fbf7f';
     c.stroke();
     c.fillStyle = '#4a3a32';
-    c.font = 'bold 40px -apple-system, "Segoe UI", Roboto, sans-serif';
+    c.font = `bold 40px ${CANVAS_FONT}`;
     c.textBaseline = 'middle';
-    c.fillText(`🚶 ${groups} ${groups === 1 ? 'Gruppe' : 'Gruppen'}`, 22, 40);
-    c.font = '600 28px -apple-system, "Segoe UI", Roboto, sans-serif';
+    c.fillText(groups === 1 ? t('🚶 1 Gruppe') : t('🚶 {n} Gruppen', { n: groups }), 22, 40);
+    c.font = `600 28px ${CANVAS_FONT}`;
     c.fillStyle = '#7a675c';
-    c.fillText(full ? `${guests} Gäste · Schlange voll!` : `${guests} Gäste warten`, 24, 84);
+    c.fillText(full ? t('{n} Gäste · Schlange voll!', { n: guests }) : t('{n} Gäste warten', { n: guests }), 24, 84);
     this.texture.needsUpdate = true;
   }
 }

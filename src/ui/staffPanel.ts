@@ -81,7 +81,7 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
     const warn = wantsToQuit(m);
     if (warn) row.classList.add('quit-warn');
     main.append(
-      el('div', 'row-title', `${warn ? '⚠️ ' : ''}${m.name} ›`),
+      el('div', 'row-title', `${warn ? '⚠ ' : ''}${m.name} ›`),
       el('div', 'row-sub', t('{skill} · {wage}/Tag{fair}', { skill: skillStars(m.skill), wage: formatMoney(m.wage), fair: m.wage < fair ? ' (unter fair)' : '' })),
     );
     // Firing (with severance) and talks live in the detail card.
@@ -164,7 +164,7 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
         el(
           'div',
           'report-sub bad',
-          t('⚠️ {n} {plural}: {n2}{fehlen} – Gäste warten länger. Mehr Leute einplanen oder einstellen.', { n: none ? t('Keine') : t('Zu wenig'), plural: ROLE[role].plural, n2: days.join(', '), fehlen: none ? '' : t(' (bis zu {missing} fehlen)', { missing }) }),
+          t('⚠ {n} {plural}: {n2}{fehlen} – Gäste warten länger. Mehr Leute einplanen oder einstellen.', { n: none ? t('Keine') : t('Zu wenig'), plural: ROLE[role].plural, n2: days.join(', '), fehlen: none ? '' : t(' (bis zu {missing} fehlen)', { missing }) }),
         ),
       );
     }

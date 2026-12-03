@@ -30,7 +30,7 @@ const TIPS: Tip[] = [
   },
   {
     id: 'icons',
-    text: t('Symbole über den Köpfen: ⏳ Tisch, ✋ Bestellung, 🍽️ Essen, 💶 Rechnung. Pulsieren heißt: gleich reißt die Geduld.'),
+    text: t('Symbole über den Köpfen: ⏳ Tisch, ✋ Bestellung, 🍽 Essen, 💶 Rechnung. Pulsieren heißt: gleich reißt die Geduld.'),
     when: (s) => s.groups.some((g) => g.phase === 'ordering' || g.phase === 'waitingFood'),
   },
   {

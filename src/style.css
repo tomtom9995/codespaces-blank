@@ -1,4 +1,5 @@
 :root {
+  --font: 'GameIcons', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --bg: #f6e7d4;
   --ink: #4a3a32;
   --panel: rgba(255, 250, 242, 0.92);
@@ -23,7 +24,9 @@ body {
   overscroll-behavior: none;
   background: var(--bg);
   color: var(--ink);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  /* GameIcons (src/icons.css) only covers the game's symbols, so it can go first: every emoji looks the same on every device. */
+  font-family: var(--font);
+  font-variant-emoji: text;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;

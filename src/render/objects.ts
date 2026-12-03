@@ -1,3 +1,4 @@
+import { CANVAS_FONT } from './fonts';
 import * as THREE from 'three';
 import { footprint } from '../sim/catalog';
 import type { PlacedObject } from '../sim/state';
@@ -303,7 +304,7 @@ function lockMaterial(): THREE.SpriteMaterial {
     ctx.beginPath();
     ctx.arc(32, 32, 29, 0, Math.PI * 2);
     ctx.fill();
-    ctx.font = '34px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    ctx.font = `600 34px ${CANVAS_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('🔒', 32, 35);
