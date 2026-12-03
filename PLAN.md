@@ -482,7 +482,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P2b | Spiel-Look | Eigene Spielschrift, gestaltete Panels (Papier/Holz/Kreide), Buttons mit Zuständen und Animation, Lesbarkeit (aus B20) |
 | [x] P2c | Querformat | Vollwertiges Layout für iPad quer und Mac |
 | [x] P2d | Touch-Steuerung | Verschieben/Zoomen/Tippen zuverlässig, keine verschluckten Gesten, kein versehentliches Auswählen; Gesten-Tests |
-| [ ] P2e | Maus & Tastatur | Eingabeart automatisch erkennen (Wechsel zur Laufzeit), Maus (Ziehen, Rad, Rechtsklick), Tastatur (WASD, +/-, Leertaste, 1–4, Esc, Kürzel), Hilfe-Seite je Eingabeart, Tests |
+| [x] P2e | Maus & Tastatur | Eingabeart automatisch erkennen (Wechsel zur Laufzeit), Maus (Ziehen, Rad, Rechtsklick), Tastatur (WASD, +/-, Leertaste, 1–4, Esc, Kürzel), Hilfe-Seite je Eingabeart, Tests |
 | [ ] P2f | Spielmenü | Startbildschirm (Fortsetzen, Neues Spiel, Laden/Speichern, Einstellungen inkl. Sprache und Steuerung, Hilfe), Pausemenü |
 | [ ] P3a | Zutaten & Lieferanten | Rezepte aus Zutaten mit Qualitätsstufen, Preisen und Lieferanten |
 | [ ] P3b | Köche als Persönlichkeiten | Fähigkeiten je Küche/Rezept, Erfahrung, Spezialisierung, Signature-Gerichte, Ruhm |
@@ -1207,3 +1207,12 @@ Danach (bestehender Backlog)
 - **Kein Weiterrutschen:** Die Kamera gleitet erst, wenn der Finger losgelassen hat, und nur, wenn er sich dabei noch bewegt hat. Vorher rutschte das Bild unter einem ruhenden Finger weiter.
 - **Keine hängenden Finger:** Ging ein Loslassen verloren (iOS-Systemgeste, Hinweisfenster), blockierte der „Geisterfinger“ alle weiteren Gesten. Jetzt räumen `lostpointercapture` und ein neuer Erstkontakt (`isPrimary`) solche Finger auf.
 - **Tests:** fünf neue Gesten-Tests in `tests/gestures.test.ts`.
+
+**P2e erledigt – Maus & Tastatur:**
+- **Eingabeart** (`src/input/keys.ts`, DOM-frei): Am Start entscheiden feiner Zeiger und Hover, danach gilt, was zuletzt benutzt wurde: Finger oder Stift → Touch, Maus oder Taste → Maus. Das hilft beim iPad mit Tastatur und beim Touch-Laptop. Gespeichert als `html[data-input]`.
+- **Maus:** Mit links ziehen verschiebt die Ansicht, das Rad zoomt (wie bisher). Neu: Mit rechts oder Mitte ziehen dreht die Ansicht, das Kontextmenü auf der Szene ist aus, und der Zeiger wird zur Hand.
+- **Tastatur:** WASD oder Pfeile verschieben (gedrückt halten, auch schräg), Q und E drehen, +/− zoomen, die Leertaste pausiert oder setzt das alte Tempo fort, 1/2/3 stellen 1×/2×/4× ein.
+- **Kürzel:** B Bauen, P Personal, K Speisekarte, M Marketing, O Betrieb, C Check, F Finanzen, H Hilfe. Esc schließt das Panel, beendet den Bau-Modus oder hebt die Auswahl auf. Die Buchstaben hängen an der physischen Taste und gelten auf QWERTZ und QWERTY gleich. Strg/⌘-Kürzel des Browsers bleiben unberührt, und in Eingabefeldern ist alles aus.
+- **Tooltips** an der unteren Leiste zeigen die Taste („Personal (Taste P)“).
+- **Hilfe:** Der Abschnitt „Steuerung“ zeigt die Bedienung der aktuellen Eingabeart und wechselt mit ihr.
+- **Tests:** `tests/keys.test.ts` (Tasten, Kürzel, Richtungen, Wechsel der Eingabeart), dazu ein Browser-Test mit P, Esc, Leertaste und H.
