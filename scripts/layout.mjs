@@ -150,6 +150,7 @@ try {
       deviceScaleFactor: 1,
       isMobile: vp.touch && vp.width < 800,
       hasTouch: vp.touch,
+      locale: 'de-DE',
     });
     const page = await context.newPage();
     const pageErrors = [];

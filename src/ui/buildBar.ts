@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { FIXTURE_TYPES } from '../sim/catalog';
 import { CATALOG, CATEGORY_NAMES, OBJECT_TYPES, type Category, type ObjectType } from '../sim/catalog';
 import { SETS, setCost, type SetId } from '../sim/world';
@@ -81,13 +82,13 @@ export function mountBuildBar(root: HTMLElement, h: BuildBarHandlers) {
 
   const hint = el('div', 'build-hint', '');
   const actions = el('div', 'build-actions');
-  const undo = button('btn', '↶ Zurück', h.onUndo);
-  undo.setAttribute('aria-label', 'Rückgängig');
+  const undo = button('btn', t('↶ Zurück'), h.onUndo);
+  undo.setAttribute('aria-label', t('Rückgängig'));
   const rotate = button('btn round', '↻', h.onRotate);
-  rotate.setAttribute('aria-label', 'Drehen');
-  const close = button('btn good', 'Fertig', h.onClose);
-  const tidy = button('btn', '🧹 Aufräumen', h.onTidy);
-  tidy.title = 'Tische platzsparend in Reihen stellen, Deko an die Wände';
+  rotate.setAttribute('aria-label', t('Drehen'));
+  const close = button('btn good', t('Fertig'), h.onClose);
+  const tidy = button('btn', t('🧹 Aufräumen'), h.onTidy);
+  tidy.title = t('Tische platzsparend in Reihen stellen, Deko an die Wände');
   actions.append(undo, tidy, el('div', 'spacer'), rotate, close);
   sheet.append(cats, strip, hint, actions);
   root.appendChild(sheet);

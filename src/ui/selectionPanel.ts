@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { button, el } from './dom';
 
 export interface SelectionHandlers {
@@ -13,17 +14,17 @@ export function mountSelectionPanel(root: HTMLElement, h: SelectionHandlers) {
   const title = el('div', 'select-title');
   const info = el('div', 'select-info');
   const close = button('btn round', '✕', h.onClose);
-  close.setAttribute('aria-label', 'Schließen');
+  close.setAttribute('aria-label', t('Schließen'));
   const head = el('div', 'select-row');
   const text = el('div', 'select-text');
   text.append(title, info);
   head.append(text, close);
-  const rotate = button('btn', '↻ Drehen', h.onRotate);
-  const move = button('btn', '✥ Verschieben', h.onMove);
-  const sell = button('btn bad', 'Verkaufen', h.onSell);
+  const rotate = button('btn', t('↻ Drehen'), h.onRotate);
+  const move = button('btn', t('✥ Verschieben'), h.onMove);
+  const sell = button('btn bad', t('Verkaufen'), h.onSell);
   const actions = el('div', 'select-actions');
   actions.append(rotate, move, sell);
-  const hint = el('div', 'select-hint', 'Tipp: Möbel gedrückt halten und ziehen, um sie zu verschieben.');
+  const hint = el('div', 'select-hint', t('Tipp: Möbel gedrückt halten und ziehen, um sie zu verschieben.'));
   card.append(head, actions, hint);
   root.appendChild(card);
   return {
@@ -37,8 +38,8 @@ export function mountSelectionPanel(root: HTMLElement, h: SelectionHandlers) {
     },
     setMoving(moving: boolean) {
       hint.textContent = moving
-        ? 'Tippe auf den neuen Platz (oder halten & ziehen).'
-        : 'Tipp: Möbel gedrückt halten und ziehen, um sie zu verschieben.';
+        ? t('Tippe auf den neuen Platz (oder halten & ziehen).')
+        : t('Tipp: Möbel gedrückt halten und ziehen, um sie zu verschieben.');
       move.classList.toggle('active', moving);
     },
     hide() {

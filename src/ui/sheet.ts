@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { button, el } from './dom';
 
 let openSheet: { close(): void } | null = null;
@@ -8,7 +9,7 @@ export function mountSheet(root: HTMLElement, title: string, onClose?: () => voi
   const head = el('div', 'panel-head');
   const h = el('div', 'panel-title', title);
   const close = button('btn round', '✕', () => api.close());
-  close.setAttribute('aria-label', 'Schließen');
+  close.setAttribute('aria-label', t('Schließen'));
   head.append(h, close);
   const body = el('div', 'panel-body');
   sheet.append(head, body);

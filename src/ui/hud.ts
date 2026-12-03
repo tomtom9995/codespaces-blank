@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { Mode } from '../app/game';
 import type { Speed } from '../sim/clock';
 import { button, el } from './dom';
@@ -27,21 +28,21 @@ export interface HudHandlers {
 export function mountHud(root: HTMLElement, h: HudHandlers) {
   const top = el('div', 'top-bar');
   const cash = button('chip cash', '', h.onCash);
-  cash.setAttribute('aria-label', 'Finanzen und Statistik');
+  cash.setAttribute('aria-label', t('Finanzen und Statistik'));
   const clock = button('chip clock', '', h.onClock);
   const rating = button('chip rating', '', h.onCareer);
-  rating.setAttribute('aria-label', 'Stufe und Ziele');
+  rating.setAttribute('aria-label', t('Stufe und Ziele'));
   const queue = button('chip queue hidden', '', h.onQueue);
-  queue.setAttribute('aria-label', 'Warteschlange anzeigen');
+  queue.setAttribute('aria-label', t('Warteschlange anzeigen'));
   top.append(cash, clock, rating, queue);
   root.appendChild(top);
 
   const speedBar = el('div', 'speed-bar');
   const speeds: [Speed, string, string][] = [
-    [0, '❚❚', 'Pause'],
-    [1, '1×', 'Normal'],
-    [2, '2×', 'Schnell'],
-    [4, '4×', 'Sehr schnell'],
+    [0, '❚❚', t('Pause')],
+    [1, '1×', t('Normal')],
+    [2, '2×', t('Schnell')],
+    [4, '4×', t('Sehr schnell')],
   ];
   const speedButtons = new Map<Speed, HTMLButtonElement>();
   for (const [s, label, aria] of speeds) {
@@ -51,7 +52,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
     speedBar.append(b);
   }
   const gear = button('seg', '⚙︎', h.onOptions);
-  gear.setAttribute('aria-label', 'Optionen');
+  gear.setAttribute('aria-label', t('Optionen'));
   speedBar.append(gear);
   root.appendChild(speedBar);
 
@@ -61,18 +62,18 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
 
   // Live load: tables in use and open orders; tap for details and the bottleneck.
   const load = button('load-chip hidden', '', () => pop.classList.toggle('hidden'));
-  load.setAttribute('aria-label', 'Auslastung');
+  load.setAttribute('aria-label', t('Auslastung'));
   const pop = el('div', 'load-pop hidden');
   pop.addEventListener('click', () => pop.classList.add('hidden'));
   const popBody = el('div', '');
-  const heatBtn = button('btn small heat-btn', '🗺 Heatmap zeigen', () => setHeat(h.onHeatmap()));
+  const heatBtn = button('btn small heat-btn', t('🗺 Heatmap zeigen'), () => setHeat(h.onHeatmap()));
   pop.append(popBody, heatBtn);
   // Legend while the heatmap is shown (tap to hide it).
-  const legend = button('heat-legend hidden', '🟥 Wege 🟩 beliebt 🟦 leer ✕', () => setHeat(h.onHeatmap()));
-  legend.setAttribute('aria-label', 'Heatmap ausblenden');
+  const legend = button('heat-legend hidden', t('🟥 Wege 🟩 beliebt 🟦 leer ✕'), () => setHeat(h.onHeatmap()));
+  legend.setAttribute('aria-label', t('Heatmap ausblenden'));
   const setHeat = (on: boolean) => {
     legend.classList.toggle('hidden', !on);
-    heatBtn.textContent = on ? '🗺 Heatmap ausblenden' : '🗺 Heatmap zeigen';
+    heatBtn.textContent = on ? t('🗺 Heatmap ausblenden') : t('🗺 Heatmap zeigen');
   };
   root.append(load, pop, legend);
 
@@ -86,12 +87,12 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
     button('btn big', '📊', h.onCheck),
   );
   const [buildBtn, staffBtn, menuBtn, mkBtn, opBtn, checkBtn] = [...bottom.children] as HTMLButtonElement[];
-  opBtn?.setAttribute('aria-label', 'Betrieb');
-  mkBtn?.setAttribute('aria-label', 'Marketing');
-  buildBtn?.setAttribute('aria-label', 'Bauen');
-  staffBtn?.setAttribute('aria-label', 'Personal');
-  menuBtn?.setAttribute('aria-label', 'Speisekarte');
-  checkBtn?.setAttribute('aria-label', 'Restaurant-Check');
+  opBtn?.setAttribute('aria-label', t('Betrieb'));
+  mkBtn?.setAttribute('aria-label', t('Marketing'));
+  buildBtn?.setAttribute('aria-label', t('Bauen'));
+  staffBtn?.setAttribute('aria-label', t('Personal'));
+  menuBtn?.setAttribute('aria-label', t('Speisekarte'));
+  checkBtn?.setAttribute('aria-label', t('Restaurant-Check'));
   root.appendChild(bottom);
 
   return {
@@ -105,7 +106,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
       if (clock.textContent !== text) clock.textContent = text;
     },
     setRating(value: number, levelIcon = '') {
-      const text = `${levelIcon ? `${levelIcon} ` : ''}★ ${ratingText(value)}`;
+      const text = (levelIcon ? levelIcon + ' ' : '') + `★ ${ratingText(value)}`;
       if (rating.textContent !== text) rating.textContent = text;
     },
     setSpeed(speed: Speed) {
