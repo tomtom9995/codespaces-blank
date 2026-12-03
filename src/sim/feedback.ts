@@ -2,6 +2,7 @@ import { t } from '../i18n';
 import { onDuty } from './shifts';
 import { CATALOG } from './catalog';
 import { SEGMENTS } from './content';
+import { recipeOf } from './menu';
 import type { Group, Metrics, SatisfactionScores, SimState } from './state';
 
 /** Ambience 0..1 from decoration, minus dirty tables. */
@@ -58,6 +59,20 @@ function pick<T>(list: readonly T[], seed: number): T {
   return list[seed % list.length] as T;
 }
 
+/** Name of the best (≥ 85 %) or worst (< 45 %) plate the group had, if any. */
+function standoutDish(state: SimState, group: Group, best: boolean): string | null {
+  const qs = group.dishQ;
+  if (!qs || qs.length === 0) return null;
+  let k = 0;
+  qs.forEach((q, i) => {
+    if (best ? q > (qs[k] ?? 0) : q < (qs[k] ?? 1)) k = i;
+  });
+  const q = qs[k] ?? 0.6;
+  if (best ? q < 0.85 : q >= 0.45) return null;
+  const id = group.dishes[k];
+  return id ? (recipeOf(state, id)?.name ?? null) : null;
+}
+
 /** Records a guest voice for the group (complaint about the weakest part or praise). */
 export function recordFeedback(state: SimState, group: Group): void {
   const seg = SEGMENTS[group.segment];
@@ -105,6 +120,10 @@ export function recordFeedback(state: SimState, group: Group): void {
   } else {
     return;
   }
+  // Standout plates get named (P3c): the best one in praise, the worst one in food complaints.
+  const dish = standoutDish(state, group, good);
+  if (dish && good && group.id % 2 === 0) text = t('„{dish}“ war ein Gedicht!', { dish });
+  if (dish && !good && category === 'food') text = t('„{dish}“ war leider nichts.', { dish });
   if (good) state.dayStats.praise += 1;
   else state.dayStats.complaints[category] = (state.dayStats.complaints[category] ?? 0) + 1;
   state.feedback.unshift({ day: state.day, text, good, segment: group.segment });

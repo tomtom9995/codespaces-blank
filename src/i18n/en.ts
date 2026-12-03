@@ -1799,5 +1799,12 @@ export const EN: Readonly<Record<string, string>> = {
   'Berühmte Köche locken Gäste an (bis +15 %).': 'Famous cooks draw guests (up to +15 %).',
   'Ruhm wächst mit sehr guten Tellern des Signature-Gerichts.': 'Fame grows with excellent plates of the signature dish.',
   'Signature-Gericht von {name}': 'Signature dish of {name}',
+  '„{dish}“ war ein Gedicht!': '“{dish}” was a dream!',
+  '„{dish}“ war leider nichts.': '“{dish}” was a letdown.',
+  '{stars} · Zutaten {ing} % · Küche {kitchen} %': '{stars} · ingredients {ing}% · kitchen {kitchen}%',
+  '{stars} erwartet · Zutaten {ing} % · Küche {kitchen} %': '{stars} expected · ingredients {ing}% · kitchen {kitchen}%',
+  '⭐ Die Gäste lieben {dish}: jetzt 5 Sterne!': '⭐ Guests love {dish}: now 5 stars!',
+  '⚠ {dish} fällt bei den Gästen durch: {stars}. Bessere Zutaten oder ein geübter Koch helfen.': '⚠ Guests don’t like {dish}: {stars}. Better ingredients or a practised cook help.',
+  '{dish} hat keine 5 Sterne mehr.': '{dish} lost its fifth star.',
   ' (unter fair)': ' (below fair)',
 };

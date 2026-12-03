@@ -34,6 +34,8 @@ export function toPersonViews(sim: SimState): PersonView[] {
     let urgency = 0;
     if (first && group) {
       icon = GROUP_ICON[group.phase] ?? '';
+      // Reaction to the food while eating (P3c): only for plates that stand out.
+      if (group.phase === 'eating') icon = group.foodQuality >= 0.82 ? '😋' : group.foodQuality < 0.4 ? '😖' : '';
       if (group.phase === 'leaving' && group.angry) icon = '😠';
       if (group.phase === 'leaving' && !group.angry && group.satisfaction >= 0.8) icon = '😊';
       if (group.patienceMax > 0 && icon) urgency = Math.max(0, 1 - group.patience / group.patienceMax);

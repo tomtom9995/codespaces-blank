@@ -69,5 +69,5 @@
   font-weight: 600;
   font-display: block;
   src: url('/fonts/icons-9.woff2') format('woff2');
-  unicode-range: U+270a-270b,U+270d,U+1f446,U+1f449,U+1f44b,U+1f464-1f465,U+1f494,U+1f4aa,U+1f5e3,U+1f604-1f605,U+1f60a-1f60b,U+1f610,U+1f613,U+1f615,U+1f620,U+1f622,U+1f624,U+1f62c,U+1f631,U+1f634-1f635,U+1f637,U+1f642,U+1f910,U+1f912,U+1f91e,U+1f922,U+1f933,U+1f975,U+1f9d0,U+1faf6,U+200d;
+  unicode-range: U+270a-270b,U+270d,U+1f446,U+1f449,U+1f44b,U+1f464-1f465,U+1f494,U+1f4aa,U+1f5e3,U+1f604-1f605,U+1f60a-1f60b,U+1f610,U+1f613,U+1f615-1f616,U+1f620,U+1f622,U+1f624,U+1f62c,U+1f631,U+1f634-1f635,U+1f637,U+1f642,U+1f910,U+1f912,U+1f91e,U+1f922,U+1f933,U+1f975,U+1f9d0,U+1faf6,U+200d;
 }

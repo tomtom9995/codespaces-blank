@@ -498,6 +498,13 @@ html[data-text='large'] #ui {
   background: #fff;
   border-radius: 14px;
   padding: 6px 8px 6px 10px;
+  flex-wrap: wrap;
+}
+/* Stars and quality breakdown: own full-width line under the dish (P3c). */
+.dish-row .dish-rating {
+  flex-basis: 100%;
+  order: 9;
+  margin-top: -2px;
 }
 .price {
   min-width: 52px;

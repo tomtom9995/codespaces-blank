@@ -486,7 +486,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P2f | Spielmenü | Startbildschirm (Fortsetzen, Neues Spiel, Laden/Speichern, Einstellungen inkl. Sprache und Steuerung, Hilfe), Pausemenü |
 | [x] P3a | Zutaten & Lieferanten | Rezepte aus Zutaten mit Qualitätsstufen, Preisen und Lieferanten |
 | [x] P3b | Köche als Persönlichkeiten | Fähigkeiten je Küche/Rezept, Erfahrung, Spezialisierung, Signature-Gerichte, Ruhm |
-| [ ] P3c | Gerichtqualität | Wertung aus Rezept, Zutaten und Koch, sichtbar und spürbar |
+| [x] P3c | Gerichtqualität | Wertung aus Rezept, Zutaten und Koch, sichtbar und spürbar · erledigt: `src/sim/dishes.ts` – jeder Teller fließt in eine laufende Wertung je Gericht (1–5 Sterne). Die Speisekarte zeigt die Sterne und woher die Qualität kommt (Zutaten, Küche). Gut bewertete Gerichte werden häufiger bestellt (×0,8 bis ×1,4). Am Tisch erscheint 😋 oder 😖, Gästestimmen nennen herausragende Teller beim Namen. Meldungen kommen bei 5 Sternen und beim Absturz auf 2 Sterne. Spielstand v27 |
 | [ ] P3d | Kochwettbewerbe | Ereignisse mit Ruhm, Preisgeld, Freischaltungen |
 | [ ] P4a | Gegenspieler-Kette | Aggressive Kette wirbt Standorte, Personal und Gäste ab und reagiert auf deine Erfolge |
 | [ ] P4b | Hauptfigur & Kapitel | Persönliches Ziel, roter Faden über die Stufen, Wendepunkte |

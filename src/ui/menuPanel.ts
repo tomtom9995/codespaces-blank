@@ -2,7 +2,7 @@ import { euro, num, t } from '../i18n';
 import { COURSES, COURSE_NAMES, type Recipe } from '../sim/content';
 import { GROUP_INFO, groupUse, SUPPLY_GROUPS, supplierOf, suppliers, type SupplyGroup } from '../sim/supply';
 import { MAX_MENU_ITEMS, portionCost, priceFactor, recipeOf } from '../sim/menu';
-import type { SimState } from '../sim/state';
+import type { MenuItem, SimState } from '../sim/state';
 import { SEASON_INFO, season } from '../sim/calendar';
 import { SPECIAL, activeSpecial, specialFreshness } from '../sim/special';
 import { CUISINES } from '../sim/content';
@@ -11,6 +11,7 @@ import { formatMoney, formatMoneyExact } from './format';
 import { mountSheet } from './sheet';
 import { skillStars, tabs } from './tabs';
 import { signatureCook } from './cookInfo';
+import { RATE_MIN_SERVED, dishRating, qualityParts, stars } from '../sim/dishes';
 
 export interface MenuHandlers {
   onPrice(dish: string, price: number): void;
@@ -100,6 +101,18 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
     content.append(board);
   };
 
+  /** Stars from served plates (or expected), plus where the quality comes from. */
+  const ratingLine = (s: SimState, m: MenuItem) => {
+    const q = dishRating(s, m.recipeId);
+    const n = stars(q);
+    const { ingredients, kitchen } = qualityParts(s, m.recipeId);
+    const known = (m.served ?? 0) >= RATE_MIN_SERVED;
+    const parts = { stars: '★'.repeat(n) + '☆'.repeat(5 - n), ing: Math.round(ingredients * 100), kitchen: `${kitchen >= 0 ? '+' : '−'}${Math.round(Math.abs(kitchen) * 100)}` };
+    const line = el('div', 'row-sub dish-rating', known ? t('{stars} · Zutaten {ing} % · Küche {kitchen} %', parts) : t('{stars} erwartet · Zutaten {ing} % · Küche {kitchen} %', parts));
+    line.dataset.mood = n >= 4 ? 'ok' : n <= 2 ? 'bad' : '';
+    return line;
+  };
+
   const renderMenu = (s: SimState) => {
     content.append(el('div', 'panel-foot', t('{menu} von {mAX_MENU_ITEMS} Plätzen auf der Karte', { menu: s.menu.length, mAX_MENU_ITEMS: MAX_MENU_ITEMS })));
     renderSpecial(s);
@@ -122,6 +135,7 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
         const chef = signatureCook(s, r.id);
         main.append(el('div', 'row-title', `${activeSpecial(s) === r.id ? '⭐ ' : ''}${r.icon} ${r.name}${chef ? ' 👨‍🍳' : ''}`), sub);
         if (chef) main.append(el('div', 'row-sub', t('Signature-Gericht von {name}', { name: chef })));
+
         const minus = button('btn round small-round', '−', () => h.onPrice(r.id, m.price - 0.5));
         const plus = button('btn round small-round', '+', () => h.onPrice(r.id, m.price + 0.5));
         minus.setAttribute('aria-label', t('{name} billiger', { name: r.name }));
@@ -130,6 +144,7 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
         del.setAttribute('aria-label', t('{name} von der Karte nehmen', { name: r.name }));
         const price = el('div', 'price', euro(m.price, m.price % 1 ? 2 : 0));
         row.append(main, minus, price, plus, del);
+        if (r.course !== 'drink') row.append(ratingLine(s, m));
         content.append(row);
       }
     }
@@ -196,7 +211,7 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
 
   const render = (s: SimState) => {
     sim = s;
-    const key = `${tab}|${s.menu.map((m) => m.recipeId + m.price).join()}|${s.knownRecipes.length}|${SUPPLY_GROUPS.map((g) => s.supply[g]).join('')}${s.career.level}|${Math.floor(s.cash / 50)}|${s.special?.recipeId ?? ''}|${specialFreshness(s)}|${s.regulars.map((r) => r.wish?.kind ?? '').join()}`;
+    const key = `${tab}|${s.menu.map((m) => m.recipeId + m.price + (m.stars ?? '') + ((m.served ?? 0) >= RATE_MIN_SERVED ? 'k' : '')).join()}|${s.staff.length}|${s.knownRecipes.length}|${SUPPLY_GROUPS.map((g) => s.supply[g]).join('')}${s.career.level}|${Math.floor(s.cash / 50)}|${s.special?.recipeId ?? ''}|${specialFreshness(s)}|${s.regulars.map((r) => r.wish?.kind ?? '').join()}`;
     if (key === lastKey) return;
     lastKey = key;
     bar.set(tab);
