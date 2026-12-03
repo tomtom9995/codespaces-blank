@@ -1,3 +1,5 @@
+import { getLang, LANGS, t } from '../i18n';
+import { switchLang } from '../app/lang';
 import { QUALITY_LABEL, type QualityPref } from '../app/quality';
 import { button, el } from './dom';
 import { mountSheet } from './sheet';
@@ -21,7 +23,7 @@ export interface OptionsHandlers {
 }
 
 export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
-  const sheet = mountSheet(root, '☰ Optionen');
+  const sheet = mountSheet(root, t('☰ Optionen'));
   const sound = button('btn wide', '', () => {
     h.onToggleSound();
     label();
@@ -40,10 +42,10 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
     music.textContent = h.musicLabel();
   };
   let armed = false;
-  const reset = button('btn wide bad', '🗑️ Neues Spiel', () => {
+  const reset = button('btn wide bad', t('🗑️ Neues Spiel'), () => {
     if (!armed) {
       armed = true;
-      reset.textContent = 'Wirklich? Fortschritt geht verloren';
+      reset.textContent = t('Wirklich? Fortschritt geht verloren');
       return;
     }
     h.onNewGame();
@@ -55,14 +57,14 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
   });
   const gfxLabel = () => {
     const hint: Record<QualityPref, string> = {
-      auto: 'passt sich laufend an',
-      high: 'Glow, feine Schatten, Lampenlicht',
-      medium: 'Schatten, kein Glow',
-      low: 'Akku sparen',
+      auto: t('passt sich laufend an'),
+      high: t('Glow, feine Schatten, Lampenlicht'),
+      medium: t('Schatten, kein Glow'),
+      low: t('Akku sparen'),
     };
-    gfx.textContent = `🎨 Grafik: ${QUALITY_LABEL[h.quality()]} (${hint[h.quality()]})`;
+    gfx.textContent = t('🎨 Grafik: {level} ({hint})', { level: QUALITY_LABEL[h.quality()], hint: hint[h.quality()] });
   };
-  const tips = button('btn wide', '💡 Tipps wieder anzeigen', () => {
+  const tips = button('btn wide', t('💡 Tipps wieder anzeigen'), () => {
     h.onResetTips();
     sheet.close();
   });
@@ -75,7 +77,7 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
   area.setAttribute('autocapitalize', 'off');
   area.setAttribute('autocomplete', 'off');
   const codeHint = el('div', 'panel-foot');
-  const load = button('btn wide good', '📥 Diesen Spielstand laden', async () => {
+  const load = button('btn wide good', t('📥 Diesen Spielstand laden'), async () => {
     load.disabled = true;
     const err = await h.onImport(area.value);
     load.disabled = false;
@@ -84,7 +86,7 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
   codeBox.append(area, codeHint, load);
   // Prepared when the panel opens: iOS only allows clipboard writes directly in the tap.
   let ready: string | null = null;
-  const exportBtn = button('btn wide', '📤 Spielstand-Code kopieren', async () => {
+  const exportBtn = button('btn wide', t('📤 Spielstand-Code kopieren'), async () => {
     codeBox.hidden = false;
     load.hidden = true;
     area.readOnly = true;
@@ -106,25 +108,31 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
       }
     }
     codeHint.textContent = copied
-      ? `✅ Kopiert (${Math.round(area.value.length / 1024)} KB). Speichere den Code z. B. in Notizen – auf einem anderen Gerät unter „Spielstand-Code laden“ einfügen.`
-      : 'Code markieren und kopieren, dann sicher aufbewahren.';
+      ? t('✅ Kopiert ({kb} KB). Speichere den Code z. B. in Notizen – auf einem anderen Gerät unter „Spielstand-Code laden“ einfügen.', { kb: Math.round(area.value.length / 1024) })
+      : t('Code markieren und kopieren, dann sicher aufbewahren.');
   });
-  const importBtn = button('btn wide', '📥 Spielstand-Code laden', () => {
+  const importBtn = button('btn wide', t('📥 Spielstand-Code laden'), () => {
     codeBox.hidden = false;
     load.hidden = false;
     area.readOnly = false;
     area.value = '';
-    area.placeholder = 'Code hier einfügen (beginnt mit RSIM…)';
-    codeHint.textContent = 'Achtung: Das aktuelle Spiel wird durch den geladenen Stand ersetzt.';
+    area.placeholder = t('Code hier einfügen (beginnt mit RSIM…)');
+    codeHint.textContent = t('Achtung: Das aktuelle Spiel wird durch den geladenen Stand ersetzt.');
     area.focus();
     codeBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   });
-  const help = button('btn wide', '❓ Wie funktioniert …?', () => {
+  const langBtn = button('btn wide', '', () => {
+    const i = LANGS.findIndex((l) => l.id === getLang());
+    switchLang(LANGS[(i + 1) % LANGS.length]!.id);
+  });
+  langBtn.textContent = `🌐 ${t('Sprache')}: ${LANGS.find((l) => l.id === getLang())?.name ?? ''}`;
+  const help = button('btn wide', t('❓ Wie funktioniert …?'), () => {
     sheet.close();
     h.onHelp();
   });
   sheet.body.append(
     help,
+    langBtn,
     music,
     voice,
     sound,
@@ -134,7 +142,7 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
     importBtn,
     codeBox,
     reset,
-    el('div', 'panel-foot', 'Der Spielstand wird nach jedem Tag und beim Verlassen automatisch gespeichert.'),
+    el('div', 'panel-foot', t('Der Spielstand wird nach jedem Tag und beim Verlassen automatisch gespeichert.')),
   );
   return {
     open() {
@@ -143,7 +151,7 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
       area.value = '';
       ready = null;
       void h.onExport().then((c) => (ready = c));
-      reset.textContent = '🗑️ Neues Spiel';
+      reset.textContent = t('🗑️ Neues Spiel');
       label();
       gfxLabel();
       sheet.open();

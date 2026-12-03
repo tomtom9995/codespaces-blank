@@ -1,3 +1,4 @@
+import './app/lang';
 import './style.css';
 import { GameController } from './app/game';
 import { parseParams } from './app/params';

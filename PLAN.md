@@ -477,7 +477,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P0c | Audit-Maßnahmen | Maßnahmen aus `docs/design-audit.md` umsetzen (ggf. mehrere PRs, z. B. Kartenzahlung als Ereignis) |
 | [x] P1a | Layout-Test | Screenshots iPhone hoch / iPad quer / Mac-Fenster, Erkennung überlappender, abgeschnittener oder herausragender Bedienelemente, schlägt im CI fehl |
 | [x] P1b | Textregel + Text-Check | Regel in CLAUDE.md; Check meldet verdächtige UI-Texte („sollte“, TODO, Claude, Platzhalter, überlange Buttons) |
-| [ ] P1c | Sprachdateien de/en | Alle Texte in Sprachdateien, kein fest verdrahteter Text; Sprachwahl |
+| [~] P1c | Sprachdateien de/en | Alle Texte in Sprachdateien, kein fest verdrahteter Text; Sprachwahl |
 | [ ] P2a | Icon-Set | Emojis durch einheitliches, lizenzfreies Icon-Set ersetzen |
 | [ ] P2b | Spiel-Look | Eigene Spielschrift, gestaltete Panels (Papier/Holz/Kreide), Buttons mit Zuständen und Animation, Lesbarkeit (aus B20) |
 | [ ] P2c | Querformat | Vollwertiges Layout für iPad quer und Mac |
@@ -1132,3 +1132,18 @@ Danach (bestehender Backlog)
   - Geprüft mit absichtlich eingebauten Fehltexten.
 - **Layout-Check:** meldet zusätzlich sichtbares „undefined“, „NaN“, „[object Object]“, „Infinity“.
 - **Behoben:** „🌴 Morgen frei geben (sicher, fehlt 1 Tag)“ (44 Zeichen) heißt jetzt „🌴 Morgen frei geben“, die Erklärung steht darunter.
+
+**P1c-1 erledigt (Teil 1 von mehreren):** Sprach-Grundgerüst plus erste Oberflächen.
+- **Entscheidung – gettext-Stil:** Der deutsche Text bleibt im Code und ist zugleich der Schlüssel (`t('Text {x}', { x })`). Das hält den Code lesbar, Platzhalter statt Zusammenkleben, und fehlt eine Übersetzung, erscheint Deutsch statt eines leeren Schlüssels.
+  - `src/i18n/` (rein, darf auch von der Sim importiert werden), Englisch in `src/i18n/en.ts`.
+- **Sprache:** URL `?lang=en`, sonst gespeicherte Wahl, sonst Deutsch. Optionen › „🌐 Sprache“ wechselt und lädt neu.
+  - `src/app/lang.ts` wird als Erstes geladen, damit auch Tabellen auf Modulebene übersetzt werden; Einstellungen dafür in `src/app/prefs.ts` (ohne Abhängigkeiten).
+  - Browsersprache folgt erst, wenn alle Texte übersetzt sind (`AUTO_DETECT`).
+- **Zahlen und Beträge** formatieren nach Sprache (`en-GB`: €5,000).
+- **Übersetzt:** HUD, Optionen, Ladebildschirm, Bauleiste, Auswahl, Sheet.
+- **`tests/i18n.test.ts`** prüft:
+  - jedes `t('…')` hat eine englische Fassung mit denselben Platzhaltern,
+  - keine ungenutzten Einträge,
+  - kein `${…}` in `t()`,
+  - übertragene Dateien enthalten keinen deutschen Text außerhalb von `t()`.
+- **Offen:** restliche Panels (Betrieb, Bericht, Finanzen, Personal, Karte, Marketing, Hilfe, Tipps, Einstieg), danach die Sim-Texte (Ereignisse, Inhalte, Befehle) und Vorlesen.

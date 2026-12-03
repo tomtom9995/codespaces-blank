@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { Quality } from '../render/renderer';
 import { getPref, setPref } from './save';
 
@@ -5,10 +6,10 @@ export type QualityPref = Quality | 'auto';
 const ORDER: Quality[] = ['low', 'medium', 'high'];
 
 export const QUALITY_LABEL: Record<QualityPref, string> = {
-  auto: 'Automatisch',
-  low: 'Niedrig',
-  medium: 'Mittel',
-  high: 'Hoch',
+  auto: t('Automatisch'),
+  low: t('Niedrig'),
+  medium: t('Mittel'),
+  high: t('Hoch'),
 };
 
 /** Stored choice; 'fast'/'high' from older versions map onto the new levels. */

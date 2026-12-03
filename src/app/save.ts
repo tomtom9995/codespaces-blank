@@ -46,18 +46,4 @@ export function clearSave(): void {
   }
 }
 
-export function getPref(key: string): string | null {
-  try {
-    return localStorage.getItem(`restaurant-sim-${key}`);
-  } catch {
-    return null;
-  }
-}
-
-export function setPref(key: string, value: string): void {
-  try {
-    localStorage.setItem(`restaurant-sim-${key}`, value);
-  } catch {
-    /* ignore */
-  }
-}
+export { getPref, setPref } from './prefs';

@@ -1,15 +1,16 @@
+import { t } from '../i18n';
 /**
  * Loading screen. The markup is in index.html (#boot) so it shows before any
  * script has loaded; animations are CSS transforms only, so they keep running
  * on the compositor while the main thread compiles shaders.
  */
 const QUIPS = [
-  'Tischdecken werden gebügelt …',
-  'Der Koch schärft die Messer …',
-  'Servietten werden gefaltet …',
-  'Kerzen werden angezündet …',
-  'Die Kaffeemaschine heizt auf …',
-  'Gläser werden poliert …',
+  t('Tischdecken werden gebügelt …'),
+  t('Der Koch schärft die Messer …'),
+  t('Servietten werden gefaltet …'),
+  t('Kerzen werden angezündet …'),
+  t('Die Kaffeemaschine heizt auf …'),
+  t('Gläser werden poliert …'),
 ];
 
 export interface Loading {
