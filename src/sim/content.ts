@@ -1,3 +1,4 @@
+import { NAMES } from '../content';
 import { t } from '../i18n';
 import type { Season } from './calendar';
 /**
@@ -468,22 +469,9 @@ export const THEMES: Readonly<Record<ThemeId, { name: string; icon: string; desc
 export const THEME_IDS: ThemeId[] = ['landhaus', 'modern', 'retro', 'nacht'];
 
 // ---------------------------------------------------------------- Names
-// Names stay as they are in every language (i18n-keep-start).
-export const FIRST_NAMES = [
-  'Anna', 'Ben', 'Clara', 'David', 'Elif', 'Finn', 'Greta', 'Hakan', 'Ida', 'Jonas', 'Kira', 'Luca',
-  'Mara', 'Niklas', 'Olga', 'Paul', 'Rosa', 'Sami', 'Tilda', 'Umut', 'Vera', 'Wim', 'Yara', 'Zoe',
-];
-export const LAST_NAMES = [
-  'Albers', 'Brandt', 'Conti', 'Dietz', 'Engel', 'Fuchs', 'Graf', 'Hahn', 'Iversen', 'Jung', 'Keller',
-  'Lorenz', 'Meyer', 'Nowak', 'Ochs', 'Peters', 'Quast', 'Roth', 'Sommer', 'Thiel', 'Ulrich', 'Voigt',
-  'Wolf', 'Yilmaz', 'Ziegler',
-];
+// Kept in src/content/names.json (P5a); names stay the same in every language.
+export const FIRST_NAMES: readonly string[] = NAMES.firstNames;
+export const LAST_NAMES: readonly string[] = NAMES.lastNames;
 
 /** Restaurant name suggestions for the onboarding. */
-export const NAME_SUGGESTIONS: Record<CuisineId, string[]> = {
-  italian: ['Trattoria Sole', 'Da Lina', 'Pasta Pronto'],
-  german: ['Zum Goldenen Löffel', 'Wirtshaus Linde', 'Brotzeit'],
-  asian: ['Wok & Roll', 'Nudelhaus Mei', 'Bambusgarten'],
-  french: ['Bistro Lumière', 'Chez Margot', 'Le Petit Coin'],
-};
-// i18n-keep-end
+export const NAME_SUGGESTIONS: Readonly<Record<CuisineId, string[]>> = NAMES.restaurantSuggestions;

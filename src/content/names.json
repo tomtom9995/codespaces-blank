@@ -1,0 +1,77 @@
+{
+  "firstNames": [
+    "Anna",
+    "Ben",
+    "Clara",
+    "David",
+    "Elif",
+    "Finn",
+    "Greta",
+    "Hakan",
+    "Ida",
+    "Jonas",
+    "Kira",
+    "Luca",
+    "Mara",
+    "Niklas",
+    "Olga",
+    "Paul",
+    "Rosa",
+    "Sami",
+    "Tilda",
+    "Umut",
+    "Vera",
+    "Wim",
+    "Yara",
+    "Zoe"
+  ],
+  "lastNames": [
+    "Albers",
+    "Brandt",
+    "Conti",
+    "Dietz",
+    "Engel",
+    "Fuchs",
+    "Graf",
+    "Hahn",
+    "Iversen",
+    "Jung",
+    "Keller",
+    "Lorenz",
+    "Meyer",
+    "Nowak",
+    "Ochs",
+    "Peters",
+    "Quast",
+    "Roth",
+    "Sommer",
+    "Thiel",
+    "Ulrich",
+    "Voigt",
+    "Wolf",
+    "Yilmaz",
+    "Ziegler"
+  ],
+  "restaurantSuggestions": {
+    "italian": [
+      "Trattoria Sole",
+      "Da Lina",
+      "Pasta Pronto"
+    ],
+    "german": [
+      "Zum Goldenen Löffel",
+      "Wirtshaus Linde",
+      "Brotzeit"
+    ],
+    "asian": [
+      "Wok & Roll",
+      "Nudelhaus Mei",
+      "Bambusgarten"
+    ],
+    "french": [
+      "Bistro Lumière",
+      "Chez Margot",
+      "Le Petit Coin"
+    ]
+  }
+}
