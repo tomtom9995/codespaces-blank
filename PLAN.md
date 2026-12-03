@@ -483,7 +483,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P2c | Querformat | Vollwertiges Layout für iPad quer und Mac |
 | [x] P2d | Touch-Steuerung | Verschieben/Zoomen/Tippen zuverlässig, keine verschluckten Gesten, kein versehentliches Auswählen; Gesten-Tests |
 | [x] P2e | Maus & Tastatur | Eingabeart automatisch erkennen (Wechsel zur Laufzeit), Maus (Ziehen, Rad, Rechtsklick), Tastatur (WASD, +/-, Leertaste, 1–4, Esc, Kürzel), Hilfe-Seite je Eingabeart, Tests |
-| [ ] P2f | Spielmenü | Startbildschirm (Fortsetzen, Neues Spiel, Laden/Speichern, Einstellungen inkl. Sprache und Steuerung, Hilfe), Pausemenü |
+| [x] P2f | Spielmenü | Startbildschirm (Fortsetzen, Neues Spiel, Laden/Speichern, Einstellungen inkl. Sprache und Steuerung, Hilfe), Pausemenü |
 | [ ] P3a | Zutaten & Lieferanten | Rezepte aus Zutaten mit Qualitätsstufen, Preisen und Lieferanten |
 | [ ] P3b | Köche als Persönlichkeiten | Fähigkeiten je Küche/Rezept, Erfahrung, Spezialisierung, Signature-Gerichte, Ruhm |
 | [ ] P3c | Gerichtqualität | Wertung aus Rezept, Zutaten und Koch, sichtbar und spürbar |
@@ -1216,3 +1216,15 @@ Danach (bestehender Backlog)
 - **Tooltips** an der unteren Leiste zeigen die Taste („Personal (Taste P)“).
 - **Hilfe:** Der Abschnitt „Steuerung“ zeigt die Bedienung der aktuellen Eingabeart und wechselt mit ihr.
 - **Tests:** `tests/keys.test.ts` (Tasten, Kürzel, Richtungen, Wechsel der Eingabeart), dazu ein Browser-Test mit P, Esc, Leertaste und H.
+
+**P2f erledigt – Spielmenü:**
+- **Startbildschirm** (`src/ui/startMenu.ts`) bei jedem Start außerhalb der Demo:
+  - „▶ Weiterspielen“ mit Restaurant, Tag und Kasse.
+  - „✨ Neues Spiel“: Wenn schon ein Stand da ist, fragt das Spiel einmal nach („Wirklich? Dein Spielstand wird ersetzt“), danach folgt die Einrichtung wie bisher.
+  - „📥 Spielstand-Code laden“, Sprache und Schriftgröße.
+  - „Steuerung“ passend zur Eingabeart.
+- **Pausemenü** (`src/ui/pauseMenu.ts`): ⚙ oben rechts (jetzt „Menü“) oder Esc, wenn nichts anderes offen ist. Das Spiel steht still, solange das Menü offen ist. „Weiter“ setzt das alte Tempo fort. Dazu „Optionen“, „Wie funktioniert …?“ und „Hauptmenü“ (speichert und geht zum Startbildschirm).
+- **Esc der Reihe nach:** Pausemenü zu → Panel zu → Bau-Modus aus → Auswahl aufheben → Pausemenü auf.
+- **Laden über Code** läuft für Startbildschirm und Optionen über dieselbe Funktion (`importSave`).
+- **Layout-Check:** neue Szenen „pause“ und „start“ (`?menu=1` zeigt den Startbildschirm auch in der Demo). „optionen“ öffnet jetzt über das Menü.
+- **Nebenbei übersetzt:** Texte in `src/app/game.ts` (Auswahlkarte: „Verkaufen +…“, „Freischalten …“, Bau-Hinweise) und `saveCode.ts`. Der Texttest prüft jetzt auch `src/app` (außer `bench.ts`).

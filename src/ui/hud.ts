@@ -53,7 +53,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
     speedBar.append(b);
   }
   const gear = button('seg', '⚙︎', h.onOptions);
-  gear.setAttribute('aria-label', t('Optionen'));
+  gear.setAttribute('aria-label', t('Menü'));
   speedBar.append(gear);
   root.appendChild(speedBar);
 

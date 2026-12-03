@@ -11,7 +11,7 @@ import { mountSheet } from './sheet';
 type Topic = [string, string[]];
 
 /** Controls for the device in use first; the other way is mentioned briefly. */
-function controls(mode: InputMode): Topic {
+export function controls(mode: InputMode): Topic {
   const touch = [
     t('Ein Finger ziehen: Ansicht verschieben. Zwei Finger: zoomen und drehen.'),
     t('Tippen: Gast, Mitarbeiter oder Möbel auswählen. Gedrückt halten und ziehen: Möbel verschieben (im Bau-Modus).'),

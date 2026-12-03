@@ -2110,3 +2110,90 @@ html[data-input='mouse'] #scene {
 html[data-input='mouse'] #scene:active {
   cursor: grabbing;
 }
+
+/* ---------- Start screen and pause menu (P2f) ---------- */
+.start-menu {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: calc(var(--safe-top) + 16px) calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 16px)
+    calc(var(--safe-left) + 16px);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.6), transparent 60%),
+    linear-gradient(180deg, #fbefe0, #f0d6b8);
+  pointer-events: auto;
+}
+.start-card {
+  width: 100%;
+  max-width: 400px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.start-head {
+  text-align: center;
+  margin-bottom: 6px;
+}
+.start-logo {
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44px;
+  border-radius: 50%;
+  background: var(--wood);
+  color: var(--wood-ink);
+  box-shadow:
+    inset 0 -4px 0 rgba(60, 34, 18, 0.3),
+    0 6px 16px rgba(74, 58, 50, 0.25);
+  animation: card-in 0.35s ease-out;
+}
+.start-head h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 900;
+}
+.start-head p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #7a675c;
+}
+.start-sub {
+  margin-top: -4px;
+  text-align: center;
+  font-size: 13px;
+  color: #7a675c;
+}
+.start-row {
+  display: flex;
+  gap: 8px;
+}
+.start-row .btn {
+  flex: 1;
+  min-width: 0;
+}
+.start-help {
+  background: var(--paper);
+  border: 1.5px solid var(--paper-edge);
+  border-radius: 14px;
+  padding: 4px 12px;
+}
+.pause-card {
+  max-width: 340px;
+  gap: 10px;
+}
+.pause-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pause-head .modal-title {
+  margin: 0;
+}

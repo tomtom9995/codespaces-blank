@@ -43,6 +43,8 @@ const EN_LABELS = {
   "Finanzen und Statistik": "Finances and statistics",
   "Stufe und Ziele": "Level and goals",
   Optionen: "Options",
+  Menü: "Menu",
+  "☰ Optionen": "☰ Options",
   Auslastung: "Workload",
   Fertig: "Done",
   Schließen: "Close",
@@ -64,7 +66,8 @@ const SCENES = [
   { id: "check", open: "Restaurant-Check" },
   { id: "finanzen", open: "Finanzen und Statistik" },
   { id: "stufe", open: "Stufe und Ziele" },
-  { id: "optionen", open: "Optionen" },
+  { id: "pause", open: "Menü" },
+  { id: "optionen", open: "Menü", then: "☰ Optionen" },
   { id: "auslastung", open: "Auslastung" },
   { id: "bericht", report: true },
 ];
@@ -238,7 +241,7 @@ try {
     await page.goto(`${url}?scenario=demo&quality=low&lang=${LANG}&text=${TEXT}`, {
       waitUntil: "load",
     });
-    await page.waitForSelector(`[aria-label="${L("Optionen")}"]`, {
+    await page.waitForSelector(`[aria-label="${L("Menü")}"]`, {
       timeout: 60000,
     });
     // Self-test: the checker must find deliberately broken controls, or it is blind.
@@ -289,6 +292,13 @@ try {
       } else if (scene.open) {
         await page.click(`[aria-label="${L(scene.open)}"]`);
         await page.waitForTimeout(300);
+        if (scene.then) {
+          await page
+            .locator("button:visible", { hasText: L(scene.then) })
+            .first()
+            .click();
+          await page.waitForTimeout(300);
+        }
         if (scene.tab) {
           await page
             .locator(".tab:visible", { hasText: L(scene.tab) })
@@ -323,6 +333,12 @@ try {
       );
       await page.waitForTimeout(150);
     }
+    // Start screen (P2f): only shown outside the demo, ?menu=1 forces it.
+    await page.goto(`${url}?scenario=demo&menu=1&quality=low&lang=${LANG}&text=${TEXT}`, { waitUntil: "load" });
+    await page.waitForSelector(".start-menu", { timeout: 60000 });
+    await page.waitForTimeout(400);
+    record(vp, "start", await page.evaluate(inspect, vp.touch));
+    await page.screenshot({ path: `screenshots/layout/${vp.id}-start.png` });
     record(
       vp,
       "all",

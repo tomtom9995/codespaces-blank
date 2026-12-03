@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { CATALOG, footprint, isTable, type ObjectType, type Rotation } from '../sim/catalog';
 import { errorText, applyCommand, type Command, type CommandResult } from '../sim/commands';
 import { DIRS, cellOf } from '../sim/grid';
@@ -115,7 +116,7 @@ export class GameController {
     const p = this.plan(cell);
     if (!p) return;
     this.view.ghost.showParts(p.parts, p.err === null);
-    this.ui.buildBar.setHint(p.err ? errorText(this.sim, p.err) : 'Loslassen zum Platzieren', p.err ? 'bad' : 'ok');
+    this.ui.buildBar.setHint(p.err ? errorText(this.sim, p.err) : t('Loslassen zum Platzieren'), p.err ? 'bad' : 'ok');
   }
 
   private placeAt(cell: Cell): void {
@@ -266,12 +267,12 @@ export class GameController {
   }
 
   private previewMove(cell: Cell): void {
-    const t = this.moveTarget(cell);
-    if (!t) return;
-    const parts = planGroupMove(this.sim, this.movingId, t.x, t.z, t.rot);
+    const target = this.moveTarget(cell);
+    if (!target) return;
+    const parts = planGroupMove(this.sim, this.movingId, target.x, target.z, target.rot);
     const err = canMoveGroup(this.sim, parts);
     this.view.ghost.showParts(parts, err === null);
-    this.ui.buildBar.setHint?.(err ? errorText(this.sim, err) : 'Loslassen zum Abstellen', err ? 'bad' : 'ok');
+    this.ui.buildBar.setHint?.(err ? errorText(this.sim, err) : t('Loslassen zum Abstellen'), err ? 'bad' : 'ok');
   }
 
   private dropMoving(cell: Cell): void {
@@ -323,25 +324,25 @@ export class GameController {
     const { w, d } = footprint(o.type, o.rot);
     this.view.outline.show(o.x, o.z, w, d);
     const refund = Math.floor(def.cost / 2);
-    const base = def.seats ? `${def.seats} Plätze` : def.ambience ? `Ambiente +${def.ambience}` : `Wert ${formatMoney(def.cost)}`;
+    const base = def.seats ? t('{n} Plätze', { n: def.seats }) : def.ambience ? t('Ambiente +{n}', { n: def.ambience }) : t('Wert {cost}', { cost: formatMoney(def.cost) });
     if (o.locked) {
       const lvl = FIXTURE_LEVEL[o.type] ?? 1;
       const ready = this.sim.career.level >= lvl;
-      const info = `${def.hint ?? base} · ${ready ? 'fest eingebaut, nur noch freischalten' : `🔒 ab Stufe ${lvl}`}`;
-      this.ui.selection.show(`🔒 ${def.icon} ${def.name}`, info, ready ? `Freischalten ${formatMoney(def.cost)}` : `Ab Stufe ${lvl}`);
+      const info = ready ? t('{base} · fest eingebaut, nur noch freischalten', { base: def.hint ?? base }) : t('{base} · 🔒 ab Stufe {lvl}', { base: def.hint ?? base, lvl });
+      this.ui.selection.show(`🔒 ${def.icon} ${def.name}`, info, ready ? t('Freischalten {cost}', { cost: formatMoney(def.cost) }) : t('Ab Stufe {lvl}', { lvl }));
       return;
     }
     if (o.auto) {
-      this.ui.selection.show(`${def.icon} ${def.name}`, 'Gehört zur Ausbaustufe draußen (🏢 Ausbau) – richtet sich von selbst ein', null);
+      this.ui.selection.show(`${def.icon} ${def.name}`, t('Gehört zur Ausbaustufe draußen (🏢 Ausbau) – richtet sich von selbst ein'), null);
       return;
     }
     if (o.type === 'counter') {
-      this.ui.selection.show(`${def.icon} ${def.name}`, 'Hier holen die Kellner das Essen ab. Gehört fest zur Küche – verschieben geht, verkaufen nicht.', null);
+      this.ui.selection.show(`${def.icon} ${def.name}`, t('Hier holen die Kellner das Essen ab. Gehört fest zur Küche – verschieben geht, verkaufen nicht.'), null);
       return;
     }
     // Drag & drop hint: hold to pick up; a table takes its chairs along.
-    const info = `${base} · gedrückt halten & ziehen zum Verschieben${isTable(o.type) ? ' (mit Stühlen)' : ''}`;
-    this.ui.selection.show(`${def.icon} ${def.name}`, info, `Verkaufen +${formatMoney(refund)}`);
+    const info = isTable(o.type) ? t('{base} · gedrückt halten & ziehen zum Verschieben (mit Stühlen)', { base }) : t('{base} · gedrückt halten & ziehen zum Verschieben', { base });
+    this.ui.selection.show(`${def.icon} ${def.name}`, info, t('Verkaufen +{refund}', { refund: formatMoney(refund) }));
   }
 
   deselect(): void {

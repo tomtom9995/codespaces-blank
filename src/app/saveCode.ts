@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { deserialize, serialize, type SimState } from '../sim/state';
 
 /**
@@ -54,7 +55,7 @@ export async function decodeSave(code: string): Promise<SimState> {
       throw new Error('prefix');
     }
   } catch (e) {
-    throw new Error((e as Error).message === 'zip' ? 'Dieser Browser kann den Code nicht entpacken.' : 'Das ist kein gültiger Spielstand-Code.');
+    throw new Error((e as Error).message === 'zip' ? t('Dieser Browser kann den Code nicht entpacken.') : t('Das ist kein gültiger Spielstand-Code.'));
   }
   try {
     const state = deserialize(json);

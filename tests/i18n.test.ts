@@ -21,7 +21,7 @@ const CHECKED = [
   ...files('src/ui').filter((f) => !/debug\.ts$/.test(f)),
   ...files('src/sim').filter((f) => !/autoplay\.ts$/.test(f)),
   ...files('src/render'),
-  'src/app/quality.ts',
+  ...files('src/app').filter((f) => !/bench\.ts$/.test(f)),
 ];
 
 /** Small German words that give away lowercase UI text ("zu wenig", "noch 3 T."). */
@@ -49,10 +49,10 @@ describe('languages (P1c)', () => {
 
   it('translates, fills placeholders and falls back to German', () => {
     setLang('en');
-    expect(t('Optionen')).toBe(EN['Optionen']);
+    expect(t('Menü')).toBe(EN['Menü']);
     expect(t('Gibt es nicht {n}', { n: 3 })).toBe('Gibt es nicht 3');
     setLang('de');
-    expect(t('Optionen')).toBe('Optionen');
+    expect(t('Menü')).toBe('Menü');
   });
 
   it('picks a supported browser language', () => {
