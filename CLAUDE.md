@@ -39,6 +39,13 @@ Projekt: mobiler Restaurant-Simulator als Web-App (TypeScript + Vite + Three.js)
 - Screenshots selbst ansehen und Fehler beheben. `screenshots/` ist nicht eingecheckt.
 - **Layout-Check:** `npm run build && npm run layout` (läuft auch im CI). Er öffnet alle Menüs auf iPhone hoch, iPad quer und im Mac-Fenster und meldet Bedienelemente, die aus dem Bild ragen, abgeschnittenen Text, verdeckte Knöpfe und Touch-Ziele unter 44 px (`--strict` macht Letzteres zum Fehler, `--only iphone` prüft nur eine Größe). Bericht und Bilder liegen in `screenshots/layout/`. Neue Menüs bzw. Reiter in `SCENES` in `scripts/layout.mjs` eintragen.
 
+## Textregel (UI)
+- **Deutsch und fertig:** keine englischen Wörter, kein TODO, keine Platzhalter, keine Hinweise auf KI oder Claude.
+- **Klar statt vage:** sagen, was ist und was passiert („Kostet 600 €“), nicht „sollte“, „eventuell“, „wahrscheinlich“.
+- **Kurz:** Knöpfe höchstens 32 Zeichen, eine Zeile am Handy. Erklärungen gehören in eine Zeile darunter, nicht in den Knopf.
+- **Du-Form, aktiv, Zahlen über `formatMoney`**, typografische Anführungszeichen („…“), keine doppelten Leerzeichen.
+- **Geprüft:** `tests/texts.test.ts` scannt die Texte im Code. Der Layout-Check meldet sichtbares „undefined“, „NaN“, „[object Object]“.
+
 ## Konventionen
 - Code und Kommentare Englisch, UI-Texte Deutsch.
 - Beträge über `formatMoney` (`Intl.NumberFormat('de-DE')`).

@@ -98,11 +98,11 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
     const talkBtn = button('btn', `💬 Gespräch (Chance ${Math.round(talkChance(m) * 100)} %)`, () => h.onTalk(m.id, 'talk'));
     talkBtn.disabled = m.talkedDay === s.day;
     if (talkBtn.disabled) talkBtn.textContent = '💬 Heute schon gesprochen';
-    const offBtn = button('btn', '🌴 Morgen frei geben (sicher, fehlt 1 Tag)', () => h.onTalk(m.id, 'dayOff'));
+    const offBtn = button('btn', '🌴 Morgen frei geben', () => h.onTalk(m.id, 'dayOff'));
     offBtn.disabled = (m.offDay ?? -1) >= s.day;
     if (offBtn.disabled) offBtn.textContent = '🌴 Freier Tag ist vergeben';
     talk.append(talkBtn, offBtn);
-    mood.append(talk);
+    mood.append(talk, el('div', 'row-sub', 'Ein freier Tag hilft sicher – die Person fehlt dann aber einen Tag.'));
     out.push(mood);
 
     // Pay.

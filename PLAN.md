@@ -476,7 +476,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P0b-7 | Wochen-Schichtplan | Raster Mitarbeiter × Tage, „wie letzte Woche“, Bedarf je Schicht mit Warnung, Folgen für die Stimmung, „Plan vorschlagen“ |
 | [x] P0c | Audit-Maßnahmen | Maßnahmen aus `docs/design-audit.md` umsetzen (ggf. mehrere PRs, z. B. Kartenzahlung als Ereignis) |
 | [x] P1a | Layout-Test | Screenshots iPhone hoch / iPad quer / Mac-Fenster, Erkennung überlappender, abgeschnittener oder herausragender Bedienelemente, schlägt im CI fehl |
-| [ ] P1b | Textregel + Text-Check | Regel in CLAUDE.md; Check meldet verdächtige UI-Texte („sollte“, TODO, Claude, Platzhalter, überlange Buttons) |
+| [x] P1b | Textregel + Text-Check | Regel in CLAUDE.md; Check meldet verdächtige UI-Texte („sollte“, TODO, Claude, Platzhalter, überlange Buttons) |
 | [ ] P1c | Sprachdateien de/en | Alle Texte in Sprachdateien, kein fest verdrahteter Text; Sprachwahl |
 | [ ] P2a | Icon-Set | Emojis durch einheitliches, lizenzfreies Icon-Set ersetzen |
 | [ ] P2b | Spiel-Look | Eigene Spielschrift, gestaltete Panels (Papier/Holz/Kreide), Buttons mit Zuständen und Animation, Lesbarkeit (aus B20) |
@@ -1121,3 +1121,14 @@ Danach (bestehender Backlog)
   - Touch-Ziel unter 44 px (Hinweis, mit `--strict` Fehler).
 - **Selbsttest:** Je Größe werden absichtlich kaputte Knöpfe eingebaut. Werden sie nicht gefunden, schlägt der Lauf fehl.
 - **Gefunden und behoben:** Chips, Tempo-Knöpfe, Reiter und kleine Knöpfe waren 40 px hoch, jetzt 44 px. Die Wochenplan-Felder waren 39 px breit: Die Namensspalte ist am Handy jetzt zweizeilig und schmal, ab 600 px einzeilig. Danach meldet der Check auf allen drei Größen 0 Fehler und 0 Hinweise.
+
+**P1b erledigt:** Textregel in CLAUDE.md (Deutsch und fertig, klar statt vage, kurze Knöpfe, Du-Form, typografische Anführungszeichen).
+- **`tests/texts.test.ts`** scannt alle Text-Literale in `src/` und meldet:
+  - TODO, Platzhalter, Hinweise auf KI oder Claude,
+  - „sollte“ und andere Weichmacher,
+  - englische UI-Wörter in deutschen Texten,
+  - Knöpfe über 32 Zeichen,
+  - gerade Anführungszeichen und doppelte Leerzeichen.
+  - Geprüft mit absichtlich eingebauten Fehltexten.
+- **Layout-Check:** meldet zusätzlich sichtbares „undefined“, „NaN“, „[object Object]“, „Infinity“.
+- **Behoben:** „🌴 Morgen frei geben (sicher, fehlt 1 Tag)“ (44 Zeichen) heißt jetzt „🌴 Morgen frei geben“, die Erklärung steht darunter.
