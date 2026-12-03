@@ -484,7 +484,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P2d | Touch-Steuerung | Verschieben/Zoomen/Tippen zuverlässig, keine verschluckten Gesten, kein versehentliches Auswählen; Gesten-Tests |
 | [x] P2e | Maus & Tastatur | Eingabeart automatisch erkennen (Wechsel zur Laufzeit), Maus (Ziehen, Rad, Rechtsklick), Tastatur (WASD, +/-, Leertaste, 1–4, Esc, Kürzel), Hilfe-Seite je Eingabeart, Tests |
 | [x] P2f | Spielmenü | Startbildschirm (Fortsetzen, Neues Spiel, Laden/Speichern, Einstellungen inkl. Sprache und Steuerung, Hilfe), Pausemenü |
-| [ ] P3a | Zutaten & Lieferanten | Rezepte aus Zutaten mit Qualitätsstufen, Preisen und Lieferanten |
+| [x] P3a | Zutaten & Lieferanten | Rezepte aus Zutaten mit Qualitätsstufen, Preisen und Lieferanten |
 | [ ] P3b | Köche als Persönlichkeiten | Fähigkeiten je Küche/Rezept, Erfahrung, Spezialisierung, Signature-Gerichte, Ruhm |
 | [ ] P3c | Gerichtqualität | Wertung aus Rezept, Zutaten und Koch, sichtbar und spürbar |
 | [ ] P3d | Kochwettbewerbe | Ereignisse mit Ruhm, Preisgeld, Freischaltungen |
@@ -1228,3 +1228,17 @@ Danach (bestehender Backlog)
 - **Laden über Code** läuft für Startbildschirm und Optionen über dieselbe Funktion (`importSave`).
 - **Layout-Check:** neue Szenen „pause“ und „start“ (`?menu=1` zeigt den Startbildschirm auch in der Demo). „optionen“ öffnet jetzt über das Menü.
 - **Nebenbei übersetzt:** Texte in `src/app/game.ts` (Auswahlkarte: „Verkaufen +…“, „Freischalten …“, Bau-Hinweise) und `saveCode.ts`. Der Texttest prüft jetzt auch `src/app` (außer `bench.ts`).
+
+**P3a erledigt – Zutaten & Lieferanten** (`src/sim/supply.ts`):
+- **Fünf Zutatengruppen:** 🥕 Gemüse & Obst, 🥩 Fleisch & Geflügel, 🧀 Milch, Käse & Eier, 🌾 Mehl, Nudeln & Reis, 🍷 Getränke. Jedes der 70 Rezepte hat 1–3 Gruppen, die Hauptzutat zuerst (`RECIPE_GROUPS`).
+- **Vier Lieferanten je Gruppe** mit eigenen Namen:
+  - Discounter: Qualität 38 %, Kosten ×0,65.
+  - Großhandel: 60 %, ×1.
+  - Regional: 80 %, ×1,45.
+  - Feinkost: 95 %, ×2,1, liefert erst ab Stufe 3.
+- **Rechnung:** Grundqualität und Wareneinsatz eines Gerichts sind der gewichtete Mix seiner Gruppen. Die Hauptgruppe zählt 60 %, der Rest teilt sich 40 %. Regionales Gemüse verbessert also Bruschetta deutlich und Saltimbocca kaum.
+- **Bewusst ohne Einzelzutaten:** Lagerbestand und Mengen wären am Handy zu viel Kleinkram. Die Gruppen geben die Entscheidung „Wo spare ich, wo nicht?“, ohne Buchhaltung.
+- **UI:** Speisekarte › Zutaten zeigt je Gruppe, wie viele Gerichte sie nutzen, und die vier Lieferanten. Dazu Schnellwahl „Alle: Billig / Standard / Regional“.
+- **Kompatibel:** Image, Stammgäste, Hygiene und Berater nutzen den Durchschnitt über die Karte (`supplyTier`). Das Sparkurs-Ereignis stellt alle Gruppen auf Discounter, der Investor hebt alle auf mindestens Regional.
+- **Spielstand v25:** Die alte Zutatenstufe wird zu allen Gruppen auf derselben Stufe. Mit „Standard“ bleiben alle Zahlen gleich, das Balancing ist unverändert.
+- **Tests:** `tests/supply.test.ts`.

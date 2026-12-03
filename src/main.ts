@@ -331,6 +331,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onAdd: (id) => run({ type: 'addToMenu', id }),
     onLearn: (id) => run({ type: 'learnRecipe', id }, t('Neues Rezept gelernt 📖')),
     onIngredients: (level) => run({ type: 'setIngredients', level }),
+    onSupplier: (group, tier) => run({ type: 'setSupplier', group, tier }),
     onSpecial: (id) => {
       run({ type: 'setSpecial', recipeId: id }, id ? t('⭐ Neues Tagesgericht') : t('Kein Tagesgericht mehr'));
       menuPanel.refresh(sim);

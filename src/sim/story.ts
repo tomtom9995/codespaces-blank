@@ -14,6 +14,7 @@ import { hourOfDay, isWeekend, season } from './calendar';
 import { ambienceScore } from './feedback';
 import { nextFloat } from './rng';
 import type { SimState } from './state';
+import { raiseSuppliers, setAllSuppliers, supplyTier } from './supply';
 
 // ------------------------------------------------------------------ state
 
@@ -193,7 +194,7 @@ export function hygieneScore(state: SimState): number {
   const counters = state.objects.some((o) => o.type === 'counter') ? 0.1 : 0;
   const cooks = state.staff.filter((m) => m.role === 'cook');
   const skill = cooks.length ? cooks.reduce((a, m) => a + m.skill, 0) / cooks.length : 1;
-  return clamp(0.45 + counters + hygieneTrained(state) * 0.12 + skill * 0.06 + state.ingredientLevel * 0.06 - dirty * 0.5 + (has(state, 'cheapSupplier') ? -0.15 : 0), 0, 1);
+  return clamp(0.45 + counters + hygieneTrained(state) * 0.12 + skill * 0.06 + Math.min(2, supplyTier(state)) * 0.06 - dirty * 0.5 + (has(state, 'cheapSupplier') ? -0.15 : 0), 0, 1);
 }
 
 export const EVENTS: Readonly<Record<string, StoryEvent>> = {
@@ -721,7 +722,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
         apply: (s) => {
           s.cash += 15000;
           s.dayStats.loanIn += 15000;
-          s.ingredientLevel = Math.max(s.ingredientLevel, 2);
+          raiseSuppliers(s, 2);
           addModifier(s, { id: 'investor', label: t('Investor (25 % vom Gewinn)'), icon: '💼', profitShare: 0.25 }, 30);
           result(s, t('Deal!'), t('Das Geld ist da. Ab jetzt schaut dir jemand über die Schulter.'), '💼');
         },
@@ -1384,11 +1385,11 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
         },
       },
       {
-        label: s.ingredientLevel > 0 ? t('Auf billige Zutaten umstellen') : t('Durchhalten'),
-        hint: s.ingredientLevel > 0 ? t('Einsatz −, Qualität −, Image → Imbiss') : 'kostet nichts',
+        label: supplyTier(s) > 0 ? t('Auf billige Zutaten umstellen') : t('Durchhalten'),
+        hint: supplyTier(s) > 0 ? t('Einsatz −, Qualität −, Image → Imbiss') : t('kostet nichts'),
         apply: (st) => {
-          if (st.ingredientLevel > 0) {
-            st.ingredientLevel = 0;
+          if (supplyTier(st) > 0) {
+            setAllSuppliers(st, 0);
             image(st, -0.2);
             result(st, t('Sparkurs in der Küche'), t('Billigere Zutaten. Die Gäste werden es merken.'), '🥫');
           } else result(st, t('Du hältst durch'), '', '💪');

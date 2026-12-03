@@ -14,6 +14,7 @@ import { recipeOf } from './menu';
 import { activeSpecial } from './special';
 import type { SimState } from './state';
 import { addStoryModifier } from './story';
+import { supplyTier } from './supply';
 
 export type Wish =
   | { kind: 'dish'; recipe: string; since: number }
@@ -130,7 +131,7 @@ export function regularsEvening(state: SimState): void {
 
 /** Image drifts towards what you offer: ingredient level and price level. */
 export function imageTarget(state: SimState): number {
-  const ingredient = (state.ingredientLevel - 1) * 0.5;
+  const ingredient = (Math.min(2, supplyTier(state)) - 1) * 0.5;
   const ratios = state.menu
     .map((m) => {
       const r = recipeOf(state, m.recipeId);

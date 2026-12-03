@@ -1,7 +1,8 @@
-import { CUISINES, INGREDIENTS, type Course, type Recipe } from './content';
+import { CUISINES, type Course, type Recipe } from './content';
 import type { MenuItem, SimState } from './state';
 import { storyFoodCost, storyQuality } from './story';
 import { dealDrinkCost, dealDrinkQuality } from './deals';
+import { supplyMix } from './supply';
 
 export const MIN_PRICE = 1;
 export const MAX_PRICE = 80;
@@ -39,12 +40,12 @@ export function itemsForCourse(state: SimState, course: Course): MenuItem[] {
   return state.menu.filter((m) => recipeOf(state, m.recipeId)?.course === course);
 }
 
-/** Ingredient cost of one portion at the current ingredient level. */
+/** Ingredient cost of one portion with the chosen suppliers. */
 export function portionCost(state: SimState, recipeId: string): number {
   const r = recipeOf(state, recipeId);
-  const level = INGREDIENTS[state.ingredientLevel] ?? INGREDIENTS[1];
-  const deal = r?.course === 'drink' ? dealDrinkCost(state) : 1;
-  return r && level ? Math.round(r.cost * level.costFactor * storyFoodCost(state) * deal * 100) / 100 : 0;
+  if (!r) return 0;
+  const deal = r.course === 'drink' ? dealDrinkCost(state) : 1;
+  return Math.round(r.cost * supplyMix(state, r.id, r.course).costFactor * storyFoodCost(state) * deal * 100) / 100;
 }
 
 /**
@@ -53,7 +54,7 @@ export function portionCost(state: SimState, recipeId: string): number {
  */
 export function dishQuality(state: SimState, recipeId: string, cookSkill: number, cookMorale: number): number {
   const r = recipeOf(state, recipeId);
-  const base = (INGREDIENTS[state.ingredientLevel] ?? INGREDIENTS[1])?.quality ?? 0.6;
+  const base = r ? supplyMix(state, r.id, r.course).quality : 0.6;
   if (!r || r.course === 'drink') return Math.max(0, Math.min(1, base + storyQuality(state) + dealDrinkQuality(state)));
   const q = base + 0.09 * (cookSkill - r.difficulty) + 0.12 * (cookMorale - 0.5) + storyQuality(state);
   return Math.max(0, Math.min(1, q));
