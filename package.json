@@ -11,6 +11,7 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm run test",
     "shot": "node scripts/shot.mjs",
+    "layout": "node scripts/layout.mjs",
     "assets": "node scripts/assets.mjs",
     "models:sample": "node scripts/make-sample-models.mjs"
   },
