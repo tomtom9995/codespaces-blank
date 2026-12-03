@@ -37,6 +37,7 @@ Projekt: mobiler Restaurant-Simulator als Web-App (TypeScript + Vite + Three.js)
 - Optionen: `npm run shot -- --query "scenario=demo&debug=1" --name debug --scale 1`
 - Nutzt `playwright-core` mit dem vorinstallierten Chrome (`$CHROME_PATH`), WebGL über `--use-angle=swiftshader --enable-unsafe-swiftshader`. Bricht bei Seitenfehlern ab.
 - Screenshots selbst ansehen und Fehler beheben. `screenshots/` ist nicht eingecheckt.
+- **Layout-Check:** `npm run build && npm run layout` (läuft auch im CI). Er öffnet alle Menüs auf iPhone hoch, iPad quer und im Mac-Fenster und meldet Bedienelemente, die aus dem Bild ragen, abgeschnittenen Text, verdeckte Knöpfe und Touch-Ziele unter 44 px (`--strict` macht Letzteres zum Fehler, `--only iphone` prüft nur eine Größe). Bericht und Bilder liegen in `screenshots/layout/`. Neue Menüs bzw. Reiter in `SCENES` in `scripts/layout.mjs` eintragen.
 
 ## Konventionen
 - Code und Kommentare Englisch, UI-Texte Deutsch.

@@ -121,7 +121,7 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
     const cafe = s.expansions.annex.kind === 'cafe' ? s.expansions.annex.staffId : undefined;
     for (const role of ['waiter', 'cook', 'host', 'bartender', 'delivery'] as const) {
       for (const m of s.staff.filter((x) => x.role === role && x.id !== cafe)) {
-        const name = el('div', 'plan-name', `${ROLE[role].icon} ${m.name.split(' ')[0]}`);
+        const name = el('div', 'plan-name', `${ROLE[role].icon}\n${m.name.split(' ')[0]}`);
         name.addEventListener('click', () => h.onDetails(m.id));
         grid.append(name);
         WEEKDAYS.forEach((d, wd) => {
@@ -135,7 +135,7 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
     }
     // Coverage of the busier half against the expected rush.
     for (const role of PLAN_ROLES) {
-      grid.append(el('div', 'plan-name plan-need', `${ROLE[role].icon} Bedarf`));
+      grid.append(el('div', 'plan-name plan-need', `${ROLE[role].icon}\nBedarf`));
       WEEKDAYS.forEach((_, wd) => {
         const halves = (['early', 'late'] as const).map((half) => ({ have: planCoverage(s, role, wd, half), need: staffNeed(s, role, wd, half, tables) }));
         const worst = halves.reduce((a, b) => (b.have - b.need < a.have - a.need ? b : a));
