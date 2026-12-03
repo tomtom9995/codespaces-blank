@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { onDuty } from './shifts';
 /**
  * Delivery via a platform ("FoodFlitzer", a stand-in for the real apps):
@@ -15,7 +16,7 @@ import type { Order, SimState } from './state';
 import { createTask } from './tasks';
 
 export const DELIVERY = {
-  platform: 'FoodFlitzer',
+  platform: t('FoodFlitzer'),
   /** Share of the order value the platform keeps. */
   commission: 0.3,
   /** Packaging per dish. */

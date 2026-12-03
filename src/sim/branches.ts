@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Branches: from career level 3 on you can open further restaurants in other
  * districts. You run one of them yourself (the active state); the others are
@@ -28,8 +29,8 @@ export type ManagerLevel = 'basic' | 'pro';
 
 /** Branch managers: a solid one or an experienced one who draws more guests. */
 export const MANAGERS: Record<ManagerLevel, { icon: string; name: string; wage: number; traffic: number; satisfaction: number; desc: string }> = {
-  basic: { icon: '👔', name: 'Solide Leitung', wage: BRANCH.managerWage, traffic: 1, satisfaction: 0, desc: 'Hält den Laden am Laufen.' },
-  pro: { icon: '🎩', name: 'Erfahrene Leitung', wage: 230, traffic: 1.1, satisfaction: 0.03, desc: '+10 % Gäste, zufriedenere Gäste.' },
+  basic: { icon: '👔', name: t('Solide Leitung'), wage: BRANCH.managerWage, traffic: 1, satisfaction: 0, desc: t('Hält den Laden am Laufen.') },
+  pro: { icon: '🎩', name: t('Erfahrene Leitung'), wage: 230, traffic: 1.1, satisfaction: 0.03, desc: t('+10 % Gäste, zufriedenere Gäste.') },
 };
 
 export function managerOf(b: Branch): ManagerLevel {
@@ -95,7 +96,7 @@ export function openBranch(state: SimState, location: LocationId): BranchError |
   state.branchSeq = id;
   const b: Branch = { id, name, location, state: sub, lastProfit: 0, lastServed: 0 };
   state.branches.push(b);
-  state.story.log.unshift({ day: state.day, icon: '🏬', text: `Neue Filiale eröffnet: ${name}` });
+  state.story.log.unshift({ day: state.day, icon: '🏬', text: t('Neue Filiale eröffnet: {name}', { name }) });
   return b;
 }
 
@@ -109,8 +110,8 @@ export function runBranches(state: SimState): void {
     b.lastServed = log?.served ?? 0;
     if (b.state.phase === 'gameOver') {
       state.branches = state.branches.filter((x) => x !== b);
-      state.story.log.unshift({ day: state.day, icon: '🪦', text: `Filiale ${b.name} musste schließen` });
-      state.events.push({ type: 'feedback', text: `🪦 Filiale ${b.name} ist pleite und schließt`, good: false });
+      state.story.log.unshift({ day: state.day, icon: '🪦', text: t('Filiale {name} musste schließen', { name: b.name }) });
+      state.events.push({ type: 'feedback', text: t('🪦 Filiale {name} ist pleite und schließt', { name: b.name }), good: false });
     }
   }
 }

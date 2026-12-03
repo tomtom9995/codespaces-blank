@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Training pyramid for the staff: Basis → Fachkurs → Meisterkurs. Each tier
  * needs the one below. Higher tiers take the person out of the restaurant for
@@ -25,21 +26,21 @@ export interface Course {
 
 const BASIS: Omit<Course, 'id'> = {
   tier: 1,
-  name: 'Hygiene & Service-Grundlagen',
+  name: t('Hygiene & Service-Grundlagen'),
   icon: '🧱',
   cost: 150,
   days: 0,
   minSkill: 1,
   minLevel: 1,
-  effect: 'Bessere Stimmung, bessere Hygiene bei Kontrollen',
+  effect: t('Bessere Stimmung, bessere Hygiene bei Kontrollen'),
 };
 
 const SPECIAL: Record<StaffRole, [string, string]> = {
-  waiter: ['Weinkunde & Verkauf', 'Sommelier'],
-  cook: ['Kochkurs regionale Küche', 'Küchenmeister'],
-  host: ['Gastgeber-Seminar', "Maître d'"],
-  bartender: ['Mixology', 'Bar-Chef'],
-  delivery: ['Logistik & Online-Marketing', 'E-Commerce-Profi'],
+  waiter: [t('Weinkunde & Verkauf'), t('Sommelier')],
+  cook: [t('Kochkurs regionale Küche'), t('Küchenmeister')],
+  host: [t('Gastgeber-Seminar'), "Maître d'"],
+  bartender: [t('Mixology'), t('Bar-Chef')],
+  delivery: [t('Logistik & Online-Marketing'), t('E-Commerce-Profi')],
 };
 
 /** The three courses of the pyramid for a role (bottom to top). */
@@ -47,7 +48,7 @@ export function coursesFor(role: StaffRole): Course[] {
   const [fach, meister] = SPECIAL[role];
   return [
     { ...BASIS, id: 'basis' },
-    { id: 'fach', tier: 2, name: fach, icon: '🎯', cost: 450, days: 1, minSkill: 2, minLevel: 1, effect: '+1 Stern, 8 % schneller' },
+    { id: 'fach', tier: 2, name: fach, icon: '🎯', cost: 450, days: 1, minSkill: 2, minLevel: 1, effect: t('+1 Stern, 8 % schneller') },
     {
       id: 'meister',
       tier: 3,
@@ -57,7 +58,7 @@ export function coursesFor(role: StaffRole): Course[] {
       days: 2,
       minSkill: 4,
       minLevel: 3,
-      effect: role === 'cook' ? '+1 Stern, 15 % schneller, Gerichte deutlich besser' : '+1 Stern, 15 % schneller',
+      effect: role === 'cook' ? t('+1 Stern, 15 % schneller, Gerichte deutlich besser') : t('+1 Stern, 15 % schneller'),
     },
   ];
 }
@@ -71,15 +72,15 @@ export function inTraining(s: Staff): boolean {
   return s.trainingDays > 0 && !s.trainingPending;
 }
 
-/** Why a course cannot be booked now (German), or null. */
+/** Why a course cannot be booked now (text for the player), or null. */
 export function courseBlocked(state: SimState, s: Staff, c: Course): string | null {
-  if (hasCourse(s, c.id)) return 'Abgeschlossen';
-  if (s.trainingDays > 0) return 'Gerade auf Schulung';
+  if (hasCourse(s, c.id)) return t('Abgeschlossen');
+  if (s.trainingDays > 0) return t('Gerade auf Schulung');
   const below = coursesFor(s.role).find((x) => x.tier === c.tier - 1);
-  if (below && !hasCourse(s, below.id)) return `Erst „${below.name}“`;
-  if (s.skill < c.minSkill) return `Ab ${c.minSkill} Sternen`;
-  if (state.career.level < c.minLevel) return `Restaurant ab Stufe ${c.minLevel}`;
-  if (state.cash < c.cost) return 'Zu wenig Geld';
+  if (below && !hasCourse(s, below.id)) return t('Erst „{name}“', { name: below.name });
+  if (s.skill < c.minSkill) return t('Ab {minSkill} Sternen', { minSkill: c.minSkill });
+  if (state.career.level < c.minLevel) return t('Restaurant ab Stufe {minLevel}', { minLevel: c.minLevel });
+  if (state.cash < c.cost) return t('Zu wenig Geld');
   return null;
 }
 
@@ -91,7 +92,7 @@ export function bookCourse(state: SimState, staffId: number, courseId: string): 
   const c = coursesFor(s.role).find((x) => x.id === courseId);
   if (!c) return 'notFound';
   const why = courseBlocked(state, s, c);
-  if (why === 'Zu wenig Geld') return 'noCash';
+  if (why === t('Zu wenig Geld')) return 'noCash';
   if (why) return 'invalid';
   state.cash -= c.cost;
   state.dayStats.training += c.cost;

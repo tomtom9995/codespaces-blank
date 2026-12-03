@@ -1,11 +1,12 @@
+import { t } from '../i18n';
 import type { Loan, LoanProductId, SimState } from './state';
 import { isUnlocked, unlockLevel } from './career';
 
 /** Bank products: fixed amount and term, daily interest depends on the rating. */
 export const LOAN_PRODUCTS: Record<LoanProductId, { name: string; icon: string; amount: number; days: number; baseRate: number; hint: string }> = {
-  small: { name: 'Kleinkredit', icon: '💶', amount: 2000, days: 10, baseRate: 0.004, hint: 'Für einen Engpass oder ein paar Möbel' },
-  invest: { name: 'Investitionskredit', icon: '🏗️', amount: 6000, days: 20, baseRate: 0.0035, hint: 'Für Terrasse, Küche oder Personal' },
-  big: { name: 'Großkredit', icon: '🏦', amount: 15000, days: 40, baseRate: 0.003, hint: 'Für Biergarten, Keller-Club, große Pläne' },
+  small: { name: t('Kleinkredit'), icon: '💶', amount: 2000, days: 10, baseRate: 0.004, hint: t('Für einen Engpass oder ein paar Möbel') },
+  invest: { name: t('Investitionskredit'), icon: '🏗️', amount: 6000, days: 20, baseRate: 0.0035, hint: t('Für Terrasse, Küche oder Personal') },
+  big: { name: t('Großkredit'), icon: '🏦', amount: 15000, days: 40, baseRate: 0.003, hint: t('Für Biergarten, Keller-Club, große Pläne') },
 };
 
 export const MAX_LOANS = 3;
@@ -61,11 +62,11 @@ export function loanOffers(state: SimState): LoanOffer[] {
     const payment = round2(annuity(p.amount, rate, p.days));
     const blocked =
       product === 'big' && !isUnlocked(state, 'bigLoan')
-        ? `Erst ab Stufe ${unlockLevel('bigLoan')}`
+        ? t('Erst ab Stufe {n}', { n: unlockLevel('bigLoan') })
         : state.loans.length >= MAX_LOANS
-        ? `Höchstens ${MAX_LOANS} Kredite gleichzeitig`
+        ? t('Höchstens {mAX_LOANS} Kredite gleichzeitig', { mAX_LOANS: MAX_LOANS })
         : p.amount > room
-          ? 'Über deinem Kreditrahmen'
+          ? t('Über deinem Kreditrahmen')
           : null;
     return { product, amount: p.amount, days: p.days, rate, payment, totalInterest: round2(payment * p.days - p.amount), blocked };
   });

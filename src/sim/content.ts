@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { Season } from './calendar';
 /**
  * Game content: locations, cuisines with recipes, guest segments, marketing,
@@ -30,7 +31,7 @@ export interface SegmentDef {
 export const SEGMENTS: Readonly<Record<Segment, SegmentDef>> = {
   budget: {
     id: 'budget',
-    name: 'Sparfuchs',
+    name: t('Sparfuchs'),
     icon: '🪙',
     priceSensitivity: 1.6,
     qualityExpectation: 0.35,
@@ -41,7 +42,7 @@ export const SEGMENTS: Readonly<Record<Segment, SegmentDef>> = {
   },
   normal: {
     id: 'normal',
-    name: 'Stammgast',
+    name: t('Stammgast'),
     icon: '🙂',
     priceSensitivity: 1.0,
     qualityExpectation: 0.55,
@@ -52,7 +53,7 @@ export const SEGMENTS: Readonly<Record<Segment, SegmentDef>> = {
   },
   gourmet: {
     id: 'gourmet',
-    name: 'Feinschmecker',
+    name: t('Feinschmecker'),
     icon: '🎩',
     priceSensitivity: 0.45,
     qualityExpectation: 0.78,
@@ -83,9 +84,9 @@ export interface LocationDef {
 export const LOCATIONS: Readonly<Record<LocationId, LocationDef>> = {
   uni: {
     id: 'uni',
-    name: 'Uni-Viertel',
+    name: t('Uni-Viertel'),
     icon: '🎓',
-    description: 'Günstige Miete, viele Studierende mit kleinem Budget.',
+    description: t('Günstige Miete, viele Studierende mit kleinem Budget.'),
     rentPerDay: 85,
     traffic: 1.15,
     mix: { budget: 0.65, normal: 0.3, gourmet: 0.05 },
@@ -93,9 +94,9 @@ export const LOCATIONS: Readonly<Record<LocationId, LocationDef>> = {
   },
   hafen: {
     id: 'hafen',
-    name: 'Hafenviertel',
+    name: t('Hafenviertel'),
     icon: '⚓',
-    description: 'Bunt gemischtes Publikum, solide Laufkundschaft.',
+    description: t('Bunt gemischtes Publikum, solide Laufkundschaft.'),
     rentPerDay: 130,
     traffic: 1.0,
     mix: { budget: 0.4, normal: 0.48, gourmet: 0.12 },
@@ -103,9 +104,9 @@ export const LOCATIONS: Readonly<Record<LocationId, LocationDef>> = {
   },
   altstadt: {
     id: 'altstadt',
-    name: 'Altstadt',
+    name: t('Altstadt'),
     icon: '🏰',
-    description: 'Touristen und Genießer – teure Miete, viel Betrieb.',
+    description: t('Touristen und Genießer – teure Miete, viel Betrieb.'),
     rentPerDay: 200,
     traffic: 1.25,
     mix: { budget: 0.25, normal: 0.5, gourmet: 0.25 },
@@ -113,9 +114,9 @@ export const LOCATIONS: Readonly<Record<LocationId, LocationDef>> = {
   },
   villen: {
     id: 'villen',
-    name: 'Villenviertel',
+    name: t('Villenviertel'),
     icon: '🌳',
-    description: 'Wenige, aber anspruchsvolle Gäste. Ambiente und Qualität zählen.',
+    description: t('Wenige, aber anspruchsvolle Gäste. Ambiente und Qualität zählen.'),
     rentPerDay: 240,
     traffic: 0.8,
     mix: { budget: 0.1, normal: 0.4, gourmet: 0.5 },
@@ -137,13 +138,13 @@ export type LayoutId = LocationId | 'open';
 
 /** Each location has its own room shape inside the 12×16 main room. */
 export const LAYOUTS: Readonly<Record<LayoutId, { name: string; blocks: StructureBlock[] }>> = {
-  open: { name: 'Offener Raum', blocks: [] },
+  open: { name: t('Offener Raum'), blocks: [] },
   uni: {
-    name: 'L-förmiges Ladenlokal',
+    name: t('L-förmiges Ladenlokal'),
     blocks: [{ x: 9, z: 12, w: 3, d: 4, kind: 'wall' }],
   },
   hafen: {
-    name: 'Alte Lagerhalle mit Säulen',
+    name: t('Alte Lagerhalle mit Säulen'),
     blocks: [
       { x: 4, z: 5, w: 1, d: 1, kind: 'pillar' },
       { x: 8, z: 5, w: 1, d: 1, kind: 'pillar' },
@@ -152,14 +153,14 @@ export const LAYOUTS: Readonly<Record<LayoutId, { name: string; blocks: Structur
     ],
   },
   altstadt: {
-    name: 'Gewölbe mit Kamin',
+    name: t('Gewölbe mit Kamin'),
     blocks: [
       { x: 8, z: 0, w: 2, d: 1, kind: 'chimney' },
       { x: 0, z: 13, w: 2, d: 3, kind: 'wall' },
     ],
   },
   villen: {
-    name: 'Salon mit Säulen am Eingang',
+    name: t('Salon mit Säulen am Eingang'),
     blocks: [
       { x: 3, z: 12, w: 1, d: 1, kind: 'pillar' },
       { x: 9, z: 12, w: 1, d: 1, kind: 'pillar' },
@@ -173,10 +174,10 @@ export const LAYOUTS: Readonly<Record<LayoutId, { name: string; blocks: Structur
 export type Course = 'starter' | 'main' | 'dessert' | 'drink';
 export const COURSES: Course[] = ['starter', 'main', 'dessert', 'drink'];
 export const COURSE_NAMES: Record<Course, string> = {
-  starter: 'Vorspeisen',
-  main: 'Hauptgerichte',
-  dessert: 'Desserts',
-  drink: 'Getränke',
+  starter: t('Vorspeisen'),
+  main: t('Hauptgerichte'),
+  dessert: t('Desserts'),
+  drink: t('Getränke'),
 };
 
 export interface Recipe {
@@ -234,86 +235,86 @@ function r(
 export const CUISINES: Readonly<Record<CuisineId, CuisineDef>> = {
   italian: {
     id: 'italian',
-    name: 'Trattoria',
+    name: t('Trattoria'),
     icon: '🍝',
-    description: 'Italienisch – Pasta, Pizza, Antipasti.',
+    description: t('Italienisch – Pasta, Pizza, Antipasti.'),
     recipes: [
-      r('bruschetta', 'Bruschetta', '🍅', 'starter', 6, 1.5, 4, 1, true),
-      r('minestrone', 'Minestrone', '🥣', 'starter', 7, 1.8, 6, 2),
-      r('caprese', 'Caprese', '🧀', 'starter', 8, 2.6, 3, 1),
-      r('pomodoro', 'Spaghetti Pomodoro', '🍝', 'main', 12, 2.8, 9, 1, true),
-      r('margherita', 'Pizza Margherita', '🍕', 'main', 11, 2.5, 10, 2, true),
-      r('lasagne', 'Lasagne', '🫕', 'main', 15, 4, 14, 3),
-      r('risotto', 'Pilz-Risotto', '🍄', 'main', 17, 4.8, 15, 4),
-      r('saltimbocca', 'Saltimbocca', '🥩', 'main', 23, 7, 16, 5),
-      r('tiramisu', 'Tiramisu', '🍰', 'dessert', 7, 1.8, 4, 2, true),
-      r('pannacotta', 'Panna Cotta', '🍮', 'dessert', 6, 1.5, 3, 1),
-      r('limo', 'Zitronenlimo', '🍋', 'drink', 3.5, 0.6, 0, 1, true),
-      r('vino', 'Hauswein', '🍷', 'drink', 5, 1.3, 0, 1, true),
-      r('espresso', 'Espresso', '☕', 'drink', 2.5, 0.4, 0, 1),
+      r('bruschetta', t('Bruschetta'), '🍅', 'starter', 6, 1.5, 4, 1, true),
+      r('minestrone', t('Minestrone'), '🥣', 'starter', 7, 1.8, 6, 2),
+      r('caprese', t('Caprese'), '🧀', 'starter', 8, 2.6, 3, 1),
+      r('pomodoro', t('Spaghetti Pomodoro'), '🍝', 'main', 12, 2.8, 9, 1, true),
+      r('margherita', t('Pizza Margherita'), '🍕', 'main', 11, 2.5, 10, 2, true),
+      r('lasagne', t('Lasagne'), '🫕', 'main', 15, 4, 14, 3),
+      r('risotto', t('Pilz-Risotto'), '🍄', 'main', 17, 4.8, 15, 4),
+      r('saltimbocca', t('Saltimbocca'), '🥩', 'main', 23, 7, 16, 5),
+      r('tiramisu', t('Tiramisu'), '🍰', 'dessert', 7, 1.8, 4, 2, true),
+      r('pannacotta', t('Panna Cotta'), '🍮', 'dessert', 6, 1.5, 3, 1),
+      r('limo', t('Zitronenlimo'), '🍋', 'drink', 3.5, 0.6, 0, 1, true),
+      r('vino', t('Hauswein'), '🍷', 'drink', 5, 1.3, 0, 1, true),
+      r('espresso', t('Espresso'), '☕', 'drink', 2.5, 0.4, 0, 1),
     ],
   },
   german: {
     id: 'german',
-    name: 'Wirtshaus',
+    name: t('Wirtshaus'),
     icon: '🥨',
-    description: 'Deutsch – deftig, ehrlich, große Portionen.',
+    description: t('Deutsch – deftig, ehrlich, große Portionen.'),
     recipes: [
-      r('kartoffelsuppe', 'Kartoffelsuppe', '🥣', 'starter', 6, 1.4, 5, 1, true),
-      r('obazda', 'Brezel mit Obazda', '🥨', 'starter', 7, 1.8, 3, 1),
-      r('feldsalat', 'Feldsalat', '🥗', 'starter', 7, 2.2, 3, 2),
-      r('schnitzel', 'Schnitzel mit Pommes', '🍖', 'main', 15, 4, 12, 2, true),
-      r('spaetzle', 'Käsespätzle', '🧀', 'main', 12, 2.6, 10, 1, true),
-      r('bratwurst', 'Bratwurst mit Kraut', '🌭', 'main', 11, 2.8, 8, 1),
-      r('roulade', 'Rinderroulade', '🥩', 'main', 19, 5.5, 16, 4),
-      r('sauerbraten', 'Sauerbraten', '🍲', 'main', 21, 6.2, 17, 5),
-      r('strudel', 'Apfelstrudel', '🥧', 'dessert', 7, 1.7, 5, 2, true),
-      r('kaiserschmarrn', 'Kaiserschmarrn', '🥞', 'dessert', 8, 1.9, 6, 3),
-      r('schorle', 'Apfelschorle', '🍏', 'drink', 3.5, 0.6, 0, 1, true),
-      r('bier', 'Helles', '🍺', 'drink', 4.5, 1.1, 0, 1, true),
-      r('kaffee', 'Filterkaffee', '☕', 'drink', 2.5, 0.4, 0, 1),
+      r('kartoffelsuppe', t('Kartoffelsuppe'), '🥣', 'starter', 6, 1.4, 5, 1, true),
+      r('obazda', t('Brezel mit Obazda'), '🥨', 'starter', 7, 1.8, 3, 1),
+      r('feldsalat', t('Feldsalat'), '🥗', 'starter', 7, 2.2, 3, 2),
+      r('schnitzel', t('Schnitzel mit Pommes'), '🍖', 'main', 15, 4, 12, 2, true),
+      r('spaetzle', t('Käsespätzle'), '🧀', 'main', 12, 2.6, 10, 1, true),
+      r('bratwurst', t('Bratwurst mit Kraut'), '🌭', 'main', 11, 2.8, 8, 1),
+      r('roulade', t('Rinderroulade'), '🥩', 'main', 19, 5.5, 16, 4),
+      r('sauerbraten', t('Sauerbraten'), '🍲', 'main', 21, 6.2, 17, 5),
+      r('strudel', t('Apfelstrudel'), '🥧', 'dessert', 7, 1.7, 5, 2, true),
+      r('kaiserschmarrn', t('Kaiserschmarrn'), '🥞', 'dessert', 8, 1.9, 6, 3),
+      r('schorle', t('Apfelschorle'), '🍏', 'drink', 3.5, 0.6, 0, 1, true),
+      r('bier', t('Helles'), '🍺', 'drink', 4.5, 1.1, 0, 1, true),
+      r('kaffee', t('Filterkaffee'), '☕', 'drink', 2.5, 0.4, 0, 1),
     ],
   },
   asian: {
     id: 'asian',
-    name: 'Garküche',
+    name: t('Garküche'),
     icon: '🍜',
-    description: 'Asiatisch – Wok, Nudeln, Curry.',
+    description: t('Asiatisch – Wok, Nudeln, Curry.'),
     recipes: [
-      r('fruehlingsrolle', 'Frühlingsrollen', '🥟', 'starter', 6, 1.4, 5, 1, true),
-      r('miso', 'Miso-Suppe', '🥣', 'starter', 5, 1.1, 4, 1),
-      r('edamame', 'Edamame', '🫛', 'starter', 5, 1.2, 3, 1),
-      r('wok', 'Gebratene Nudeln', '🍜', 'main', 11, 2.6, 8, 1, true),
-      r('curry', 'Gemüse-Curry', '🍛', 'main', 13, 3, 11, 2, true),
-      r('ramen', 'Ramen', '🍥', 'main', 15, 4, 15, 3),
-      r('bibimbap', 'Reisschale', '🍚', 'main', 14, 3.6, 12, 3),
-      r('ente', 'Knusprige Ente', '🦆', 'main', 22, 7, 18, 5),
-      r('mochi', 'Mochi', '🍡', 'dessert', 6, 1.4, 3, 2, true),
-      r('mango', 'Mango mit Klebreis', '🥭', 'dessert', 7, 1.8, 5, 3),
-      r('eistee', 'Eistee', '🧋', 'drink', 3.5, 0.6, 0, 1, true),
-      r('gruentee', 'Grüner Tee', '🍵', 'drink', 3, 0.4, 0, 1, true),
-      r('lychee', 'Lychee-Limo', '🥤', 'drink', 4, 0.8, 0, 1),
+      r('fruehlingsrolle', t('Frühlingsrollen'), '🥟', 'starter', 6, 1.4, 5, 1, true),
+      r('miso', t('Miso-Suppe'), '🥣', 'starter', 5, 1.1, 4, 1),
+      r('edamame', t('Edamame'), '🫛', 'starter', 5, 1.2, 3, 1),
+      r('wok', t('Gebratene Nudeln'), '🍜', 'main', 11, 2.6, 8, 1, true),
+      r('curry', t('Gemüse-Curry'), '🍛', 'main', 13, 3, 11, 2, true),
+      r('ramen', t('Ramen'), '🍥', 'main', 15, 4, 15, 3),
+      r('bibimbap', t('Reisschale'), '🍚', 'main', 14, 3.6, 12, 3),
+      r('ente', t('Knusprige Ente'), '🦆', 'main', 22, 7, 18, 5),
+      r('mochi', t('Mochi'), '🍡', 'dessert', 6, 1.4, 3, 2, true),
+      r('mango', t('Mango mit Klebreis'), '🥭', 'dessert', 7, 1.8, 5, 3),
+      r('eistee', t('Eistee'), '🧋', 'drink', 3.5, 0.6, 0, 1, true),
+      r('gruentee', t('Grüner Tee'), '🍵', 'drink', 3, 0.4, 0, 1, true),
+      r('lychee', t('Lychee-Limo'), '🥤', 'drink', 4, 0.8, 0, 1),
     ],
   },
   french: {
     id: 'french',
-    name: 'Bistro',
+    name: t('Bistro'),
     icon: '🥐',
-    description: 'Französisch – raffiniert, für Genießer.',
+    description: t('Französisch – raffiniert, für Genießer.'),
     recipes: [
-      r('zwiebelsuppe', 'Zwiebelsuppe', '🧅', 'starter', 7, 1.6, 6, 2, true),
-      r('nicoise', 'Salade Niçoise', '🥗', 'starter', 9, 2.8, 4, 2),
-      r('pastete', 'Landpastete', '🍞', 'starter', 10, 3, 3, 3),
-      r('quiche', 'Quiche Lorraine', '🥧', 'main', 13, 3, 11, 2, true),
-      r('croque', 'Croque Monsieur', '🥪', 'main', 11, 2.6, 7, 1, true),
-      r('ratatouille', 'Ratatouille', '🍆', 'main', 14, 3.2, 13, 3),
-      r('coqauvin', 'Huhn in Rotwein', '🍗', 'main', 20, 6, 17, 4),
-      r('bourguignon', 'Rindereintopf', '🥘', 'main', 24, 7.5, 19, 5),
+      r('zwiebelsuppe', t('Zwiebelsuppe'), '🧅', 'starter', 7, 1.6, 6, 2, true),
+      r('nicoise', t('Salade Niçoise'), '🥗', 'starter', 9, 2.8, 4, 2),
+      r('pastete', t('Landpastete'), '🍞', 'starter', 10, 3, 3, 3),
+      r('quiche', t('Quiche Lorraine'), '🥧', 'main', 13, 3, 11, 2, true),
+      r('croque', t('Croque Monsieur'), '🥪', 'main', 11, 2.6, 7, 1, true),
+      r('ratatouille', t('Ratatouille'), '🍆', 'main', 14, 3.2, 13, 3),
+      r('coqauvin', t('Huhn in Rotwein'), '🍗', 'main', 20, 6, 17, 4),
+      r('bourguignon', t('Rindereintopf'), '🥘', 'main', 24, 7.5, 19, 5),
       r('creme', 'Crème brûlée', '🍮', 'dessert', 8, 1.8, 5, 3, true),
-      r('mousse', 'Mousse au Chocolat', '🍫', 'dessert', 7, 1.8, 4, 2),
-      r('citron', 'Citron pressé', '🍋', 'drink', 4, 0.7, 0, 1, true),
-      r('rouge', 'Rotwein', '🍷', 'drink', 6, 1.6, 0, 1, true),
-      r('cafeaulait', 'Milchkaffee', '☕', 'drink', 3, 0.5, 0, 1),
+      r('mousse', t('Mousse au Chocolat'), '🍫', 'dessert', 7, 1.8, 4, 2),
+      r('citron', t('Citron pressé'), '🍋', 'drink', 4, 0.7, 0, 1, true),
+      r('rouge', t('Rotwein'), '🍷', 'drink', 6, 1.6, 0, 1, true),
+      r('cafeaulait', t('Milchkaffee'), '☕', 'drink', 3, 0.5, 0, 1),
     ],
   },
 };
@@ -321,11 +322,11 @@ export const CUISINE_IDS: CuisineId[] = ['italian', 'german', 'asian', 'french']
 
 /** Seasonal dishes – every kitchen can learn them; guests only order them in season. */
 export const SEASONAL_RECIPES: readonly Recipe[] = [
-  { ...r('baerlauch', 'Bärlauch-Suppe', '🌿', 'starter', 8, 1.8, 5, 2), season: 'spring' },
-  { ...r('spargel', 'Spargel mit Sauce', '🥬', 'main', 19, 6, 9, 3), season: 'spring' },
-  { ...r('erdbeer', 'Erdbeer-Becher', '🍓', 'dessert', 7, 1.8, 3, 1), season: 'summer' },
-  { ...r('kuerbis', 'Kürbissuppe', '🎃', 'starter', 7, 1.5, 6, 2), season: 'autumn' },
-  { ...r('gluehwein', 'Glühwein', '🍷', 'drink', 5, 1, 2, 1), season: 'winter' },
+  { ...r('baerlauch', t('Bärlauch-Suppe'), '🌿', 'starter', 8, 1.8, 5, 2), season: 'spring' },
+  { ...r('spargel', t('Spargel mit Sauce'), '🥬', 'main', 19, 6, 9, 3), season: 'spring' },
+  { ...r('erdbeer', t('Erdbeer-Becher'), '🍓', 'dessert', 7, 1.8, 3, 1), season: 'summer' },
+  { ...r('kuerbis', t('Kürbissuppe'), '🎃', 'starter', 7, 1.5, 6, 2), season: 'autumn' },
+  { ...r('gluehwein', t('Glühwein'), '🍷', 'drink', 5, 1, 2, 1), season: 'winter' },
 ];
 for (const c of Object.values(CUISINES)) c.recipes.push(...SEASONAL_RECIPES);
 
@@ -341,9 +342,9 @@ export interface IngredientLevel {
   costFactor: number;
 }
 export const INGREDIENTS: readonly IngredientLevel[] = [
-  { name: 'Einfach', quality: 0.38, costFactor: 0.65 },
-  { name: 'Standard', quality: 0.6, costFactor: 1 },
-  { name: 'Premium', quality: 0.84, costFactor: 1.6 },
+  { name: t('Einfach'), quality: 0.38, costFactor: 0.65 },
+  { name: t('Standard'), quality: 0.6, costFactor: 1 },
+  { name: t('Premium'), quality: 0.84, costFactor: 1.6 },
 ];
 
 // ---------------------------------------------------------------- Marketing
@@ -365,45 +366,45 @@ export interface CampaignDef {
 export const CAMPAIGNS: readonly CampaignDef[] = [
   {
     id: 'flyer',
-    name: 'Flyer',
+    name: t('Flyer'),
     icon: '📄',
-    description: 'Günstig, erreicht vor allem Sparfüchse in der Nachbarschaft.',
+    description: t('Günstig, erreicht vor allem Sparfüchse in der Nachbarschaft.'),
     costPerDay: 25,
     traffic: 0.14,
     mixShift: { budget: 0.15 },
   },
   {
     id: 'social',
-    name: 'Social Media',
+    name: t('Social Media'),
     icon: '📱',
-    description: 'Fotos vom Essen – zieht junges, gemischtes Publikum an.',
+    description: t('Fotos vom Essen – zieht junges, gemischtes Publikum an.'),
     costPerDay: 45,
     traffic: 0.2,
     mixShift: { budget: 0.08, normal: 0.08 },
   },
   {
     id: 'newspaper',
-    name: 'Zeitungsanzeige',
+    name: t('Zeitungsanzeige'),
     icon: '📰',
-    description: 'Solide Reichweite bei Stammgästen.',
+    description: t('Solide Reichweite bei Stammgästen.'),
     costPerDay: 75,
     traffic: 0.26,
     mixShift: { normal: 0.15 },
   },
   {
     id: 'radio',
-    name: 'Radiospot',
+    name: t('Radiospot'),
     icon: '📻',
-    description: 'Große Reichweite quer durch alle Gästetypen.',
+    description: t('Große Reichweite quer durch alle Gästetypen.'),
     costPerDay: 150,
     traffic: 0.42,
     mixShift: {},
   },
   {
     id: 'gourmetMag',
-    name: 'Gourmet-Magazin',
+    name: t('Gourmet-Magazin'),
     icon: '🍷',
-    description: 'Wenig zusätzliche Gäste, aber viele Feinschmecker.',
+    description: t('Wenig zusätzliche Gäste, aber viele Feinschmecker.'),
     costPerDay: 110,
     traffic: 0.1,
     mixShift: { gourmet: 0.3 },
@@ -433,9 +434,9 @@ export interface PromotionDef {
 export const PROMOTIONS: readonly PromotionDef[] = [
   {
     id: 'lunch',
-    name: 'Mittagsmenü',
+    name: t('Mittagsmenü'),
     icon: '🕛',
-    description: '11–14 Uhr: Hauptgerichte 15 % günstiger, mittags deutlich mehr Andrang.',
+    description: t('11–14 Uhr: Hauptgerichte 15 % günstiger, mittags deutlich mehr Andrang.'),
     hours: [11, 14],
     discount: 0.85,
     courses: ['main'],
@@ -445,9 +446,9 @@ export const PROMOTIONS: readonly PromotionDef[] = [
   },
   {
     id: 'happyHour',
-    name: 'Happy Hour',
+    name: t('Happy Hour'),
     icon: '🍹',
-    description: '17–19 Uhr: Getränke 30 % günstiger, Feierabend-Andrang.',
+    description: t('17–19 Uhr: Getränke 30 % günstiger, Feierabend-Andrang.'),
     hours: [17, 19],
     discount: 0.7,
     courses: ['drink'],
@@ -457,9 +458,9 @@ export const PROMOTIONS: readonly PromotionDef[] = [
   },
   {
     id: 'loyalty',
-    name: 'Stammkundenkarte',
+    name: t('Stammkundenkarte'),
     icon: '💳',
-    description: 'Ganztägig 5 % Rabatt auf alles – Gäste sind zufriedener und kommen eher wieder.',
+    description: t('Ganztägig 5 % Rabatt auf alles – Gäste sind zufriedener und kommen eher wieder.'),
     hours: null,
     discount: 0.95,
     courses: 'all',
@@ -472,10 +473,10 @@ export const PROMOTIONS: readonly PromotionDef[] = [
 // ---------------------------------------------------------------- Looks
 export type ThemeId = 'landhaus' | 'modern' | 'retro' | 'nacht';
 export const THEMES: Readonly<Record<ThemeId, { name: string; icon: string; description: string }>> = {
-  landhaus: { name: 'Landhaus', icon: '🌾', description: 'Warmes Holz, Terrakotta, gemütlich.' },
-  modern: { name: 'Modern', icon: '🏙️', description: 'Hell, klar, kühle Akzente.' },
-  retro: { name: 'Retro-Diner', icon: '🎸', description: 'Mint, Kirschrot, Schachbrett.' },
-  nacht: { name: 'Nachtbar', icon: '🌙', description: 'Dunkelblau und Gold, edel.' },
+  landhaus: { name: t('Landhaus'), icon: '🌾', description: t('Warmes Holz, Terrakotta, gemütlich.') },
+  modern: { name: t('Modern'), icon: '🏙️', description: t('Hell, klar, kühle Akzente.') },
+  retro: { name: t('Retro-Diner'), icon: '🎸', description: t('Mint, Kirschrot, Schachbrett.') },
+  nacht: { name: t('Nachtbar'), icon: '🌙', description: t('Dunkelblau und Gold, edel.') },
 };
 export const THEME_IDS: ThemeId[] = ['landhaus', 'modern', 'retro', 'nacht'];
 

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { isWeekend, season, weekdayIndex, type Season } from './calendar';
 import { nextFloat } from './rng';
 import type { AnnexKind, ClubConcept, ClubNights, SimState, Staff } from './state';
@@ -22,27 +23,27 @@ export interface AnnexDef {
 export const ANNEXES: Readonly<Record<AnnexKind, AnnexDef>> = {
   backroom: {
     kind: 'backroom',
-    name: 'Hinterzimmer',
+    name: t('Hinterzimmer'),
     icon: '🚪',
-    description: 'Durchbruch zum Lager hinter der Küche: ein ganzer Raum mehr für Tische. Nur im kleinen Ladenlokal, kostet etwas mehr Miete.',
+    description: t('Durchbruch zum Lager hinter der Küche: ein ganzer Raum mehr für Tische. Nur im kleinen Ladenlokal, kostet etwas mehr Miete.'),
     cost: 2400,
     base: 0,
     seasons: { spring: 1, summer: 1, autumn: 1, winter: 1 },
   },
   sublet: {
     kind: 'sublet',
-    name: 'Untervermieten',
+    name: t('Untervermieten'),
     icon: '🔑',
-    description: 'Ein Friseur zieht ein und zahlt jeden Tag Miete an dich. Sicher, aber wenig.',
+    description: t('Ein Friseur zieht ein und zahlt jeden Tag Miete an dich. Sicher, aber wenig.'),
     cost: 300,
     base: 42,
     seasons: { spring: 1, summer: 1, autumn: 1, winter: 1 },
   },
   cafe: {
     kind: 'cafe',
-    name: 'Eigenes Café',
+    name: t('Eigenes Café'),
     icon: '☕',
-    description: 'Kaffee und Kuchen zum Mitnehmen – bringt am meisten, aber eine Person aus deinem Team steht dort statt im Restaurant.',
+    description: t('Kaffee und Kuchen zum Mitnehmen – bringt am meisten, aber eine Person aus deinem Team steht dort statt im Restaurant.'),
     cost: 3000,
     base: 120,
     seasons: { spring: 1, summer: 0.85, autumn: 1.1, winter: 1.2 },
@@ -66,9 +67,9 @@ export function cafeWorker(state: SimState): Staff | null {
   return state.staff.find((m) => m.id === a.staffId) ?? null;
 }
 
-/** Why a use of the shop next door is not possible (German), or null. */
+/** Why a use of the shop next door is not possible (text for the player), or null. */
 export function annexBlocked(state: SimState, kind: AnnexKind): string | null {
-  if (kind === 'backroom' && state.premises !== 'small') return 'Nur im kleinen Ladenlokal – hier hast du schon den ganzen Raum';
+  if (kind === 'backroom' && state.premises !== 'small') return t('Nur im kleinen Ladenlokal – hier hast du schon den ganzen Raum');
   return null;
 }
 
@@ -119,8 +120,8 @@ export interface ClubConceptInfo {
 export const CLUB_CONCEPTS: Record<ClubConcept, ClubConceptInfo> = {
   pub: {
     icon: '🍺',
-    name: 'Kneipenabend',
-    text: 'Kein Eintritt, Playlist und Zapfhahn. Kommt auch unter der Woche gut an, kaum Ärger – verdient aber pro Gast wenig.',
+    name: t('Kneipenabend'),
+    text: t('Kein Eintritt, Playlist und Zapfhahn. Kommt auch unter der Woche gut an, kaum Ärger – verdient aber pro Gast wenig.'),
     entry: 0,
     drinks: 9,
     draw: 0.85,
@@ -131,8 +132,8 @@ export const CLUB_CONCEPTS: Record<ClubConcept, ClubConceptInfo> = {
   },
   dance: {
     icon: '🪩',
-    name: 'Tanznacht',
-    text: 'Resident-DJ, 10 € Eintritt, Security inklusive. Am Wochenende voll, unter der Woche eher leer. Ab und zu gibt es Ärger.',
+    name: t('Tanznacht'),
+    text: t('Resident-DJ, 10 € Eintritt, Security inklusive. Am Wochenende voll, unter der Woche eher leer. Ab und zu gibt es Ärger.'),
     entry: 10,
     drinks: 12,
     draw: 1,
@@ -143,8 +144,8 @@ export const CLUB_CONCEPTS: Record<ClubConcept, ClubConceptInfo> = {
   },
   event: {
     icon: '🎤',
-    name: 'Event-Nacht',
-    text: 'Gast-DJs und Konzerte, 15 € Eintritt, viel Werbung. Ein volles Haus bringt viel Geld und Ruf – ein halbleerer Abend kostet beides.',
+    name: t('Event-Nacht'),
+    text: t('Gast-DJs und Konzerte, 15 € Eintritt, viel Werbung. Ein volles Haus bringt viel Geld und Ruf – ein halbleerer Abend kostet beides.'),
     entry: 15,
     drinks: 14,
     draw: 1.2,
@@ -156,10 +157,10 @@ export const CLUB_CONCEPTS: Record<ClubConcept, ClubConceptInfo> = {
 };
 
 export const CLUB_NIGHTS: Record<ClubNights, { label: string; days: number[] }> = {
-  sat: { label: 'Nur Samstag', days: [5] },
+  sat: { label: t('Nur Samstag'), days: [5] },
   weekend: { label: 'Fr + Sa', days: [4, 5] },
   thuSat: { label: 'Do – Sa', days: [3, 4, 5] },
-  daily: { label: 'Täglich', days: [0, 1, 2, 3, 4, 5, 6] },
+  daily: { label: t('Täglich'), days: [0, 1, 2, 3, 4, 5, 6] },
 };
 
 export function clubCapacity(level: number): number {
@@ -214,15 +215,15 @@ export function runClub(state: SimState): { profit: number; guests: number; note
   if (k.trouble > 0 && guests > 40 && nextFloat(state.rng) < k.trouble) {
     costs += 250;
     state.story.reputation = Math.max(0, state.story.reputation - 3);
-    note = '🥊 Ärger im Club: 250 € Schaden, der Ruf leidet etwas';
+    note = t('🥊 Ärger im Club: 250 € Schaden, der Ruf leidet etwas');
   } else if (c.concept === 'event') {
     // Events live on a full house.
     if (fill >= 0.8) {
       state.story.reputation = Math.min(100, state.story.reputation + 1);
-      note = `🎤 Ausverkaufte Event-Nacht mit ${guests} Gästen – die Stadt redet darüber`;
+      note = t('🎤 Ausverkaufte Event-Nacht mit {guests} Gästen – die Stadt redet darüber', { guests });
     } else if (fill < 0.45) {
       state.story.reputation = Math.max(0, state.story.reputation - 1);
-      note = `🎤 Halbleeres Event (${guests} Gäste) – das spricht sich herum`;
+      note = t('🎤 Halbleeres Event ({guests} Gäste) – das spricht sich herum', { guests });
     }
   }
   return { profit: Math.round(revenue - costs), guests, note };

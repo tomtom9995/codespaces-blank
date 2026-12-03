@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { hourOfDay, isWeekend } from './calendar';
 import { LAST_NAMES, type Segment } from './content';
 import { spawnGroup } from './guests';
@@ -41,11 +42,11 @@ export function generateReservations(state: SimState): void {
     const hour = slots[nextInt(state.rng, 0, slots.length - 1)] ?? 19;
     const r = nextFloat(state.rng);
     const segment: Segment = r < 0.45 ? 'gourmet' : r < 0.9 ? 'normal' : 'budget';
-    const last = LAST_NAMES[nextInt(state.rng, 0, LAST_NAMES.length - 1)] ?? 'Meyer';
+    const last = LAST_NAMES[nextInt(state.rng, 0, LAST_NAMES.length - 1)] ?? t('Meyer');
     const size = nextInt(state.rng, 2, 4);
     state.reservations.push({
       id: state.nextId++,
-      name: size >= 3 ? `Familie ${last}` : `${nextFloat(state.rng) < 0.5 ? 'Herr' : 'Frau'} ${last}`,
+      name: size >= 3 ? t('Familie {last}', { last }) : `${nextFloat(state.rng) < 0.5 ? t('Herr') : t('Frau')} ${last}`,
       size,
       hour,
       segment,

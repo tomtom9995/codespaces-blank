@@ -1147,3 +1147,17 @@ Danach (bestehender Backlog)
   - kein `${…}` in `t()`,
   - übertragene Dateien enthalten keinen deutschen Text außerhalb von `t()`.
 - **Offen:** restliche Panels (Betrieb, Bericht, Finanzen, Personal, Karte, Marketing, Hilfe, Tipps, Einstieg), danach die Sim-Texte (Ereignisse, Inhalte, Befehle) und Vorlesen.
+
+**P1c-2 erledigt:** alle Oberflächen-Panels und die Sim-Texte außer Ereignissen übersetzt (≈ 1.100 Texte).
+- **Übertragen:** Betrieb, Bericht, Finanzen, Restaurant-Check, Personal (Liste, Karte, Wochenplan), Karrierestufe, Hilfe, Speisekarte, Tipps, Einstieg, Marketing, Trends, Diagramme, Ton/Musik, Meldungen in `main.ts`.
+  - Halbautomatisch per Skript: Literale werden zu `t('…')`, Template-Strings zu Platzhaltern.
+  - Danach von Hand nachgearbeitet: Mehrzahl als zwei ganze Sätze statt angehängter Endungen, kleingeschriebene Wörter („zu wenig“, „steigt“) ergänzt.
+- **`tests/i18n.test.ts`:** prüft jetzt `main.ts` und alle `src/ui`-Dateien (außer Debug-Anzeige und Vorlesen). Erkennt auch kleingeschriebenen deutschen Text an typischen Wörtern.
+- **Layout-Check auf Englisch:** `npm run layout -- --lang en`. Dabei gefunden: Reiter im Restaurant-Check zu breit, gekürzt („Needs“, „Locals“).
+- **Sim übertragen:** Rezepte, Standorte, Werbung, Fehlermeldungen, Ratgeber, Gästestimmen, Ziele, Stufen, Deals, Kurse, Wochentage, Jahreszeiten, Wetter.
+  - Texte werden beim Entstehen übersetzt: Einträge im Spielstand (Chronik, Stimmen) behalten ihre Sprache.
+  - Tests laufen auf Deutsch und bleiben deterministisch.
+  - Personen- und Lokalnamen bleiben unübersetzt.
+  - Logik prüft keine Texte mehr: Umzug-Fehler über eigene Bedingungen statt `startsWith('Zu wenig')`.
+- **Zahlen:** `num()` und `euro()` in `src/i18n` ersetzen `toFixed().replace('.', ',')` und `toLocaleString('de-DE')` (Bewertung „3.0“, Preise „€6“).
+- **Offen (P1c-3):** Ereignisse und Handlungsstränge (`story.ts`, ≈ 450 Texte), Vorlesen (`voice.ts`, englische Stimme); danach Browsersprache automatisch (`AUTO_DETECT`).

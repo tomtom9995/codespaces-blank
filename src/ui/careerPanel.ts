@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { FEATURE_NAMES, LEVELS, breakEvenGuests, fixedCosts, goalProgress, levelInfo, pathToLevel, tableCount, unlockLevel } from '../sim/career';
 import type { SimState } from '../sim/state';
 import { button, el } from './dom';
@@ -9,7 +10,7 @@ import { meter } from './tabs';
 
 /** Career: current level, goals for the next one, what unlocks, fixed costs and break-even. */
 export function mountCareerPanel(root: HTMLElement, h: { onMove(id: MoveId | null): void; onHelp(): void }) {
-  const sheet = mountSheet(root, '🎯 Dein Weg');
+  const sheet = mountSheet(root, t('🎯 Dein Weg'));
   let lastKey = '';
 
   const render = (s: SimState) => {
@@ -31,12 +32,12 @@ export function mountCareerPanel(root: HTMLElement, h: { onMove(id: MoveId | nul
 
     const now = el('div', 'card-block');
     now.append(
-      el('div', 'row-title', `${info.icon} Stufe ${info.level}: ${info.name}`),
+      el('div', 'row-title', t('{icon} Stufe {level}: {name}', { icon: info.icon, level: info.level, name: info.name })),
       el('div', 'row-sub', info.blurb),
       el(
         'div',
         'row-sub',
-        `Tische: ${tableCount(s)} von ${Number.isFinite(info.maxTables) ? info.maxTables : 'beliebig vielen'}`,
+        t('Tische: {v} von {maxTables}', { v: tableCount(s), maxTables: Number.isFinite(info.maxTables) ? info.maxTables : t('beliebig vielen') }),
       ),
     );
     out.push(now);
@@ -45,40 +46,40 @@ export function mountCareerPanel(root: HTMLElement, h: { onMove(id: MoveId | nul
     const next = LEVELS[info.level];
     if (next) {
       const goals = el('div', 'card-block');
-      goals.append(el('div', 'section-title', `Ziele für ${next.icon} ${next.name}`));
+      goals.append(el('div', 'section-title', t('Ziele für {icon} {name}', { icon: next.icon, name: next.name })));
       for (const p of progress) {
         const row = el('div', 'mood-line goal-line');
         row.append(
           el('span', 'mood-text', `${p.done ? '✅' : '⬜'} ${p.goal.label}`),
           meter(p.share, `${p.goal.format(p.value)} / ${p.goal.format(p.goal.target)}`),
         );
-        goals.append(row, el('div', 'row-sub goal-now', `Jetzt: ${p.goal.format(p.value)}`));
+        goals.append(row, el('div', 'row-sub goal-now', t('Jetzt: {value}', { value: p.goal.format(p.value) })));
       }
       const perks = [
-        Number.isFinite(next.maxTables) ? `bis ${next.maxTables} Tische` : 'unbegrenzt Tische',
+        Number.isFinite(next.maxTables) ? t('bis {maxTables} Tische', { maxTables: next.maxTables }) : t('unbegrenzt Tische'),
         ...next.unlocks.map((f) => FEATURE_NAMES[f]),
       ];
-      goals.append(el('div', 'row-sub', `Schaltet frei: ${perks.join(', ')}. Aufstieg am Ende eines Tages, wenn alle Ziele erfüllt sind.`));
+      goals.append(el('div', 'row-sub', t('Schaltet frei: {n}. Aufstieg am Ende eines Tages, wenn alle Ziele erfüllt sind.', { n: perks.join(', ') })));
       out.push(goals);
     } else {
-      out.push(el('div', 'card-block', '🏆 Höchste Stufe erreicht – jetzt bist du eine Institution.'));
+      out.push(el('div', 'card-block', t('🏆 Höchste Stufe erreicht – jetzt bist du eine Institution.')));
     }
 
     // Moving out of the small starter shop.
     if (s.premises === 'small' && s.career.level < MOVE_LEVEL) {
       // Not reachable yet: one line with the way there, no offers to stare at.
       const mv = el('div', 'card-block');
-      const back = s.career.level >= unlockLevel('annex') && s.expansions.annex.kind !== 'backroom' ? ' Mehr Platz schon jetzt: 🏢 Ausbau → Ladenlokal nebenan → Hinterzimmer.' : '';
+      const back = s.career.level >= unlockLevel('annex') && s.expansions.annex.kind !== 'backroom' ? t(' Mehr Platz schon jetzt: 🏢 Ausbau → Ladenlokal nebenan → Hinterzimmer.') : '';
       mv.append(
-        el('div', 'section-title', '🚚 Umzug in ein größeres Lokal'),
-        el('div', 'row-sub', `Möglich ab ${pathToLevel(s, MOVE_LEVEL)}.${back}`),
+        el('div', 'section-title', t('🚚 Umzug in ein größeres Lokal')),
+        el('div', 'row-sub', t('Möglich ab {v}.{back}', { v: pathToLevel(s, MOVE_LEVEL), back })),
       );
       out.push(mv);
     } else if (s.premises === 'small') {
       const mv = el('div', 'card-block');
       mv.append(
-        el('div', 'section-title', '🚚 Umzug in ein größeres Lokal'),
-        el('div', 'row-sub', 'Dein Ladenlokal ist klein (Biergarten und Keller gehen hier nicht). Umzug über Nacht – Personal, Karte und Tische kommen mit.'),
+        el('div', 'section-title', t('🚚 Umzug in ein größeres Lokal')),
+        el('div', 'row-sub', t('Dein Ladenlokal ist klein (Biergarten und Keller gehen hier nicht). Umzug über Nacht – Personal, Karte und Tische kommen mit.')),
       );
       for (const id of Object.keys(MOVES) as MoveId[]) {
         const m = MOVES[id];
@@ -88,15 +89,15 @@ export function mountCareerPanel(root: HTMLElement, h: { onMove(id: MoveId | nul
         card.append(
           el('div', 'row-title', `${m.icon} ${m.title}`),
           el('div', 'row-sub', m.text),
-          el('div', 'offer-terms', `Kaution, Ablöse & Umzug: ${formatMoney(m.cost)} · Miete dort ${formatMoney(LOCATIONS[m.location].rentPerDay)} pro Tag`),
+          el('div', 'offer-terms', t('Kaution, Ablöse & Umzug: {cost} · Miete dort {lOCATIONS} pro Tag', { cost: formatMoney(m.cost), lOCATIONS: formatMoney(LOCATIONS[m.location].rentPerDay) })),
         );
         if (planned) {
           card.append(
-            el('div', 'row-sub', '✅ Geplant für heute Nacht'),
-            button('btn small', 'Umzug absagen', () => h.onMove(null)),
+            el('div', 'row-sub', t('✅ Geplant für heute Nacht')),
+            button('btn small', t('Umzug absagen'), () => h.onMove(null)),
           );
         } else {
-          const b = button('btn small good', 'Umzug für heute Nacht planen', () => h.onMove(id));
+          const b = button('btn small good', t('Umzug für heute Nacht planen'), () => h.onMove(id));
           b.disabled = why !== null;
           card.append(b);
           if (why) card.append(el('div', 'row-sub bad-text', why));
@@ -110,7 +111,7 @@ export function mountCareerPanel(root: HTMLElement, h: { onMove(id: MoveId | nul
     const costs = fixedCosts(s);
     const total = costs.reduce((a, c) => a + c.amount, 0);
     const fix = el('div', 'card-block');
-    fix.append(el('div', 'section-title', 'Fixkosten pro Tag'));
+    fix.append(el('div', 'section-title', t('Fixkosten pro Tag')));
     const list = el('ul', 'reasons');
     for (const c of costs) {
       const li = el('li', '');
@@ -118,7 +119,7 @@ export function mountCareerPanel(root: HTMLElement, h: { onMove(id: MoveId | nul
       list.append(li);
     }
     const sum = el('li', 'total-line');
-    sum.append(el('span', '', 'Summe'), el('span', 'reason-delta', formatMoney(total)));
+    sum.append(el('span', '', t('Summe')), el('span', 'reason-delta', formatMoney(total)));
     list.append(sum);
     fix.append(list);
     const be = breakEvenGuests(s);
@@ -127,13 +128,13 @@ export function mountCareerPanel(root: HTMLElement, h: { onMove(id: MoveId | nul
         'div',
         'row-sub',
         be === null
-          ? 'Nach dem ersten Tag siehst du hier, wie viele Gäste du täglich brauchst, um die Fixkosten zu decken.'
-          : `Du brauchst etwa ${be} Gäste pro Tag, um diese Kosten zu decken. Jeder neue Mitarbeiter, Kredit oder Ausbau erhöht die Zahl.`,
+          ? t('Nach dem ersten Tag siehst du hier, wie viele Gäste du täglich brauchst, um die Fixkosten zu decken.')
+          : t('Du brauchst etwa {be} Gäste pro Tag, um diese Kosten zu decken. Jeder neue Mitarbeiter, Kredit oder Ausbau erhöht die Zahl.', { be }),
       ),
     );
     out.push(fix);
     out.push(
-      button('btn wide', '❓ Wie funktioniert das Spiel?', () => {
+      button('btn wide', t('❓ Wie funktioniert das Spiel?'), () => {
         sheet.close();
         h.onHelp();
       }),

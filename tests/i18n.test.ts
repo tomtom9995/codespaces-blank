@@ -16,7 +16,14 @@ function files(dir: string): string[] {
 }
 
 /** Files already moved to t(): no German UI text may remain outside t(). */
-const MIGRATED = ['src/ui/hud.ts', 'src/ui/optionsPanel.ts', 'src/ui/loading.ts', 'src/ui/buildBar.ts', 'src/ui/selectionPanel.ts', 'src/ui/sheet.ts', 'src/app/quality.ts'];
+const MIGRATED = [
+  'src/main.ts',
+  ...files('src/ui').filter((f) => !/(debug|voice)\.ts$/.test(f)),
+  'src/app/quality.ts',
+];
+
+/** Small German words that give away lowercase UI text ("zu wenig", "noch 3 T."). */
+const GERMAN_WORD = /\b(zu|und|noch|nicht|von|an|mit|für|bis|ist|sind|heute|gestern|morgen|nur|mehr|weniger|wenig|kein|keine|fehlen|im|am|ab|seit)\b/;
 
 const stripComments = (src: string) =>
   src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/(^|[^:'"`])\/\/.*$/gm, (m, p: string) => p + ' '.repeat(m.length - p.length));
@@ -25,7 +32,7 @@ function keys(): { key: string; file: string }[] {
   const out: { key: string; file: string }[] = [];
   for (const file of files('src')) {
     const src = stripComments(readFileSync(file, 'utf8'));
-    for (const m of src.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'/g)) out.push({ key: (m[1] ?? '').replace(/\\'/g, "'"), file });
+    for (const m of src.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'/g)) out.push({ key: (m[1] ?? '').replace(/\\'/g, "'").replace(/\\n/g, '\n'), file });
   }
   return out;
 }
@@ -79,9 +86,10 @@ describe('languages (P1c)', () => {
       for (const m of src.matchAll(/'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)) {
         const text = (m[1] ?? m[2] ?? '').replace(/\$\{[^}]*\}/g, '');
         // German words (two letters+ with a capital or umlaut) that people read.
-        if (!/[A-ZÄÖÜ][a-zäöüß]{2,}|[äöüß]/.test(text)) continue;
+        if (/^[a-z][A-Za-z0-9]*$/.test(text) || /', \{|\bt\('/.test(text) || /(Error\(|throw |[!=]==)\s*$/.test(src.slice(Math.max(0, m.index - 12), m.index))) continue;
+        if (!/[A-ZÄÖÜ][a-zäöüß]{2,}|[äöüß]/.test(text) && !(/\s/.test(text) && GERMAN_WORD.test(text))) continue;
         const before = src.slice(Math.max(0, m.index - 3), m.index);
-        if (/t\(\s*$/.test(before)) continue;
+        if (/t\(\s*$/.test(before) || /(from|import)\s*$/.test(src.slice(Math.max(0, m.index - 8), m.index))) continue;
         left.push(`${file}: ${text.slice(0, 50)}`);
       }
     }

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { CATALOG } from './catalog';
 import { LOCATIONS } from './content';
 import { ambienceScore } from './feedback';
@@ -53,98 +54,98 @@ export function computeNeeds(state: SimState): Need[] {
     const tables = blocked.filter((o) => o.type === 'table2' || o.type === 'table4').map((o) => tableNumberOf(state, o.id));
     const kitchen = blocked.some((o) => o.type === 'stove' || o.type === 'counter');
     const what = [
-      tables.length ? `Tisch ${tables.join(', ')}` : '',
-      kitchen ? 'Küche/Pass' : '',
-      blocked.length > tables.length && !kitchen ? 'Stühle' : '',
+      tables.length ? t('Tisch {n}', { n: tables.join(', ') }) : '',
+      kitchen ? t('Küche/Pass') : '',
+      blocked.length > tables.length && !kitchen ? t('Stühle') : '',
     ]
       .filter(Boolean)
-      .join(' und ');
+      .join(t(' und '));
     needs.push({
       id: 'access',
       icon: '🚧',
-      label: 'Wege',
+      label: t('Wege'),
       value: 0,
-      advice: `${what}: Niemand kommt hin – Möbel versperren den Weg von der Tür. Möbel verschieben oder verkaufen, bis ein Gang frei ist.`,
+      advice: t('{what}: Niemand kommt hin – Möbel versperren den Weg von der Tür. Möbel verschieben oder verkaufen, bis ein Gang frei ist.', { what }),
     });
   }
 
   // Seats: groups turned away or waiting long for a table.
   {
     let value = clamp(Math.min(m.admitted, m.tableWait) * (seats > 0 ? 1 : 0));
-    let advice = 'Mehr Tisch-Sets aufstellen – Gäste finden keinen Platz.';
-    if (seats === 0) advice = 'Es gibt keine Sitzplätze: unter 🔨 ein Tisch-Set aufstellen.';
+    let advice = t('Mehr Tisch-Sets aufstellen – Gäste finden keinen Platz.');
+    if (seats === 0) advice = t('Es gibt keine Sitzplätze: unter 🔨 ein Tisch-Set aufstellen.');
     else if (seating.some((t) => t.chairIds.length === 0)) {
-      advice = 'Ein Tisch hat keine Stühle mehr – verkaufen und als Set neu aufstellen.';
+      advice = t('Ein Tisch hat keine Stühle mehr – verkaufen und als Set neu aufstellen.');
       value = Math.min(value, 0.6);
     }
     // Blocked walkways make every seat useless – more tables would only make it worse.
-    if (blocked.length > 0) advice = 'Erst die Wege freiräumen (siehe 🚧 Wege) – mehr Tische helfen gerade nicht.';
-    needs.push({ id: 'seats', icon: '🪑', label: 'Plätze', value, advice });
+    if (blocked.length > 0) advice = t('Erst die Wege freiräumen (siehe 🚧 Wege) – mehr Tische helfen gerade nicht.');
+    needs.push({ id: 'seats', icon: '🪑', label: t('Plätze'), value, advice });
   }
 
   // Service: waiting for order / bill.
   {
     let value = clamp((m.orderWait + m.payWait) / 2);
-    let advice = 'Mehr Kellner einstellen – Bestellungen und Rechnungen dauern zu lange.';
+    let advice = t('Mehr Kellner einstellen – Bestellungen und Rechnungen dauern zu lange.');
     if (waiters.length === 0) {
       value = 0;
-      advice = 'Ohne Kellner bestellt niemand: Kellner einstellen (👥).';
+      advice = t('Ohne Kellner bestellt niemand: Kellner einstellen (👥).');
     } else if (hosts.length === 0 && m.tableWait < 0.7) {
-      advice = 'Einen Empfang einstellen: Wartende Gäste bleiben länger geduldig.';
+      advice = t('Einen Empfang einstellen: Wartende Gäste bleiben länger geduldig.');
     }
-    needs.push({ id: 'service', icon: '🤵', label: 'Service', value, advice });
+    needs.push({ id: 'service', icon: '🤵', label: t('Service'), value, advice });
   }
 
   // Kitchen: waiting for food.
   {
     let value = clamp(m.foodWait);
-    let advice = 'Die Küche kommt nicht hinterher: weiteren Koch einstellen.';
+    let advice = t('Die Küche kommt nicht hinterher: weiteren Koch einstellen.');
     if (stoves === 0) {
       value = 0;
-      advice = 'Kein Herd: Ohne Herd kann nicht gekocht werden.';
+      advice = t('Kein Herd: Ohne Herd kann nicht gekocht werden.');
     } else if (cooks.length === 0) {
       value = 0;
-      advice = 'Kein Koch: Koch einstellen (👥).';
+      advice = t('Kein Koch: Koch einstellen (👥).');
     } else if (cooks.length > stoves) {
-      advice = 'Mehr Köche als Herde – noch einen Herd aufstellen.';
+      advice = t('Mehr Köche als Herde – noch einen Herd aufstellen.');
       value = Math.min(value, 0.65);
     }
-    needs.push({ id: 'kitchen', icon: '🔥', label: 'Küche', value, advice });
+    needs.push({ id: 'kitchen', icon: '🔥', label: t('Küche'), value, advice });
   }
 
   // Food quality.
   {
     const value = clamp(m.food);
-    let advice = 'Bessere Zutaten wählen oder geübtere Köche einstellen.';
-    if (state.ingredientLevel === 0) advice = 'Einfache Zutaten schmeckt man: auf Standard oder Premium wechseln (📋).';
-    else if (cooks.length > 0 && cooks.every((c) => c.skill <= 2)) advice = 'Deine Köche sind unerfahren – einen besseren Koch einstellen.';
-    needs.push({ id: 'food', icon: '😋', label: 'Essen', value, advice });
+    let advice = t('Bessere Zutaten wählen oder geübtere Köche einstellen.');
+    if (state.ingredientLevel === 0) advice = t('Einfache Zutaten schmeckt man: auf Standard oder Premium wechseln (📋).');
+    else if (cooks.length > 0 && cooks.every((c) => c.skill <= 2)) advice = t('Deine Köche sind unerfahren – einen besseren Koch einstellen.');
+    needs.push({ id: 'food', icon: '😋', label: t('Essen'), value, advice });
   }
 
   // Prices.
   needs.push({
     id: 'prices',
     icon: '💶',
-    label: 'Preise',
+    label: t('Preise'),
     value: clamp(m.price),
     advice:
       LOCATIONS[state.setup.location].mix.budget > 0.5
-        ? 'Hier sitzen Sparfüchse – Preise auf der Karte senken.'
-        : 'Gäste finden es zu teuer – Preise senken (📋).',
+        ? t('Hier sitzen Sparfüchse – Preise auf der Karte senken.')
+        : t('Gäste finden es zu teuer – Preise senken (📋).'),
   });
 
   // Variety.
   {
     const missing: string[] = [];
-    if (itemsForCourse(state, 'starter').length === 0) missing.push('Vorspeisen');
-    if (itemsForCourse(state, 'dessert').length === 0) missing.push('Desserts');
-    if (itemsForCourse(state, 'drink').length === 0) missing.push('Getränke');
+    if (itemsForCourse(state, 'starter').length === 0) missing.push(t('Vorspeisen'));
+    if (itemsForCourse(state, 'dessert').length === 0) missing.push(t('Desserts'));
+    if (itemsForCourse(state, 'drink').length === 0) missing.push(t('Getränke'));
     const value = clamp(Math.min(m.variety, menuVariety(state) + 0.2));
     const advice =
       missing.length > 0
-        ? `Auf der Karte fehlen ${missing.join(' und ')}.`
-        : 'Mehr Gerichte auf die Karte – neue Rezepte lernen (📋).';
-    needs.push({ id: 'variety', icon: '📋', label: 'Auswahl', value, advice });
+        ? t('Auf der Karte fehlen {n}.', { n: missing.join(t(' und ')) })
+        : t('Mehr Gerichte auf die Karte – neue Rezepte lernen (📋).');
+    needs.push({ id: 'variety', icon: '📋', label: t('Auswahl'), value, advice });
   }
 
   // Ambience.
@@ -156,12 +157,12 @@ export function computeNeeds(state: SimState): Need[] {
     needs.push({
       id: 'ambience',
       icon: '✨',
-      label: 'Ambiente',
+      label: t('Ambiente'),
       value,
       advice:
         decor === 0
-          ? 'Kahle Wände: Pflanzen, Lampen oder ein Aquarium aufstellen (🔨).'
-          : 'Mehr Deko aufstellen – Feinschmecker legen Wert aufs Ambiente.',
+          ? t('Kahle Wände: Pflanzen, Lampen oder ein Aquarium aufstellen (🔨).')
+          : t('Mehr Deko aufstellen – Feinschmecker legen Wert aufs Ambiente.'),
     });
   }
 
@@ -169,12 +170,12 @@ export function computeNeeds(state: SimState): Need[] {
   needs.push({
     id: 'staff',
     icon: '😊',
-    label: 'Personal',
+    label: t('Personal'),
     value: clamp(avgMorale * 1.15),
     advice:
       unhappy.length > 0
-        ? `${unhappy[0]?.name} ist unzufrieden – Gehalt erhöhen oder Team verstärken, sonst droht die Kündigung.`
-        : 'Die Stimmung im Team sinkt – faire Gehälter zahlen und Überlastung vermeiden.',
+        ? t('{name} ist unzufrieden – Gehalt erhöhen oder Team verstärken, sonst droht die Kündigung.', { name: unhappy[0]?.name })
+        : t('Die Stimmung im Team sinkt – faire Gehälter zahlen und Überlastung vermeiden.'),
   });
 
   // Cleanliness.
@@ -184,9 +185,9 @@ export function computeNeeds(state: SimState): Need[] {
     needs.push({
       id: 'clean',
       icon: '🧽',
-      label: 'Sauberkeit',
+      label: t('Sauberkeit'),
       value,
-      advice: 'Schmutzige Tische bleiben stehen – mehr Kellner zum Abräumen.',
+      advice: t('Schmutzige Tische bleiben stehen – mehr Kellner zum Abräumen.'),
     });
   }
   return needs;

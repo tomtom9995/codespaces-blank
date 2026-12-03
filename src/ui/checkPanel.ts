@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { imageTarget, wishText } from '../sim/regulars';
 import { computeNeeds } from '../sim/advisor';
 import { LOCATIONS, SEGMENTS } from '../sim/content';
@@ -13,18 +14,18 @@ type Tab = 'check' | 'city' | 'voices' | 'regulars' | 'bookings' | 'goals';
 
 /** 📊 Restaurant-Check: needs bars with advice, guest voices, marketing, goals. */
 export function mountCheckPanel(root: HTMLElement) {
-  const sheet = mountSheet(root, '📊 Restaurant-Check');
+  const sheet = mountSheet(root, t('📊 Restaurant-Check'));
   let tab: Tab = 'check';
   let sim: SimState | null = null;
   let lastKey = '';
   const bar = tabs<Tab>(
     [
-      ['check', 'Was fehlt?'],
-      ['city', 'Stadt'],
-      ['voices', 'Gäste'],
-      ['regulars', 'Stamm'],
-      ['bookings', 'Buch'],
-      ['goals', 'Ziele'],
+      ['check', t('Was fehlt?')],
+      ['city', t('Stadt')],
+      ['voices', t('Gäste')],
+      ['regulars', t('Stamm')],
+      ['bookings', t('Buch')],
+      ['goals', t('Ziele')],
     ],
     (t) => {
       tab = t;
@@ -37,11 +38,11 @@ export function mountCheckPanel(root: HTMLElement) {
 
   const renderCheck = (s: SimState) => {
     const needs = computeNeeds(s).sort((a, b) => a.value - b.value);
-    content.append(el('div', 'panel-foot', 'Wie bei einer Lebenssimulation: Je voller die Leiste, desto besser. Rote Leisten zuerst angehen.'));
+    content.append(el('div', 'panel-foot', t('Wie bei einer Lebenssimulation: Je voller die Leiste, desto besser. Rote Leisten zuerst angehen.')));
     const queued = s.groups.filter((g) => g.phase === 'arriving' || g.phase === 'waiting');
     if (queued.length > 0) {
       const n = queued.reduce((a, g) => a + g.size, 0);
-      content.append(el('div', 'need-advice warn', `🚶 Vor der Tür warten ${queued.length} ${queued.length === 1 ? 'Gruppe' : 'Gruppen'} (${n} Gäste).`));
+      content.append(el('div', 'need-advice warn', t('🚶 Vor der Tür warten {queued} {queued2} ({n} Gäste).', { queued: queued.length, queued2: queued.length === 1 ? t('Gruppe') : t('Gruppen'), n })));
     }
     for (const n of needs) {
       const row = el('div', 'need-row');
@@ -56,7 +57,7 @@ export function mountCheckPanel(root: HTMLElement) {
   const renderVoices = (s: SimState) => {
     const loc = LOCATIONS[s.setup.location];
     const mix = el('div', 'panel-section');
-    mix.append(el('div', 'row-title', `Publikum in ${loc.name}`));
+    mix.append(el('div', 'row-title', t('Publikum in {name}', { name: loc.name })));
     for (const [id, share] of Object.entries(loc.mix) as [keyof typeof SEGMENTS, number][]) {
       const seg = SEGMENTS[id];
       const line = el('div', 'mix-line');
@@ -67,12 +68,12 @@ export function mountCheckPanel(root: HTMLElement) {
       el(
         'div',
         'row-sub',
-        'Sparfüchse achten auf Preise, Feinschmecker auf Qualität und Ambiente.',
+        t('Sparfüchse achten auf Preise, Feinschmecker auf Qualität und Ambiente.'),
       ),
     );
     content.append(mix);
-    content.append(el('div', 'section-title', 'Was Gäste sagen'));
-    if (s.feedback.length === 0) content.append(el('div', 'empty-hint', 'Noch keine Stimmen – warte auf die ersten Gäste.'));
+    content.append(el('div', 'section-title', t('Was Gäste sagen')));
+    if (s.feedback.length === 0) content.append(el('div', 'empty-hint', t('Noch keine Stimmen – warte auf die ersten Gäste.')));
     for (const f of s.feedback) {
       const q = el('div', `voice ${f.good ? 'good' : 'bad'}`);
       q.append(el('span', 'voice-icon', SEGMENTS[f.segment].icon), el('span', '', `„${f.text}“`));
@@ -84,79 +85,79 @@ export function mountCheckPanel(root: HTMLElement) {
     const st = s.story;
     const box = el('div', 'panel-section');
     const repLine = el('div', 'need-head');
-    repLine.append(el('span', 'need-label', `🏙️ Ruf ${Math.round(st.reputation)}`), meter(st.reputation / 100));
-    box.append(repLine, el('div', 'row-sub', 'Der Ruf in der Stadt bestimmt, wie viele Leute überhaupt von dir hören. Er folgt langsam deiner Bewertung – und deinen Entscheidungen.'));
+    repLine.append(el('span', 'need-label', t('🏙️ Ruf {reputation}', { reputation: Math.round(st.reputation) })), meter(st.reputation / 100));
+    box.append(repLine, el('div', 'row-sub', t('Der Ruf in der Stadt bestimmt, wie viele Leute überhaupt von dir hören. Er folgt langsam deiner Bewertung – und deinen Entscheidungen.')));
     const img = el('div', 'image-scale');
     const knob = el('span', 'image-knob');
     knob.style.left = `${Math.round(((st.image + 1) / 2) * 100)}%`;
-    img.append(el('span', '', '🍟 Imbiss'), el('span', '', '🍷 Feinschmecker'), knob);
-    box.append(el('div', 'row-title', 'Image'), img, el('div', 'row-sub', 'Imbiss-Image zieht Sparfüchse, Feinschmecker-Image zieht Genießer an.'));
+    img.append(el('span', '', t('🍟 Imbiss')), el('span', '', t('🍷 Feinschmecker')), knob);
+    box.append(el('div', 'row-title', t('Image')), img, el('div', 'row-sub', t('Imbiss-Image zieht Sparfüchse, Feinschmecker-Image zieht Genießer an.')));
     content.append(box);
     const mods = activeModifiers(s);
-    content.append(el('div', 'section-title', 'Laufende Effekte'));
-    if (mods.length === 0) content.append(el('div', 'empty-hint', 'Keine.'));
+    content.append(el('div', 'section-title', t('Laufende Effekte')));
+    if (mods.length === 0) content.append(el('div', 'empty-hint', t('Keine.')));
     for (const m of mods) {
       const parts: string[] = [];
-      if (m.traffic) parts.push(`Andrang ${m.traffic > 1 ? '+' : '−'}${Math.round(Math.abs(m.traffic - 1) * 100)} %`);
-      if (m.foodCost) parts.push(`Einsatz ${m.foodCost > 1 ? '+' : '−'}${Math.round(Math.abs(m.foodCost - 1) * 100)} %`);
-      if (m.quality) parts.push(`Qualität ${m.quality > 0 ? '+' : '−'}`);
-      if (m.rent) parts.push(`Miete +${Math.round((m.rent - 1) * 100)} %`);
-      if (m.dailyCost) parts.push(m.dailyCost > 0 ? `${m.dailyCost} €/Tag` : `+${-m.dailyCost} €/Tag`);
-      if (m.satisfaction) parts.push(`Zufriedenheit ${m.satisfaction > 0 ? '+' : '−'}`);
-      const left = m.until > 9000 ? 'dauerhaft' : `noch ${m.until - s.day + 1} Tage`;
+      if (m.traffic) parts.push(t('Andrang {n}{n2} %', { n: m.traffic > 1 ? '+' : '−', n2: Math.round(Math.abs(m.traffic - 1) * 100) }));
+      if (m.foodCost) parts.push(t('Einsatz {n}{n2} %', { n: m.foodCost > 1 ? '+' : '−', n2: Math.round(Math.abs(m.foodCost - 1) * 100) }));
+      if (m.quality) parts.push(t('Qualität {n}', { n: m.quality > 0 ? '+' : '−' }));
+      if (m.rent) parts.push(t('Miete +{n} %', { n: Math.round((m.rent - 1) * 100) }));
+      if (m.dailyCost) parts.push(m.dailyCost > 0 ? t('{dailyCost} €/Tag', { dailyCost: m.dailyCost }) : t('+{dailyCost} €/Tag', { dailyCost: -m.dailyCost }));
+      if (m.satisfaction) parts.push(t('Zufriedenheit {n}', { n: m.satisfaction > 0 ? '+' : '−' }));
+      const left = m.until > 9000 ? 'dauerhaft' : t('noch {n} Tage', { n: m.until - s.day + 1 });
       const row = el('div', 'row dish-row');
       const main = el('div', 'row-main');
       main.append(el('div', 'row-title', `${m.icon} ${m.label}`), el('div', 'row-sub', `${parts.join(' · ')} · ${left}`));
       row.append(main);
       content.append(row);
     }
-    content.append(el('div', 'section-title', 'Chronik'));
-    if (st.log.length === 0) content.append(el('div', 'empty-hint', 'Noch ist nichts passiert.'));
+    content.append(el('div', 'section-title', t('Chronik')));
+    if (st.log.length === 0) content.append(el('div', 'empty-hint', t('Noch ist nichts passiert.')));
     for (const n of st.log) {
       const q = el('div', 'voice');
-      q.append(el('span', 'voice-icon', n.icon), el('span', '', `Tag ${n.day}: ${n.text}`));
+      q.append(el('span', 'voice-icon', n.icon), el('span', '', t('Tag {day}: {text}', { day: n.day, text: n.text })));
       content.append(q);
     }
   };
 
   const renderBookings = (s: SimState) => {
     content.append(
-      el('div', 'panel-foot', 'Reservierungen kommen telefonisch – mehr bei guter Bewertung, am Wochenende und mit Gourmet-Werbung. Der Tisch wird 30 Minuten vorher freigehalten.'),
+      el('div', 'panel-foot', t('Reservierungen kommen telefonisch – mehr bei guter Bewertung, am Wochenende und mit Gourmet-Werbung. Der Tisch wird 30 Minuten vorher freigehalten.')),
     );
-    if (s.reservations.length === 0) content.append(el('div', 'empty-hint', 'Heute keine Reservierungen.'));
+    if (s.reservations.length === 0) content.append(el('div', 'empty-hint', t('Heute keine Reservierungen.')));
     const label: Record<string, string> = {
       booked: '📞 gebucht',
-      held: '📅 Tisch freigehalten',
-      arrived: '🚶 ist da',
+      held: t('📅 Tisch freigehalten'),
+      arrived: t('🚶 ist da'),
       seated: '✅ sitzt',
-      noShow: '❌ nicht erschienen',
+      noShow: t('❌ nicht erschienen'),
       left: '😤 wieder gegangen',
     };
     for (const r of s.reservations) {
       const row = el('div', 'row dish-row');
       const main = el('div', 'row-main');
-      main.append(el('div', 'row-title', `${formatHour(r.hour)} · ${r.name}`), el('div', 'row-sub', `${r.size} Personen · ${SEGMENTS[r.segment].icon} ${SEGMENTS[r.segment].name}`));
+      main.append(el('div', 'row-title', `${formatHour(r.hour)} · ${r.name}`), el('div', 'row-sub', t('{size} Personen · {icon} {name}', { size: r.size, icon: SEGMENTS[r.segment].icon, name: SEGMENTS[r.segment].name })));
       row.append(main, el('div', `badge ${r.status === 'noShow' || r.status === 'left' ? 'bad' : 'ok'}`, label[r.status] ?? r.status));
       content.append(row);
     }
   };
 
   const renderRegulars = (s: SimState) => {
-    content.append(el('div', 'panel-foot', 'Stammgäste kommen immer wieder. Erfüllst du ihre Wünsche, werden sie treuer – und bringen Freunde mit.'));
+    content.append(el('div', 'panel-foot', t('Stammgäste kommen immer wieder. Erfüllst du ihre Wünsche, werden sie treuer – und bringen Freunde mit.')));
     for (const r of s.regulars) {
       const row = el('div', 'loan-row');
       const daysLeft = r.wish ? Math.max(0, 7 - (s.day - r.wish.since)) : 0;
       row.append(
         el('div', 'row-title', `${r.icon} ${r.name}`),
-        el('div', 'row-sub', `Treue ${'❤️'.repeat(r.loyalty)}${'🤍'.repeat(5 - r.loyalty)}`),
-        el('div', `row-sub${r.wish ? ' wish' : ''}`, `${r.wish ? '💭 ' : '😊 '}${wishText(s, r)}${r.wish ? ` · noch ${daysLeft} Tage` : ''}`),
+        el('div', 'row-sub', t('Treue {loyalty}{loyalty2}', { loyalty: '❤️'.repeat(r.loyalty), loyalty2: '🤍'.repeat(5 - r.loyalty) })),
+        el('div', `row-sub${r.wish ? ' wish' : ''}`, `${r.wish ? '💭 ' : '😊 '}${wishText(s, r)}${r.wish ? t(' · noch {daysLeft} Tage', { daysLeft }) : ''}`),
       );
       content.append(row);
     }
     // Image: where the restaurant stands and where it is heading.
     const img = s.story.image;
     const target = imageTarget(s);
-    const label = (v: number) => (v < -0.35 ? 'Imbiss' : v < -0.1 ? 'günstig' : v <= 0.1 ? 'bürgerlich' : v <= 0.35 ? 'gehoben' : 'Feinschmecker');
+    const label = (v: number) => (v < -0.35 ? t('Imbiss') : v < -0.1 ? t('günstig') : v <= 0.1 ? t('bürgerlich') : v <= 0.35 ? 'gehoben' : t('Feinschmecker'));
     const box = el('div', 'card-block');
     const scale = el('div', 'image-scale');
     const dot = el('i', 'image-dot');
@@ -165,17 +166,17 @@ export function mountCheckPanel(root: HTMLElement) {
     aim.style.left = `${((target + 1) / 2) * 100}%`;
     scale.append(aim, dot);
     box.append(
-      el('div', 'section-title', 'Image'),
+      el('div', 'section-title', t('Image')),
       el('div', 'image-ends', ''),
       scale,
-      el('div', 'row-sub', `🍟 Imbiss ←→ Feinschmecker 🎩 · jetzt: ${label(img)}, Richtung: ${label(target)}`),
-      el('div', 'row-sub', 'Zutaten und Preise ziehen dein Image langsam mit: Premium und höhere Preise → gehobener, Billigware und Kampfpreise → Imbiss.'),
+      el('div', 'row-sub', t('🍟 Imbiss ←→ Feinschmecker 🎩 · jetzt: {img}, Richtung: {target}', { img: label(img), target: label(target) })),
+      el('div', 'row-sub', t('Zutaten und Preise ziehen dein Image langsam mit: Premium und höhere Preise → gehobener, Billigware und Kampfpreise → Imbiss.')),
     );
     content.append(box);
   };
 
   const renderGoals = (s: SimState) => {
-    content.append(el('div', 'panel-foot', `${GOALS.filter((g) => s.goals.includes(g.id)).length} von ${GOALS.length} Zielen erreicht`));
+    content.append(el('div', 'panel-foot', t('{g} von {gOALS} Zielen erreicht', { g: GOALS.filter((g) => s.goals.includes(g.id)).length, gOALS: GOALS.length })));
     for (const g of GOALS) {
       const done = s.goals.includes(g.id);
       const row = el('div', `goal ${done ? 'done' : ''}`);

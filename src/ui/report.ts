@@ -1,3 +1,4 @@
+import { locale, t } from '../i18n';
 import { ROLE_NAMES } from '../sim/staff';
 import { COMPLAINT_LABELS } from '../sim/feedback';
 import type { DayReport } from '../sim/state';
@@ -12,8 +13,7 @@ import { tabs } from './tabs';
 import { average, compare, insights, value, weekdayOf, type Metric } from './trends';
 
 const COLORS = { good: '#2f8a4c', bad: '#c4473a', blue: '#4a7fb5', coral: '#d0654f', gold: '#c99a2e' };
-const compact = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 });
-const axisMoney = (v: number) => `${compact.format(Math.round(v))} €`;
+const axisMoney = (v: number) => new Intl.NumberFormat(locale(), { style: 'currency', currency: 'EUR', notation: 'compact', maximumFractionDigits: 1 }).format(Math.round(v));
 
 /** "▲ 12 %" chip against the previous day; `lowerIsBetter` flips the colour (lost guests). */
 function trendChip(history: readonly DayReport[], m: Metric, lowerIsBetter = false): HTMLElement | null {
@@ -21,12 +21,12 @@ function trendChip(history: readonly DayReport[], m: Metric, lowerIsBetter = fal
   if (n < 2) return null;
   const cur = value(history[n - 1]!, m);
   const prev = value(history[n - 2]!, m);
-  const t = compare(cur, prev);
-  const good = t.dir === 'flat' ? '' : (t.dir === 'up') !== lowerIsBetter ? 'good' : 'bad';
-  const arrow = t.dir === 'up' ? '▲' : t.dir === 'down' ? '▼' : '▶';
-  const amount = t.pct !== null && Math.abs(t.pct) < 10 ? `${Math.round(Math.abs(t.pct) * 100)} %` : String(Math.round(Math.abs(t.delta)));
-  const chip = el('span', `trend ${good}`, t.dir === 'flat' ? '▶ gleich' : `${arrow} ${amount}`);
-  chip.title = 'gegenüber gestern';
+  const tv = compare(cur, prev);
+  const good = tv.dir === 'flat' ? '' : (tv.dir === 'up') !== lowerIsBetter ? 'good' : 'bad';
+  const arrow = tv.dir === 'up' ? '▲' : tv.dir === 'down' ? '▼' : '▶';
+  const amount = tv.pct !== null && Math.abs(tv.pct) < 10 ? `${Math.round(Math.abs(tv.pct) * 100)} %` : String(Math.round(Math.abs(tv.delta)));
+  const chip = el('span', `trend ${good}`, tv.dir === 'flat' ? '▶ gleich' : `${arrow} ${amount}`);
+  chip.title = t('gegenüber gestern');
   return chip;
 }
 
@@ -43,10 +43,10 @@ function marketingLines(r: DayReport): HTMLElement[] {
       el(
         'div',
         `report-sub ${net >= 0 ? 'good' : 'bad'}`,
-        `📣 Werbung brachte ca. ${Math.round(a.guests)} Gäste und ${formatMoney(a.revenue)} Umsatz${r.marketing > 0 ? ` – nach Wareneinsatz ${net >= 0 ? `${formatMoney(net)} mehr, als sie kostet` : `${formatMoney(-net)} weniger, als sie kostet`}` : ''}.`,
+        t('📣 Werbung brachte ca. {guests} Gäste und {revenue} Umsatz{net}.', { guests: Math.round(a.guests), revenue: formatMoney(a.revenue), net: r.marketing > 0 ? t(' – nach Wareneinsatz {net}', { net: net >= 0 ? t('{money} mehr, als sie kostet', { money: formatMoney(net) }) : t('{money} weniger, als sie kostet', { money: formatMoney(-net) }) }) : '' }),
       ),
     );
-    if (a.lost >= 1) out.push(el('div', 'report-sub bad', `  Davon gingen ca. ${Math.round(a.lost)} wieder – die Tische waren voll oder es dauerte zu lange. Mehr Werbung hilft dann nicht.`));
+    if (a.lost >= 1) out.push(el('div', 'report-sub bad', t('  Davon gingen ca. {lost} wieder – die Tische waren voll oder es dauerte zu lange. Mehr Werbung hilft dann nicht.', { lost: Math.round(a.lost) })));
   }
   const p = r.promos;
   if (p && (p.guests >= 0.5 || p.discount > 0)) {
@@ -54,10 +54,10 @@ function marketingLines(r: DayReport): HTMLElement[] {
       el(
         'div',
         `report-sub ${p.revenue * margin - p.discount >= 0 ? 'good' : 'bad'}`,
-        `🏷️ Aktionen: ca. ${Math.round(p.guests)} Gäste extra, ${formatMoney(p.revenue)} Umsatz, Rabatt ${formatMoney(p.discount)}.`,
+        t('🏷️ Aktionen: ca. {guests} Gäste extra, {revenue} Umsatz, Rabatt {discount}.', { guests: Math.round(p.guests), revenue: formatMoney(p.revenue), discount: formatMoney(p.discount) }),
       ),
     );
-    if (p.lost >= 1) out.push(el('div', 'report-sub bad', `  Ca. ${Math.round(p.lost)} Aktionsgäste fanden keinen Platz – zur Stoßzeit verpufft der Rabatt.`));
+    if (p.lost >= 1) out.push(el('div', 'report-sub bad', t('  Ca. {lost} Aktionsgäste fanden keinen Platz – zur Stoßzeit verpufft der Rabatt.', { lost: Math.round(p.lost) })));
   }
   return out;
 }
@@ -72,16 +72,16 @@ function loadChart(r: DayReport): HTMLElement[] {
   const pct = (v: number[]) => tables.map((_, i) => Math.round((v[i] ?? 0) * 100));
   return [
     chart({
-      title: 'Auslastung im Tagesverlauf',
+      title: t('Auslastung im Tagesverlauf'),
       days: hours.map((h) => Math.floor(h) % 24),
       weekdays: [],
       kind: 'line',
       series: [
-        { name: 'Tische belegt', color: COLORS.blue, values: pct(tables) },
-        { name: 'Personal ausgelastet', color: COLORS.good, values: pct(staff) },
+        { name: t('Tische belegt'), color: COLORS.blue, values: pct(tables) },
+        { name: t('Personal ausgelastet'), color: COLORS.good, values: pct(staff) },
       ],
       format: (v) => `${Math.round(v)} %`,
-      tipLabel: (i) => `${formatHour(hours[i] ?? 0)} Uhr`,
+      tipLabel: (i) => t('{hours} Uhr', { hours: formatHour(hours[i] ?? 0) }),
       min: 0,
       max: 100,
     }),
@@ -90,13 +90,13 @@ function loadChart(r: DayReport): HTMLElement[] {
 
 export function historyView(all: readonly DayReport[], startWeekday: number, range: number, setRange: (n: number) => void): HTMLElement[] {
   const reports = all.slice(-range);
-  if (all.length < 2) return [el('p', 'modal-text', 'Ab dem zweiten Tag siehst du hier Verläufe und Trends.')];
+  if (all.length < 2) return [el('p', 'modal-text', t('Ab dem zweiten Tag siehst du hier Verläufe und Trends.'))];
   const days = reports.map((r) => r.day);
   const weekdays = reports.map((r) => weekdayOf(startWeekday, r.day));
   const ranges = el('div', 'range-chips');
   for (const n of [7, 14, 30]) {
     if (n > 7 && all.length <= n / 2) continue;
-    const b = button(`btn small${n === range ? ' active' : ''}`, `${n} Tage`, () => setRange(n));
+    const b = button(`btn small${n === range ? ' active' : ''}`, t('{n} Tage', { n }), () => setRange(n));
     ranges.append(b);
   }
   const notes = el('ul', 'insights');
@@ -105,7 +105,7 @@ export function historyView(all: readonly DayReport[], startWeekday: number, ran
   const table = el('table', 'report-table');
   table.hidden = true;
   const headRow = el('tr');
-  for (const h of ['Tag', 'Umsatz', 'Gewinn', 'Gäste', 'Verl.', '★']) headRow.append(el('th', '', h));
+  for (const h of [t('Tag'), t('Umsatz'), t('Gewinn'), t('Gäste'), t('Verl.'), '★']) headRow.append(el('th', '', h));
   table.append(headRow);
   for (const r of [...reports].reverse()) {
     const row = el('tr');
@@ -119,58 +119,58 @@ export function historyView(all: readonly DayReport[], startWeekday: number, ran
     );
     table.append(row);
   }
-  const toggle = button('btn small', 'Als Tabelle', () => {
+  const toggle = button('btn small', t('Als Tabelle'), () => {
     table.hidden = !table.hidden;
-    toggle.textContent = table.hidden ? 'Als Tabelle' : 'Tabelle ausblenden';
+    toggle.textContent = table.hidden ? t('Als Tabelle') : t('Tabelle ausblenden');
   });
   return [
     ranges,
     notes,
     chart({
-      title: `Gewinn pro Tag · Ø ${formatSigned(avg)}`,
+      title: t('Gewinn pro Tag · Ø {avg}', { avg: formatSigned(avg) }),
       days,
       weekdays,
       kind: 'bars',
-      series: [{ name: 'Gewinn', color: COLORS.good, values: reports.map((r) => r.profit) }],
+      series: [{ name: t('Gewinn'), color: COLORS.good, values: reports.map((r) => r.profit) }],
       polarity: { pos: COLORS.good, neg: COLORS.bad },
       format: (v) => (v === 0 ? '0' : axisMoney(v)),
     }),
     chart({
-      title: 'Umsatz',
+      title: t('Umsatz'),
       days,
       weekdays,
       kind: 'line',
-      series: [{ name: 'Umsatz', color: COLORS.blue, values: reports.map((r) => r.revenue) }],
+      series: [{ name: t('Umsatz'), color: COLORS.blue, values: reports.map((r) => r.revenue) }],
       min: 0,
       format: axisMoney,
     }),
     chart({
-      title: 'Gäste',
+      title: t('Gäste'),
       days,
       weekdays,
       kind: 'stacked',
       series: [
-        { name: 'Bedient', color: COLORS.blue, values: reports.map((r) => r.served) },
-        { name: 'Verloren', color: COLORS.coral, values: reports.map((r) => r.lost) },
+        { name: t('Bedient'), color: COLORS.blue, values: reports.map((r) => r.served) },
+        { name: t('Verloren'), color: COLORS.coral, values: reports.map((r) => r.lost) },
       ],
       format: (v) => String(Math.round(v)),
     }),
     chart({
-      title: 'Bewertung des Tages',
+      title: t('Bewertung des Tages'),
       days,
       weekdays,
       kind: 'line',
-      series: [{ name: 'Sterne', color: COLORS.gold, values: reports.map((r) => r.dayRating) }],
+      series: [{ name: t('Sterne'), color: COLORS.gold, values: reports.map((r) => r.dayRating) }],
       min: 0,
       max: 5,
       format: (v) => `${v.toFixed(1)}★`,
     }),
     chart({
-      title: 'Kasse',
+      title: t('Kasse'),
       days,
       weekdays,
       kind: 'line',
-      series: [{ name: 'Kasse', color: COLORS.blue, values: reports.map((r) => r.cash) }],
+      series: [{ name: t('Kasse'), color: COLORS.blue, values: reports.map((r) => r.cash) }],
       format: axisMoney,
     }),
     toggle,
@@ -183,14 +183,14 @@ function complaintLines(r: DayReport): HTMLElement[] {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3);
   const out: HTMLElement[] = [
-    el('div', 'report-sub', `Gästestimmen: ${r.praise} × Lob · Trinkgeld gesamt ${formatMoney(r.tips)}`),
+    el('div', 'report-sub', t('Gästestimmen: {praise} × Lob · Trinkgeld gesamt {tips}', { praise: r.praise, tips: formatMoney(r.tips) })),
   ];
   if (top.length > 0) {
     out.push(
       el(
         'div',
         'report-sub bad',
-        `Häufigste Beschwerden: ${top.map(([k, n]) => `${COMPLAINT_LABELS[k as keyof typeof COMPLAINT_LABELS] ?? k} (${n})`).join(', ')}`,
+        t('Häufigste Beschwerden: {n}', { n: top.map(([k, n]) => `${COMPLAINT_LABELS[k as keyof typeof COMPLAINT_LABELS] ?? k} (${n})`).join(', ') }),
       ),
     );
   }
@@ -199,22 +199,22 @@ function complaintLines(r: DayReport): HTMLElement[] {
 
 /** Team news first: quits are the one thing that must never be missed. */
 function teamLines(r: DayReport): HTMLElement[] {
-  const t = r.team;
-  if (!t) return [];
+  const tv = r.team;
+  if (!tv) return [];
   const out: HTMLElement[] = [];
-  for (const q of t.quit) {
+  for (const q of tv.quit) {
     const b = el('div', 'report-alert');
-    b.append(el('div', 'report-alert-title', `🚪 ${q.name} (${ROLE_NAMES[q.role]}) hat gekündigt`), el('div', '', `Grund: ${q.reason}`));
+    b.append(el('div', 'report-alert-title', t('🚪 {name} ({n}) hat gekündigt', { name: q.name, n: ROLE_NAMES[q.role] })), el('div', '', t('Grund: {reason}', { reason: q.reason })));
     out.push(b);
   }
   const news: string[] = [];
-  if (t.warned.length) news.push(`⚠️ ${t.warned.join(', ')} ${t.warned.length === 1 ? 'denkt' : 'denken'} an Kündigung – unter 👥 Personal reden`);
-  if (t.hired.length) news.push(`👋 Neu im Team: ${t.hired.join(', ')}`);
-  const diff = Math.round((t.morale - t.moraleBefore) * 100);
-  if (t.quit.length || news.length || Math.abs(diff) >= 3) {
-    out.push(el('div', 'section-title', '👥 Personal'));
+  if (tv.warned.length) news.push(tv.warned.length === 1 ? t('⚠️ {names} denkt an Kündigung – unter 👥 Personal reden', { names: tv.warned.join(', ') }) : t('⚠️ {names} denken an Kündigung – unter 👥 Personal reden', { names: tv.warned.join(', ') }));
+  if (tv.hired.length) news.push(t('👋 Neu im Team: {n}', { n: tv.hired.join(', ') }));
+  const diff = Math.round((tv.morale - tv.moraleBefore) * 100);
+  if (tv.quit.length || news.length || Math.abs(diff) >= 3) {
+    out.push(el('div', 'section-title', t('👥 Personal')));
     for (const n of news) out.push(el('div', `report-sub${n.startsWith('⚠️') ? ' bad' : ''}`, n));
-    out.push(line0('Stimmung im Team', `${Math.round(t.morale * 100)} % ${diff > 0 ? `▲ +${diff}` : diff < 0 ? `▼ ${diff}` : '•'}`, diff < -2 ? 'bad' : ''));
+    out.push(line0(t('Stimmung im Team'), `${Math.round(tv.morale * 100)} % ${diff > 0 ? `▲ +${diff}` : diff < 0 ? `▼ ${diff}` : '•'}`, diff < -2 ? 'bad' : ''));
   }
   return out;
 }
@@ -223,15 +223,15 @@ function teamLines(r: DayReport): HTMLElement[] {
 function branchLines(r: DayReport): HTMLElement[] {
   const b = r.branches ?? [];
   if (b.length === 0) return [];
-  const out: HTMLElement[] = [el('div', 'section-title', '🏬 Filialen')];
+  const out: HTMLElement[] = [el('div', 'section-title', t('🏬 Filialen'))];
   for (const x of b) {
     out.push(el('div', `report-line ${x.profit >= 0 ? '' : 'bad'}`));
     const row = out.at(-1)!;
-    row.append(el('span', '', `${x.name} (${x.served} Gäste)`), el('span', '', formatSigned(x.profit)));
-    if (x.cash < 0) out.push(el('div', 'report-sub bad', `⚠️ ${x.name} ist im Minus – Geld überweisen, sonst droht die Schließung.`));
+    row.append(el('span', '', t('{name} ({served} Gäste)', { name: x.name, served: x.served })), el('span', '', formatSigned(x.profit)));
+    if (x.cash < 0) out.push(el('div', 'report-sub bad', t('⚠️ {name} ist im Minus – Geld überweisen, sonst droht die Schließung.', { name: x.name })));
   }
   const total = r.cash + b.reduce((a, x) => a + x.cash, 0);
-  out.push(line0('Firmenkasse gesamt', formatMoney(total), 'total'));
+  out.push(line0(t('Firmenkasse gesamt'), formatMoney(total), 'total'));
   return out;
 }
 
@@ -255,22 +255,22 @@ export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame
   return {
     /** `history` = all stored reports (the last one is today's). */
     showDay(r: DayReport, history: readonly DayReport[] = [r], startWeekday = 0) {
-      const t = tabs<'today' | 'history'>(
+      const tv = tabs<'today' | 'history'>(
         [
-          ['today', 'Heute'],
-          ['history', 'Verlauf & Trends'],
+          ['today', t('Heute')],
+          ['history', t('Verlauf & Trends')],
         ],
         (id) => {
           tab = id;
           render();
         },
       );
-      const next = button('btn big good wide', 'Nächster Tag ▶', () => {
+      const next = button('btn big good wide', t('Nächster Tag ▶'), () => {
         modal.close();
         h.onNextDay();
       });
       const render = () => {
-        t.set(tab);
+        tv.set(tab);
         const body =
           tab === 'today'
             ? today()
@@ -278,38 +278,38 @@ export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame
                 range = n;
                 render();
               });
-        modal.card.replaceChildren(el('div', 'modal-title', `Tagesbericht – Tag ${r.day}`), t.el, ...body, next);
+        modal.card.replaceChildren(el('div', 'modal-title', t('Tagesbericht – Tag {day}', { day: r.day })), tv.el, ...body, next);
       };
       const today = (): HTMLElement[] => [
         ...teamLines(r),
-        line('Umsatz', formatMoney(r.revenue), '', trendChip(history, 'revenue')),
-        ...((r.barRevenue ?? 0) > 0 ? [line('  davon Bar 🍸', formatMoney(r.barRevenue), 'sub-line')] : []),
+        line(t('Umsatz'), formatMoney(r.revenue), '', trendChip(history, 'revenue')),
+        ...((r.barRevenue ?? 0) > 0 ? [line(t('  davon Bar 🍸'), formatMoney(r.barRevenue), 'sub-line')] : []),
         ...((r.deliveryOrders ?? 0) > 0
-          ? [line(`  davon Lieferdienst 🛵 (${r.deliveryOrders}×)`, formatMoney(r.deliveryRevenue), 'sub-line')]
+          ? [line(t('  davon Lieferdienst 🛵 ({deliveryOrders}×)', { deliveryOrders: r.deliveryOrders }), formatMoney(r.deliveryRevenue), 'sub-line')]
           : []),
-        ...(r.tipsHouse > 0 ? [line('Trinkgeld (Haus)', formatSigned(r.tipsHouse))] : []),
-        ...(r.annex !== 0 ? [line('Ladenlokal nebenan', formatSigned(r.annex))] : []),
-        ...(r.club !== 0 ? [line(`Keller-Club (${r.clubGuests} Gäste)`, formatSigned(r.club))] : []),
-        line('Wareneinsatz', formatSigned(-r.foodCost)),
-        line('Löhne', formatSigned(-r.wages)),
-        line('Miete', formatSigned(-r.rent)),
-        ...(r.marketing > 0 ? [line('Werbung', formatSigned(-r.marketing))] : []),
+        ...(r.tipsHouse > 0 ? [line(t('Trinkgeld (Haus)'), formatSigned(r.tipsHouse))] : []),
+        ...(r.annex !== 0 ? [line(t('Ladenlokal nebenan'), formatSigned(r.annex))] : []),
+        ...(r.club !== 0 ? [line(t('Keller-Club ({clubGuests} Gäste)', { clubGuests: r.clubGuests }), formatSigned(r.club))] : []),
+        line(t('Wareneinsatz'), formatSigned(-r.foodCost)),
+        line(t('Löhne'), formatSigned(-r.wages)),
+        line(t('Miete'), formatSigned(-r.rent)),
+        ...(r.marketing > 0 ? [line(t('Werbung'), formatSigned(-r.marketing))] : []),
         ...marketingLines(r),
-        ...(r.cardFees > 0 ? [line('Kartenzahlung', formatSigned(-r.cardFees))] : []),
-        ...(r.story !== 0 ? [line('Sonstiges (Story, Aktionen)', formatSigned(r.story))] : []),
-        ...((r.loanInterest ?? 0) > 0 ? [line('Zinsen (Kredit, Dispo)', formatSigned(-r.loanInterest))] : []),
-        ...((r.contracts ?? 0) > 0 ? [line('Lieferverträge & Folgen', formatSigned(-r.contracts))] : []),
-        ...((r.deliveryFees ?? 0) > 0 ? [line('Liefer-App (Provision, Verpackung)', formatSigned(-r.deliveryFees))] : []),
-        ...((r.training ?? 0) > 0 ? [line('Weiterbildung 🎓', formatSigned(-r.training))] : []),
-        ...((r.outdoor ?? 0) > 0 ? [line('Draußen (Gebühr, Heizung, Licht)', formatSigned(-(r.outdoor ?? 0)))] : []),
-        line('Gewinn', formatSigned(r.profit), r.profit >= 0 ? 'good total' : 'bad total', trendChip(history, 'profit')),
-        line('Gäste bedient', String(r.served), '', trendChip(history, 'served')),
-        line('Gäste verloren', String(r.lost), r.lost > 0 ? 'bad' : '', trendChip(history, 'lost', true)),
-        line('Heute', `${stars(r.dayRating)} ${ratingText(r.dayRating)}`, '', trendChip(history, 'dayRating')),
-        line('Bewertung', `${stars(r.rating)} ${ratingText(r.rating)}`, 'total'),
-        ...((r.loanIn ?? 0) > 0 ? [line('Geld aufgenommen', formatSigned(r.loanIn))] : []),
-        ...((r.loanRepay ?? 0) > 0 ? [line('Tilgung', formatSigned(-r.loanRepay))] : []),
-        line('Kasse', formatMoney(r.cash), r.cash < 0 ? 'bad' : ''),
+        ...(r.cardFees > 0 ? [line(t('Kartenzahlung'), formatSigned(-r.cardFees))] : []),
+        ...(r.story !== 0 ? [line(t('Sonstiges (Story, Aktionen)'), formatSigned(r.story))] : []),
+        ...((r.loanInterest ?? 0) > 0 ? [line(t('Zinsen (Kredit, Dispo)'), formatSigned(-r.loanInterest))] : []),
+        ...((r.contracts ?? 0) > 0 ? [line(t('Lieferverträge & Folgen'), formatSigned(-r.contracts))] : []),
+        ...((r.deliveryFees ?? 0) > 0 ? [line(t('Liefer-App (Provision, Verpackung)'), formatSigned(-r.deliveryFees))] : []),
+        ...((r.training ?? 0) > 0 ? [line(t('Weiterbildung 🎓'), formatSigned(-r.training))] : []),
+        ...((r.outdoor ?? 0) > 0 ? [line(t('Draußen (Gebühr, Heizung, Licht)'), formatSigned(-(r.outdoor ?? 0)))] : []),
+        line(t('Gewinn'), formatSigned(r.profit), r.profit >= 0 ? 'good total' : 'bad total', trendChip(history, 'profit')),
+        line(t('Gäste bedient'), String(r.served), '', trendChip(history, 'served')),
+        line(t('Gäste verloren'), String(r.lost), r.lost > 0 ? 'bad' : '', trendChip(history, 'lost', true)),
+        line(t('Heute'), `${stars(r.dayRating)} ${ratingText(r.dayRating)}`, '', trendChip(history, 'dayRating')),
+        line(t('Bewertung'), `${stars(r.rating)} ${ratingText(r.rating)}`, 'total'),
+        ...((r.loanIn ?? 0) > 0 ? [line(t('Geld aufgenommen'), formatSigned(r.loanIn))] : []),
+        ...((r.loanRepay ?? 0) > 0 ? [line(t('Tilgung'), formatSigned(-r.loanRepay))] : []),
+        line(t('Kasse'), formatMoney(r.cash), r.cash < 0 ? 'bad' : ''),
         ...branchLines(r),
         ...(r.notes ?? []).map((n) => el('div', 'report-sub bad', n)),
         ...complaintLines(r),
@@ -321,17 +321,17 @@ export function mountReport(root: HTMLElement, h: { onNextDay(): void; onNewGame
     },
     showGameOver(r: DayReport | undefined, days: number, reason: 'loss' | 'insolvency' | null = 'loss') {
       modal.card.replaceChildren(
-        el('div', 'modal-title', 'Pleite! 😵'),
+        el('div', 'modal-title', t('Pleite! 😵')),
         el(
           'p',
           'modal-text',
           reason === 'insolvency'
-            ? 'Das Konto lag zwei Nächte weit über dem Dispo-Limit – die Bank hat gekündigt. Insolvenz.'
-            : 'Drei Tage in Folge mit Verlust – das Restaurant muss schließen.',
+            ? t('Das Konto lag zwei Nächte weit über dem Dispo-Limit – die Bank hat gekündigt. Insolvenz.')
+            : t('Drei Tage in Folge mit Verlust – das Restaurant muss schließen.'),
         ),
-        line('Durchgehalten', `${days} Tage`),
-        ...(r ? [line('Letzter Tag', formatSigned(r.profit), 'bad'), line('Kasse', formatMoney(r.cash))] : []),
-        button('btn big good wide', 'Neues Spiel', () => {
+        line(t('Durchgehalten'), t('{days} Tage', { days })),
+        ...(r ? [line(t('Letzter Tag'), formatSigned(r.profit), 'bad'), line(t('Kasse'), formatMoney(r.cash))] : []),
+        button('btn big good wide', t('Neues Spiel'), () => {
           modal.close();
           h.onNewGame();
         }),

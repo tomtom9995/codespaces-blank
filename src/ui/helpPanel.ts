@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { BRANCH } from '../sim/branches';
 import { LEVELS } from '../sim/career';
 import { SPECIAL } from '../sim/special';
@@ -9,74 +10,74 @@ import { mountSheet } from './sheet';
 type Topic = [string, string[]];
 
 function topics(): Topic[] {
-  const levels = LEVELS.map((l) => `${l.icon} ${l.name}${Number.isFinite(l.maxTables) ? ` (bis ${l.maxTables} Tische)` : ''}`).join(' → ');
+  const levels = LEVELS.map((l) => `${l.icon} ${l.name}${Number.isFinite(l.maxTables) ? t(' (bis {maxTables} Tische)', { maxTables: l.maxTables }) : ''}`).join(' → ');
   return [
     [
-      '🎯 Worum geht es?',
+      t('🎯 Worum geht es?'),
       [
-        'Du führst ein Restaurant – vom kleinen Lokal bis zur Institution der Stadt. Das Ziel: zufriedene Gäste, schwarze Zahlen und die nächste Karrierestufe.',
-        `Die Stufen: ${levels}. Welche drei Ziele dich zur nächsten Stufe bringen, siehst du, wenn du oben die Bewertung (★) antippst – dort öffnet sich „🎯 Dein Weg“.`,
-        'Pleite bist du nach drei Verlusttagen in Folge mit leerer Kasse – oder wenn die Bank den Dispo kündigt.',
+        t('Du führst ein Restaurant – vom kleinen Lokal bis zur Institution der Stadt. Das Ziel: zufriedene Gäste, schwarze Zahlen und die nächste Karrierestufe.'),
+        t('Die Stufen: {levels}. Welche drei Ziele dich zur nächsten Stufe bringen, siehst du, wenn du oben die Bewertung (★) antippst – dort öffnet sich „🎯 Dein Weg“.', { levels }),
+        t('Pleite bist du nach drei Verlusttagen in Folge mit leerer Kasse – oder wenn die Bank den Dispo kündigt.'),
       ],
     ],
     [
-      '💰 Geld & Kosten',
+      t('💰 Geld & Kosten'),
       [
-        'Jeden Tag kosten Löhne, Miete und Werbung Geld – auch ohne Gäste. In „🎯 Dein Weg“ (★ oben antippen) steht unter „Fixkosten pro Tag“, wie viele Gäste du täglich brauchst, um sie zu decken.',
-        'Wer zu schnell ausbaut, wird von den Fixkosten gefressen. Erst wenn die Tage zuverlässig Gewinn bringen, lohnt sich der nächste Tisch, Koch oder Ausbau.',
-        'Knapp bei Kasse? Unter 💰 gibt es Kredite und Lieferanten-Deals – beides kostet auf Dauer mehr, als es bringt.',
+        t('Jeden Tag kosten Löhne, Miete und Werbung Geld – auch ohne Gäste. In „🎯 Dein Weg“ (★ oben antippen) steht unter „Fixkosten pro Tag“, wie viele Gäste du täglich brauchst, um sie zu decken.'),
+        t('Wer zu schnell ausbaut, wird von den Fixkosten gefressen. Erst wenn die Tage zuverlässig Gewinn bringen, lohnt sich der nächste Tisch, Koch oder Ausbau.'),
+        t('Knapp bei Kasse? Unter 💰 gibt es Kredite und Lieferanten-Deals – beides kostet auf Dauer mehr, als es bringt.'),
       ],
     ],
     [
-      '🙂 Gäste & Bewertung',
+      t('🙂 Gäste & Bewertung'),
       [
-        'Gäste achten auf Service (Wartezeit), Essen, Preis, Ambiente und Auswahl. Die Sterne bilden sich langsam aus vielen Tagen.',
-        'Der 📊 Restaurant-Check zeigt, welches Bedürfnis gerade am meisten fehlt – das ist meist der schnellste Hebel.',
-        'Stammgäste kommen öfter, je treuer sie sind. Erfüllte Wünsche machen sie treuer.',
+        t('Gäste achten auf Service (Wartezeit), Essen, Preis, Ambiente und Auswahl. Die Sterne bilden sich langsam aus vielen Tagen.'),
+        t('Der 📊 Restaurant-Check zeigt, welches Bedürfnis gerade am meisten fehlt – das ist meist der schnellste Hebel.'),
+        t('Stammgäste kommen öfter, je treuer sie sind. Erfüllte Wünsche machen sie treuer.'),
       ],
     ],
     [
-      '👥 Personal',
+      t('👥 Personal'),
       [
-        'Kellner nehmen Bestellungen auf und bringen das Essen, Köche kochen – ein Koch pro Herd. Faustregel: ein Kellner und ein Koch pro drei Tische.',
-        'Schlechte Laune kostet Tempo und irgendwann kündigen Leute. Pausen, Gehaltserhöhungen und Trinkgeld helfen.',
-        'Über die Bildungspyramide (Mitarbeiter antippen) werden Leute besser: Basis → Fach → Meister.',
+        t('Kellner nehmen Bestellungen auf und bringen das Essen, Köche kochen – ein Koch pro Herd. Faustregel: ein Kellner und ein Koch pro drei Tische.'),
+        t('Schlechte Laune kostet Tempo und irgendwann kündigen Leute. Pausen, Gehaltserhöhungen und Trinkgeld helfen.'),
+        t('Über die Bildungspyramide (Mitarbeiter antippen) werden Leute besser: Basis → Fach → Meister.'),
       ],
     ],
     [
-      '🔨 Bauen & Platz',
+      t('🔨 Bauen & Platz'),
       [
-        'Tische kommen immer als Set mit Stühlen. Gäste und Personal brauchen Wege – jeder Stuhl muss erreichbar sein, sonst wird er rot markiert.',
-        'Zu eng? Im Bau-Modus räumt 🧹 „Aufräumen“ die Möbel automatisch platzsparend in Reihen.',
-        'Ausgegraute Einrichtung (Bar, Brunnen, Regale) steht schon da und wird gegen Geld freigeschaltet. Das kleine Lokal vom Start kannst du später gegen ein größeres tauschen (Umzug unter „🎯 Dein Weg“).',
+        t('Tische kommen immer als Set mit Stühlen. Gäste und Personal brauchen Wege – jeder Stuhl muss erreichbar sein, sonst wird er rot markiert.'),
+        t('Zu eng? Im Bau-Modus räumt 🧹 „Aufräumen“ die Möbel automatisch platzsparend in Reihen.'),
+        t('Ausgegraute Einrichtung (Bar, Brunnen, Regale) steht schon da und wird gegen Geld freigeschaltet. Das kleine Lokal vom Start kannst du später gegen ein größeres tauschen (Umzug unter „🎯 Dein Weg“).'),
       ],
     ],
     [
-      '📋 Speisekarte',
+      t('📋 Speisekarte'),
       [
-        'Preise über dem fairen Preis schrecken ab, darunter verschenkst du Marge. „Fair“ steht unter jedem Gericht.',
-        `Das ⭐ Tagesgericht ist ${Math.round((1 - SPECIAL.price) * 100)} % günstiger, wird viel öfter bestellt und lockt ein paar Tage lang mehr Gäste – danach lohnt sich ein Wechsel.`,
-        'Neue Rezepte bringen Auswahl, schwierige brauchen gute Köche. Bessere Zutaten heben die Qualität, kosten aber mehr Einsatz.',
+        t('Preise über dem fairen Preis schrecken ab, darunter verschenkst du Marge. „Fair“ steht unter jedem Gericht.'),
+        t('Das ⭐ Tagesgericht ist {price} % günstiger, wird viel öfter bestellt und lockt ein paar Tage lang mehr Gäste – danach lohnt sich ein Wechsel.', { price: Math.round((1 - SPECIAL.price) * 100) }),
+        t('Neue Rezepte bringen Auswahl, schwierige brauchen gute Köche. Bessere Zutaten heben die Qualität, kosten aber mehr Einsatz.'),
       ],
     ],
     [
-      '🏢 Ausbau & Laden nebenan',
+      t('🏢 Ausbau & Laden nebenan'),
       [
-        'Mit den Stufen öffnen sich Terrasse, Ladenlokal nebenan, Biergarten, Keller-Club und Lieferdienst (🏢 Betrieb → Ausbau). Draußen sitzt man nur bei gutem Wetter.',
-        'Ladenlokal nebenan (ab Stufe 2): als Hinterzimmer mehr Platz für Tische (nur im kleinen Lokal), untervermietet eine feste Tageseinnahme oder als eigenes Café mehr Gewinn – dafür arbeitet eine Person aus deinem Team dort statt im Restaurant.',
-        `Ab Stufe ${BRANCH.minLevel} kannst du Filialen eröffnen (${formatMoney(BRANCH.cost)}). Eine Filialleitung führt sie (solide ab ${formatMoney(BRANCH.managerWage)} am Tag oder erfahren und teurer, dafür mit mehr Gästen); du kannst jederzeit selbst übernehmen.`,
+        t('Mit den Stufen öffnen sich Terrasse, Ladenlokal nebenan, Biergarten, Keller-Club und Lieferdienst (🏢 Betrieb → Ausbau). Draußen sitzt man nur bei gutem Wetter.'),
+        t('Ladenlokal nebenan (ab Stufe 2): als Hinterzimmer mehr Platz für Tische (nur im kleinen Lokal), untervermietet eine feste Tageseinnahme oder als eigenes Café mehr Gewinn – dafür arbeitet eine Person aus deinem Team dort statt im Restaurant.'),
+        t('Ab Stufe {minLevel} kannst du Filialen eröffnen ({cost}). Eine Filialleitung führt sie (solide ab {managerWage} am Tag oder erfahren und teurer, dafür mit mehr Gästen); du kannst jederzeit selbst übernehmen.', { minLevel: BRANCH.minLevel, cost: formatMoney(BRANCH.cost), managerWage: formatMoney(BRANCH.managerWage) }),
       ],
     ],
     [
-      '📰 Ereignisse',
+      t('📰 Ereignisse'),
       [
-        'Morgens oder zu bestimmten Uhrzeiten passieren Dinge: Lieferanten, Konkurrenz, Presse, Feste. Jede Entscheidung hat Folgen – aktive Effekte und die Chronik stehen im 📊 Restaurant-Check.',
+        t('Morgens oder zu bestimmten Uhrzeiten passieren Dinge: Lieferanten, Konkurrenz, Presse, Feste. Jede Entscheidung hat Folgen – aktive Effekte und die Chronik stehen im 📊 Restaurant-Check.'),
       ],
     ],
     [
-      '💾 Spielstand',
+      t('💾 Spielstand'),
       [
-        'Gespeichert wird nach jedem Tag und beim Verlassen automatisch. Unter ☰ Optionen kannst du den Stand als Code kopieren (Backup, anderes Gerät) und wieder laden.',
+        t('Gespeichert wird nach jedem Tag und beim Verlassen automatisch. Unter ☰ Optionen kannst du den Stand als Code kopieren (Backup, anderes Gerät) und wieder laden.'),
       ],
     ],
   ];
@@ -84,7 +85,7 @@ function topics(): Topic[] {
 
 /** „Wie funktioniert …?“ – short explanations, opened from Options and the career panel. */
 export function mountHelpPanel(root: HTMLElement) {
-  const sheet = mountSheet(root, '❓ Wie funktioniert …?');
+  const sheet = mountSheet(root, t('❓ Wie funktioniert …?'));
   let built = false;
   return {
     open(topic = 0) {

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Supplier deals and less official money, modelled on how bars and
  * restaurants are really financed:
@@ -56,9 +57,9 @@ export const DEALS: Record<DealId, DealTemplate> = {
   breweryLoan: {
     id: 'breweryLoan',
     icon: '🍺',
-    partner: 'Brauerei Hopfenstolz',
-    title: 'Brauereidarlehen',
-    pitch: '„5.000 € auf die Hand, null Zinsen. Sie schenken nur unser Bier aus – das Darlehen trinkt sich quasi von selbst ab.“',
+    partner: t('Brauerei Hopfenstolz'),
+    title: t('Brauereidarlehen'),
+    pitch: t('„5.000 € auf die Hand, null Zinsen. Sie schenken nur unser Bier aus – das Darlehen trinkt sich quasi von selbst ab.“'),
     cash: 5000,
     gear: null,
     days: 30,
@@ -73,20 +74,20 @@ export const DEALS: Record<DealId, DealTemplate> = {
     inspection: 0,
     shady: false,
     terms: [
-      'Keine Zinsen – getilgt wird über den Bierbezug',
-      'Getränke im Einkauf 15 % teurer (nur Hopfenstolz)',
-      'Mindestabnahme 30 Getränke pro Tag, sonst 3 € je fehlendes',
-      'Vorzeitiger Ausstieg: Restdarlehen + 1.500 € Vertragsstrafe',
+      t('Keine Zinsen – getilgt wird über den Bierbezug'),
+      t('Getränke im Einkauf 15 % teurer (nur Hopfenstolz)'),
+      t('Mindestabnahme 30 Getränke pro Tag, sonst 3 € je fehlendes'),
+      t('Vorzeitiger Ausstieg: Restdarlehen + 1.500 € Vertragsstrafe'),
     ],
   },
   breweryGear: {
     id: 'breweryGear',
     icon: '🚰',
-    partner: 'Brauerei Hopfenstolz',
-    title: 'Zapfanlage & Schankausstattung',
-    pitch: '„Neue Zapfanlage, Kühlung, Gläser mit Logo – alles von uns gestellt. Sie binden sich nur an unser Fass.“',
+    partner: t('Brauerei Hopfenstolz'),
+    title: t('Zapfanlage & Schankausstattung'),
+    pitch: t('„Neue Zapfanlage, Kühlung, Gläser mit Logo – alles von uns gestellt. Sie binden sich nur an unser Fass.“'),
     cash: 0,
-    gear: 'Zapfanlage, Kühlung, Logo-Gläser',
+    gear: t('Zapfanlage, Kühlung, Logo-Gläser'),
     days: 40,
     minDrinks: 35,
     shortfallFee: 4,
@@ -99,20 +100,20 @@ export const DEALS: Record<DealId, DealTemplate> = {
     inspection: 0,
     shady: false,
     terms: [
-      'Frisch gezapft: Getränke besser, Gäste zufriedener',
-      'Getränke im Einkauf 5 % teurer',
-      'Mindestabnahme 35 Getränke pro Tag, sonst 4 € je fehlendes',
-      'Ausstieg: Anlage ablösen für 4.000 €',
+      t('Frisch gezapft: Getränke besser, Gäste zufriedener'),
+      t('Getränke im Einkauf 5 % teurer'),
+      t('Mindestabnahme 35 Getränke pro Tag, sonst 4 € je fehlendes'),
+      t('Ausstieg: Anlage ablösen für 4.000 €'),
     ],
   },
   wholesale: {
     id: 'wholesale',
     icon: '🥤',
-    partner: 'Getränke Krause',
-    title: 'Werbekostenzuschuss',
-    pitch: '„2.000 € Werbekostenzuschuss und eine Kühlvitrine. Dafür kommen alle Softdrinks von uns.“',
+    partner: t('Getränke Krause'),
+    title: t('Werbekostenzuschuss'),
+    pitch: t('„2.000 € Werbekostenzuschuss und eine Kühlvitrine. Dafür kommen alle Softdrinks von uns.“'),
     cash: 2000,
-    gear: 'Kühlvitrine mit Logo',
+    gear: t('Kühlvitrine mit Logo'),
     days: 20,
     minDrinks: 15,
     shortfallFee: 2,
@@ -125,19 +126,19 @@ export const DEALS: Record<DealId, DealTemplate> = {
     inspection: 0,
     shady: false,
     terms: [
-      'Getränke im Einkauf 10 % teurer',
-      'Mindestabnahme 15 Getränke pro Tag, sonst 2 € je fehlendes',
-      'Ausstieg: Zuschuss anteilig zurück + 1.200 €',
+      t('Getränke im Einkauf 10 % teurer'),
+      t('Mindestabnahme 15 Getränke pro Tag, sonst 2 € je fehlendes'),
+      t('Ausstieg: Zuschuss anteilig zurück + 1.200 €'),
     ],
   },
   coffee: {
     id: 'coffee',
     icon: '☕',
-    partner: 'Rösterei Bohnenglück',
-    title: 'Siebträger gestellt',
-    pitch: '„Eine echte Siebträgermaschine, Wert 6.000 €. Sie zahlen nur die Bohnen – zum Festpreis.“',
+    partner: t('Rösterei Bohnenglück'),
+    title: t('Siebträger gestellt'),
+    pitch: t('„Eine echte Siebträgermaschine, Wert 6.000 €. Sie zahlen nur die Bohnen – zum Festpreis.“'),
     cash: 0,
-    gear: 'Siebträgermaschine',
+    gear: t('Siebträgermaschine'),
     days: 30,
     minDrinks: 0,
     shortfallFee: 0,
@@ -150,17 +151,17 @@ export const DEALS: Record<DealId, DealTemplate> = {
     inspection: 0,
     shady: false,
     terms: [
-      'Bessere Getränke, zufriedenere Gäste',
-      'Fester Bohnenbezug: 35 € pro Tag, auch an ruhigen Tagen',
-      'Ausstieg: Maschine ablösen für 2.500 €',
+      t('Bessere Getränke, zufriedenere Gäste'),
+      t('Fester Bohnenbezug: 35 € pro Tag, auch an ruhigen Tagen'),
+      t('Ausstieg: Maschine ablösen für 2.500 €'),
     ],
   },
   toni: {
     id: 'toni',
     icon: '🕶️',
-    partner: '„Getränke-Toni“',
-    title: 'Bargeld ohne Papierkram',
-    pitch: '„3.000 bar, keine Fragen, keine Bank. Und meine Ware ist billig – frag nicht, woher.“',
+    partner: t('„Getränke-Toni“'),
+    title: t('Bargeld ohne Papierkram'),
+    pitch: t('„3.000 bar, keine Fragen, keine Bank. Und meine Ware ist billig – frag nicht, woher.“'),
     cash: 3000,
     gear: null,
     days: 12,
@@ -175,18 +176,18 @@ export const DEALS: Record<DealId, DealTemplate> = {
     inspection: 0.04,
     shady: true,
     terms: [
-      'Zurück: 4.200 € in 12 Tagesraten à 350 € (40 % Aufschlag)',
-      'Getränke 20 % billiger – aber schlechter',
-      'Zoll oder Gesundheitsamt können vorbeischauen (Bußgeld, Ruf)',
-      'Rate verpasst? Toni schickt Leute.',
+      t('Zurück: 4.200 € in 12 Tagesraten à 350 € (40 % Aufschlag)'),
+      t('Getränke 20 % billiger – aber schlechter'),
+      t('Zoll oder Gesundheitsamt können vorbeischauen (Bußgeld, Ruf)'),
+      t('Rate verpasst? Toni schickt Leute.'),
     ],
   },
   shark: {
     id: 'shark',
     icon: '🦈',
-    partner: 'Ein „Freund“ vom Hafen',
-    title: 'Schnelles Geld',
-    pitch: '„Du siehst aus, als bräuchtest du Hilfe. 2.500 sofort. Zurück in zehn Tagen – mit etwas Dankbarkeit.“',
+    partner: t('Ein „Freund“ vom Hafen'),
+    title: t('Schnelles Geld'),
+    pitch: t('„Du siehst aus, als bräuchtest du Hilfe. 2.500 sofort. Zurück in zehn Tagen – mit etwas Dankbarkeit.“'),
     cash: 2500,
     gear: null,
     days: 10,
@@ -201,9 +202,9 @@ export const DEALS: Record<DealId, DealTemplate> = {
     inspection: 0,
     shady: true,
     terms: [
-      'Zurück: 4.000 € in 10 Tagesraten à 400 € (60 % Aufschlag)',
-      'Keine Prüfung, kein Vertrag',
-      'Rate verpasst? Dann wird es ungemütlich – für Laden und Ruf.',
+      t('Zurück: 4.000 € in 10 Tagesraten à 400 € (60 % Aufschlag)'),
+      t('Keine Prüfung, kein Vertrag'),
+      t('Rate verpasst? Dann wird es ungemütlich – für Laden und Ruf.'),
     ],
   },
 };
@@ -247,21 +248,21 @@ export function overdraftLimit(state: SimState): number {
 /** Overdraft interest per day on the negative balance. */
 export const OVERDRAFT_RATE = 0.003;
 
-function active(state: SimState): { c: Contract; t: DealTemplate }[] {
-  return state.finance.contracts.map((c) => ({ c, t: DEALS[c.deal] }));
+function active(state: SimState): { c: Contract; tv: DealTemplate }[] {
+  return state.finance.contracts.map((c) => ({ c, tv: DEALS[c.deal] }));
 }
 
 /** Purchase price factor for drinks from all running contracts. */
 export function dealDrinkCost(state: SimState): number {
-  return active(state).reduce((a, { t }) => a * t.drinkCost, 1);
+  return active(state).reduce((a, { tv }) => a * tv.drinkCost, 1);
 }
 
 export function dealDrinkQuality(state: SimState): number {
-  return active(state).reduce((a, { t }) => a + t.drinkQuality, 0);
+  return active(state).reduce((a, { tv }) => a + tv.drinkQuality, 0);
 }
 
 export function dealSatisfaction(state: SimState): number {
-  return active(state).reduce((a, { t }) => a + t.satisfaction, 0);
+  return active(state).reduce((a, { tv }) => a + tv.satisfaction, 0);
 }
 
 /** Drinks sold today (all drink recipes). */
@@ -302,26 +303,26 @@ export function acceptDeal(state: SimState, offerId: number): Contract | DealErr
   const f = state.finance;
   const offer = f.offers.find((o) => o.id === offerId);
   if (!offer) return 'notFound';
-  const t = DEALS[offer.deal];
-  if (f.contracts.some((c) => DEALS[c.deal].partner === t.partner && t.minDrinks > 0 && DEALS[c.deal].minDrinks > 0))
+  const tv = DEALS[offer.deal];
+  if (f.contracts.some((c) => DEALS[c.deal].partner === tv.partner && tv.minDrinks > 0 && DEALS[c.deal].minDrinks > 0))
     return 'dealRunning';
-  const c: Contract = { id: state.nextId++, deal: t.id, startDay: state.day, daysLeft: t.days, owed: t.repay, missed: 0, lastDrinks: 0 };
+  const c: Contract = { id: state.nextId++, deal: tv.id, startDay: state.day, daysLeft: tv.days, owed: tv.repay, missed: 0, lastDrinks: 0 };
   f.contracts.push(c);
   f.offers = f.offers.filter((o) => o.id !== offerId);
-  if (t.cash > 0) {
-    state.cash += t.cash;
-    state.dayStats.loanIn += t.cash;
+  if (tv.cash > 0) {
+    state.cash += tv.cash;
+    state.dayStats.loanIn += tv.cash;
   }
   return c;
 }
 
 /** What leaving a contract early costs right now. */
 export function exitCost(c: Contract): number {
-  const t = DEALS[c.deal];
-  if (t.repay > 0) return round2(c.owed);
+  const tv = DEALS[c.deal];
+  if (tv.repay > 0) return round2(c.owed);
   // Unpaid part of the money received, plus the penalty.
-  const unpaid = t.cash * (c.daysLeft / t.days);
-  return round2(unpaid + t.exitFee);
+  const unpaid = tv.cash * (c.daysLeft / tv.days);
+  return round2(unpaid + tv.exitFee);
 }
 
 export function cancelContract(state: SimState, id: number): true | 'notFound' | 'noCash' {
@@ -331,10 +332,10 @@ export function cancelContract(state: SimState, id: number): true | 'notFound' |
   const cost = exitCost(c);
   if (state.cash < cost) return 'noCash';
   state.cash -= cost;
-  const t = DEALS[c.deal];
-  if (t.repay > 0) {
+  const tv = DEALS[c.deal];
+  if (tv.repay > 0) {
     // Paying off a cash deal: principal is repayment, the rest interest.
-    const principalShare = t.cash / t.repay;
+    const principalShare = tv.cash / tv.repay;
     state.dayStats.loanRepay += round2(cost * principalShare);
     state.dayStats.loanInterest += round2(cost * (1 - principalShare));
   } else state.dayStats.contracts += cost;
@@ -356,52 +357,52 @@ export function settleDeals(state: SimState): DealNews[] {
   const out: DealNews[] = [];
   const ds = state.dayStats;
   const drinks = drinksToday(state);
-  for (const { c, t } of active(state)) {
+  for (const { c, tv } of active(state)) {
     c.lastDrinks = drinks;
-    if (t.minDrinks > 0 && drinks < t.minDrinks) {
-      const fee = (t.minDrinks - drinks) * t.shortfallFee;
+    if (tv.minDrinks > 0 && drinks < tv.minDrinks) {
+      const fee = (tv.minDrinks - drinks) * tv.shortfallFee;
       state.cash -= fee;
       ds.contracts += fee;
-      out.push({ icon: t.icon, text: `${t.partner}: ${t.minDrinks - drinks} Getränke unter Mindestabnahme – ${fee} € Ausgleich` });
+      out.push({ icon: tv.icon, text: t('{partner}: {drinks} Getränke unter Mindestabnahme – {fee} € Ausgleich', { partner: tv.partner, drinks: tv.minDrinks - drinks, fee }) });
     }
-    if (t.dailyFee > 0) {
-      state.cash -= t.dailyFee;
-      ds.contracts += t.dailyFee;
+    if (tv.dailyFee > 0) {
+      state.cash -= tv.dailyFee;
+      ds.contracts += tv.dailyFee;
     }
-    if (t.repay > 0 && c.owed > 0) {
-      const rate = round2(t.repay / t.days);
+    if (tv.repay > 0 && c.owed > 0) {
+      const rate = round2(tv.repay / tv.days);
       const due = Math.min(rate, c.owed);
       if (state.cash >= due) {
         state.cash -= due;
         c.owed = round2(c.owed - due);
-        const principalShare = t.cash / t.repay;
+        const principalShare = tv.cash / tv.repay;
         ds.loanRepay += round2(due * principalShare);
         ds.loanInterest += round2(due * (1 - principalShare));
       } else {
         c.missed += 1;
-        consequences(state, c, t, out);
+        consequences(state, c, tv, out);
       }
     }
-    if (t.inspection > 0 && nextFloat(state.rng) < t.inspection) {
+    if (tv.inspection > 0 && nextFloat(state.rng) < tv.inspection) {
       state.cash -= 1500;
       ds.contracts += 1500;
       state.story.reputation = Math.max(0, state.story.reputation - 10);
-      out.push({ icon: '🚔', text: 'Kontrolle! Ware ohne Papiere – 1.500 € Bußgeld, der Ruf leidet' });
+      out.push({ icon: '🚔', text: t('Kontrolle! Ware ohne Papiere – 1.500 € Bußgeld, der Ruf leidet') });
     }
     c.daysLeft -= 1;
   }
   // Finished contracts end; cash deals with debt left keep running until paid.
   state.finance.contracts = state.finance.contracts.filter((c) => {
-    const t = DEALS[c.deal];
-    if (t.repay > 0) return c.owed > 0.01;
-    if (c.daysLeft <= 0) out.push({ icon: t.icon, text: `Vertrag mit ${t.partner} ist ausgelaufen` });
+    const tv = DEALS[c.deal];
+    if (tv.repay > 0) return c.owed > 0.01;
+    if (c.daysLeft <= 0) out.push({ icon: tv.icon, text: t('Vertrag mit {partner} ist ausgelaufen', { partner: tv.partner }) });
     return c.daysLeft > 0;
   });
   return out;
 }
 
-function consequences(state: SimState, c: Contract, t: DealTemplate, out: DealNews[]): void {
-  const harsh = t.id === 'shark' ? 1.5 : 1;
+function consequences(state: SimState, c: Contract, tv: DealTemplate, out: DealNews[]): void {
+  const harsh = tv.id === 'shark' ? 1.5 : 1;
   const damage = Math.round(400 * c.missed * harsh);
   state.cash -= damage;
   state.dayStats.contracts += damage;
@@ -410,11 +411,11 @@ function consequences(state: SimState, c: Contract, t: DealTemplate, out: DealNe
   // Late fee on top of the debt.
   c.owed = round2(c.owed * 1.1);
   out.push({
-    icon: t.icon,
+    icon: tv.icon,
     text:
       c.missed === 1
-        ? `${t.partner} war „zu Besuch“: Scheibe kaputt, ${damage} € Schaden. Die Schuld wächst.`
-        : `${t.partner} wird deutlicher: ${damage} € Schaden, Gäste haben es gesehen.`,
+        ? t('{partner} war „zu Besuch“: Scheibe kaputt, {damage} € Schaden. Die Schuld wächst.', { partner: tv.partner, damage })
+        : t('{partner} wird deutlicher: {damage} € Schaden, Gäste haben es gesehen.', { partner: tv.partner, damage }),
   });
 }
 

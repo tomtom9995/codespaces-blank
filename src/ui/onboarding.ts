@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import {
   CUISINES,
   CUISINE_IDS,
@@ -47,7 +48,7 @@ export function runOnboarding(root: HTMLElement): Promise<RestaurantSetup> {
       const foot = el('div', 'ob-foot');
 
       if (step === 'location') {
-        head.append(el('h1', '', 'Wo eröffnest du?'), el('p', '', 'Der Standort bestimmt Miete, Andrang und welche Gäste kommen.'));
+        head.append(el('h1', '', t('Wo eröffnest du?')), el('p', '', t('Der Standort bestimmt Miete, Andrang und welche Gäste kommen.')));
         for (const id of LOCATION_IDS) {
           const l = LOCATIONS[id];
           const mix = el('div', 'ob-mix');
@@ -66,14 +67,14 @@ export function runOnboarding(root: HTMLElement): Promise<RestaurantSetup> {
               },
               el('div', 'ob-card-title', `${l.icon} ${l.name}`),
               el('div', 'ob-card-text', l.description),
-              el('div', 'ob-card-meta', `Miete ${formatMoney(l.rentPerDay)}/Tag · Start ${formatMoney(l.startCash)} · Andrang ${Math.round(l.traffic * 100)} %`),
+              el('div', 'ob-card-meta', t('Miete {rentPerDay}/Tag · Start {startCash} · Andrang {n} %', { rentPerDay: formatMoney(l.rentPerDay), startCash: formatMoney(l.startCash), n: Math.round(l.traffic * 100) })),
               mix,
             ),
           );
         }
-        body.append(el('div', 'ob-legend', '🪙 Sparfuchs · 🙂 Stammgast · 🎩 Feinschmecker'));
+        body.append(el('div', 'ob-legend', t('🪙 Sparfuchs · 🙂 Stammgast · 🎩 Feinschmecker')));
       } else if (step === 'cuisine') {
-        head.append(el('h1', '', 'Was kommt auf den Tisch?'), el('p', '', 'Die Küche bestimmt deine Rezepte. Weitere lernst du im Spiel dazu.'));
+        head.append(el('h1', '', t('Was kommt auf den Tisch?')), el('p', '', t('Die Küche bestimmt deine Rezepte. Weitere lernst du im Spiel dazu.')));
         for (const id of CUISINE_IDS) {
           const c = CUISINES[id];
           const sample = c.recipes.filter((r) => r.course === 'main').slice(0, 4);
@@ -91,7 +92,7 @@ export function runOnboarding(root: HTMLElement): Promise<RestaurantSetup> {
           );
         }
       } else if (step === 'look') {
-        head.append(el('h1', '', 'Welcher Look?'), el('p', '', 'Farben für Boden, Wände und Möbel. Rein optisch.'));
+        head.append(el('h1', '', t('Welcher Look?')), el('p', '', t('Farben für Boden, Wände und Möbel. Rein optisch.')));
         for (const id of THEME_IDS) {
           const t = THEMES[id];
           const sw = el('div', 'ob-swatches');
@@ -114,11 +115,11 @@ export function runOnboarding(root: HTMLElement): Promise<RestaurantSetup> {
           );
         }
       } else {
-        head.append(el('h1', '', 'Wie heißt dein Restaurant?'));
+        head.append(el('h1', '', t('Wie heißt dein Restaurant?')));
         const input = el('input', 'ob-input');
         input.type = 'text';
         input.maxLength = 28;
-        input.placeholder = 'Name eingeben';
+        input.placeholder = t('Name eingeben');
         input.value = setup.name;
         input.addEventListener('input', () => {
           setup.name = input.value;
@@ -140,18 +141,18 @@ export function runOnboarding(root: HTMLElement): Promise<RestaurantSetup> {
           el('div', '', `${l.icon} ${l.name}`),
           el('div', '', `${CUISINES[setup.cuisine].icon} ${CUISINES[setup.cuisine].name}`),
           el('div', '', `${THEMES[setup.theme].icon} ${THEMES[setup.theme].name}`),
-          el('div', '', `💰 Startkapital ${formatMoney(l.startCash)}`),
+          el('div', '', t('💰 Startkapital {startCash}', { startCash: formatMoney(l.startCash) })),
         );
         body.append(input, chips, summary);
       }
 
-      const back = button('btn', 'Zurück', () => {
+      const back = button('btn', t('Zurück'), () => {
         step = STEPS[Math.max(0, idx - 1)] ?? 'location';
         render();
       });
       back.style.visibility = idx === 0 ? 'hidden' : 'visible';
       const last = step === 'name';
-      const go = button('btn big good', last ? 'Restaurant eröffnen 🎉' : 'Weiter', () => {
+      const go = button('btn big good', last ? t('Restaurant eröffnen 🎉') : t('Weiter'), () => {
         if (!last) {
           step = STEPS[idx + 1] ?? 'name';
           if (step === 'name' && !setup.name) setup.name = NAME_SUGGESTIONS[setup.cuisine][0] ?? '';

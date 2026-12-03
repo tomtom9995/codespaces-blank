@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Shifts and sick days. Staff work the full day, an early or a late shift
  * (half shifts cost 60 % of the wage – good for covering the lunch or dinner
@@ -13,14 +14,14 @@ import { computeSeating } from './world';
 export type Shift = 'full' | 'early' | 'late';
 
 export const SHIFT_INFO: Record<Shift, { label: string; icon: string; wage: number }> = {
-  full: { label: 'Ganzer Tag', icon: '🕘', wage: 1 },
-  early: { label: 'Frühschicht', icon: '🌅', wage: 0.6 },
-  late: { label: 'Spätschicht', icon: '🌙', wage: 0.6 },
+  full: { label: t('Ganzer Tag'), icon: '🕘', wage: 1 },
+  early: { label: t('Frühschicht'), icon: '🌅', wage: 0.6 },
+  late: { label: t('Spätschicht'), icon: '🌙', wage: 0.6 },
 };
 
 /** One cell of the weekly plan. */
 export type DayPlan = Shift | 'off';
-export const OFF_INFO = { label: 'Frei', icon: '🏠', wage: 0 } as const;
+export const OFF_INFO = { label: t('Frei'), icon: '🏠', wage: 0 } as const;
 export function planInfo(p: DayPlan): { label: string; icon: string; wage: number } {
   return p === 'off' ? OFF_INFO : SHIFT_INFO[p];
 }
@@ -85,7 +86,7 @@ export function setPlanDay(state: SimState, id: number, weekday: number, plan: D
 // ------------------------------------------------------------------ demand
 /** Half of the opening hours a shift covers. */
 export type Half = 'early' | 'late';
-export const HALF_TEXT: Record<Half, string> = { early: 'früh', late: 'spät' };
+export const HALF_TEXT: Record<Half, string> = { early: t('früh'), late: t('spät') };
 
 function covers(plan: DayPlan, half: Half): boolean {
   return plan === 'full' || plan === half;
@@ -202,7 +203,7 @@ export function morningSickCalls(state: SimState): void {
     if (nextFloat(state.rng) < p) {
       s.sick = true;
       state.events.push({ type: 'staffSick', name: s.name });
-      state.story.log.unshift({ day: state.day, icon: '🤒', text: `${s.name} hat sich krankgemeldet` });
+      state.story.log.unshift({ day: state.day, icon: '🤒', text: t('{name} hat sich krankgemeldet', { name: s.name }) });
     }
   }
 }

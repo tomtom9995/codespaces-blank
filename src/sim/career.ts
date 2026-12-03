@@ -1,3 +1,4 @@
+import { euro, t } from '../i18n';
 /**
  * Career levels: start small, grow step by step. Each level has a table limit,
  * unlocks some expansions and names three clear goals for the next level.
@@ -31,20 +32,20 @@ export interface CareerLevel {
   goals: CareerGoal[];
 }
 
-const euro = (v: number) => `${Math.round(v).toLocaleString('de-DE')} €`;
+
 const stars = (v: number) => `${v.toFixed(1).replace('.', ',')} ★`;
 const count = (v: number) => Math.round(v).toLocaleString('de-DE');
 
-const rating = (target: number): CareerGoal => ({ id: `rating${target}`, label: `Bewertung ${stars(target)}`, value: (s) => s.rating, target, format: stars });
-const served = (target: number): CareerGoal => ({ id: `served${target}`, label: `${count(target)} Gäste bewirtet`, value: (s) => s.stats.guestsServed, target, format: count });
-const profit = (target: number): CareerGoal => ({ id: `profit${target}`, label: `${euro(target)} Gewinn seit Eröffnung`, value: (s) => s.totals.profit, target, format: euro });
+const rating = (target: number): CareerGoal => ({ id: `rating${target}`, label: t('Bewertung {target}', { target: stars(target) }), value: (s) => s.rating, target, format: stars });
+const served = (target: number): CareerGoal => ({ id: `served${target}`, label: t('{target} Gäste bewirtet', { target: count(target) }), value: (s) => s.stats.guestsServed, target, format: count });
+const profit = (target: number): CareerGoal => ({ id: `profit${target}`, label: t('{target} Gewinn seit Eröffnung', { target: euro(target) }), value: (s) => s.totals.profit, target, format: euro });
 
 export const LEVELS: readonly CareerLevel[] = [
   {
     level: 1,
     icon: '🌱',
-    name: 'Neueröffnung',
-    blurb: 'Ein kleines Lokal. Wenige Tische, jeder Gast zählt.',
+    name: t('Neueröffnung'),
+    blurb: t('Ein kleines Lokal. Wenige Tische, jeder Gast zählt.'),
     maxTables: 5,
     unlocks: [],
     goals: [rating(3.3), served(150), profit(1000)],
@@ -52,8 +53,8 @@ export const LEVELS: readonly CareerLevel[] = [
   {
     level: 2,
     icon: '💬',
-    name: 'Geheimtipp',
-    blurb: 'Die Leute reden über dich. Mehr Tische, Terrasse und der Laden nebenan.',
+    name: t('Geheimtipp'),
+    blurb: t('Die Leute reden über dich. Mehr Tische, Terrasse und der Laden nebenan.'),
     maxTables: 8,
     unlocks: ['terrace', 'annex'],
     goals: [rating(3.5), served(400), profit(2000)],
@@ -61,8 +62,8 @@ export const LEVELS: readonly CareerLevel[] = [
   {
     level: 3,
     icon: '🔥',
-    name: 'Stadtgespräch',
-    blurb: 'Abends ist es voll. Biergarten, Keller und größere Kredite.',
+    name: t('Stadtgespräch'),
+    blurb: t('Abends ist es voll. Biergarten, Keller und größere Kredite.'),
     maxTables: 12,
     unlocks: ['garden', 'cellar', 'bigLoan'],
     goals: [rating(3.9), served(1500), profit(8000)],
@@ -70,8 +71,8 @@ export const LEVELS: readonly CareerLevel[] = [
   {
     level: 4,
     icon: '🏆',
-    name: 'Institution',
-    blurb: 'Eine feste Größe in der Stadt. Keller-Club, keine Grenzen.',
+    name: t('Institution'),
+    blurb: t('Eine feste Größe in der Stadt. Keller-Club, keine Grenzen.'),
     maxTables: Infinity,
     unlocks: ['club'],
     goals: [],
@@ -79,12 +80,12 @@ export const LEVELS: readonly CareerLevel[] = [
 ];
 
 export const FEATURE_NAMES: Record<Feature, string> = {
-  terrace: 'Terrasse',
-  annex: 'Ladenlokal nebenan',
-  garden: 'Biergarten',
-  cellar: 'Keller',
-  club: 'Keller-Club',
-  bigLoan: 'Großkredit',
+  terrace: t('Terrasse'),
+  annex: t('Ladenlokal nebenan'),
+  garden: t('Biergarten'),
+  cellar: t('Keller'),
+  club: t('Keller-Club'),
+  bigLoan: t('Großkredit'),
 };
 
 export function levelInfo(state: SimState): CareerLevel {
@@ -116,16 +117,16 @@ export function goalProgress(state: SimState): { goal: CareerGoal; value: number
 export function remainingPath(state: SimState): string {
   const open = goalProgress(state).filter((g) => !g.done);
   if (open.length === 0) return '';
-  return `noch ${open.map((g) => (g.goal.id.startsWith('served') ? `${g.goal.format(g.goal.target - g.value)} Gäste` : g.goal.id.startsWith('profit') ? `${g.goal.format(g.goal.target - g.value)} Gewinn` : g.goal.format(g.goal.target - g.value))).join(' · ')}`;
+  return t('noch {rest}', { rest: open.map((g) => (g.goal.id.startsWith('served') ? t('{value} Gäste', { value: g.goal.format(g.goal.target - g.value) }) : g.goal.id.startsWith('profit') ? t('{value} Gewinn', { value: g.goal.format(g.goal.target - g.value) }) : g.goal.format(g.goal.target - g.value))).join(' · ') });
 }
 
 /** How to get to a level: "Stufe 2 (noch 0,3 ★ · 80 Gäste)" or with a hint that it is further away. */
 export function pathToLevel(state: SimState, level: number): string {
   const cur = state.career.level;
   if (level <= cur) return '';
-  const name = `Stufe ${level} (${LEVELS[level - 1]?.name ?? ''})`;
+  const name = t('Stufe {level} ({n})', { level, n: LEVELS[level - 1]?.name ?? '' });
   const rest = remainingPath(state);
-  return level === cur + 1 ? `${name} – ${rest}` : `${name}, erst Stufe ${cur + 1} – ${rest}`;
+  return level === cur + 1 ? `${name} – ${rest}` : t('{name}, erst Stufe {n} – {rest}', { name, n: cur + 1, rest });
 }
 
 /** At the end of a day: all goals met → next level. */
@@ -137,7 +138,7 @@ export function checkCareer(state: SimState): void {
   state.career.history.push({ level: state.career.level, day: state.day });
   const next = levelInfo(state);
   state.events.push({ type: 'levelUp', level: next.level, name: next.name });
-  state.story.log.unshift({ day: state.day, icon: next.icon, text: `Neue Stufe: ${next.name}` });
+  state.story.log.unshift({ day: state.day, icon: next.icon, text: t('Neue Stufe: {name}', { name: next.name }) });
 }
 
 /** A fitting level for an existing restaurant (old saves, demo): nothing built gets taken away. */
@@ -154,12 +155,12 @@ export function levelFor(state: SimState): number {
 /** Daily fixed costs (what you pay even with no guests) and the break-even point. */
 export function fixedCosts(state: SimState): { label: string; amount: number }[] {
   const out = [
-    { label: 'Löhne', amount: dailyWages(state) },
-    { label: 'Miete', amount: dailyRent(state) },
-    { label: 'Werbung', amount: dailyMarketing(state) },
+    { label: t('Löhne'), amount: dailyWages(state) },
+    { label: t('Miete'), amount: dailyRent(state) },
+    { label: t('Werbung'), amount: dailyMarketing(state) },
   ];
   const loans = state.loans.reduce((a, l) => a + l.payment, 0);
-  if (loans > 0) out.push({ label: `Kreditraten (Rest ${euro(outstanding(state))})`, amount: Math.round(loans) });
+  if (loans > 0) out.push({ label: t('Kreditraten (Rest {state})', { state: euro(outstanding(state)) }), amount: Math.round(loans) });
   return out.filter((x) => x.amount > 0);
 }
 
