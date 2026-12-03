@@ -378,7 +378,7 @@ function deals(s: SimState, h: FinanceHandlers, armed: Set<string>, rerender: ()
     );
     out.push(card);
   }
-  out.push(el('div', 'panel-foot', t('So läuft es auch in echt: Brauereien und Getränkehändler finanzieren Lokale gegen Bezugsbindung. Lies das Kleingedruckte – Mindestabnahme und Vertragsstrafen können teuer werden.')));
+  out.push(el('div', 'panel-foot', t('So läuft es auch in echt: Getränkelieferanten finanzieren Lokale und Ausstattung gegen einen Exklusivvertrag. Lies das Kleingedruckte – Mindestabnahme und Vertragsstrafen können teuer werden.')));
   return out;
 }
 

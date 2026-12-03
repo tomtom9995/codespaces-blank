@@ -328,7 +328,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
         dish: r ? `${r.icon} ${r.name}` : '',
         stars: '★'.repeat(st) + '☆'.repeat(5 - st),
         cook: e?.cook.name ?? '',
-      });
+      }) + (contestTier(s) === 2 && s.story.seen.includes('ch4_wish') ? ' ' + t('Erna hat die Einladung schon an ihren Kühlschrank geheftet.') : '');
     },
     options: (s) => {
       const tier = CONTEST_TIERS[contestTier(s)]!;
@@ -754,7 +754,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
     title: t('Gegenüber eröffnet eine Burger-Kette'),
     text: () => t('Billige Burger, laute Werbung. Die Sparfüchse laufen erst mal rüber. Wie reagierst du?'),
     once: true,
-    when: (s) => s.day >= 5,
+    when: (s) => s.day >= 5 && s.chain.stage !== 1,
     weight: 3,
     options: () => [
       {
@@ -794,7 +794,9 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
     kicker: t('Gesundheitsamt'),
     title: t('Anonyme Anzeige – Kontrolle übermorgen'),
     text: (s) =>
-      t('Jemand hat dich beim Gesundheitsamt angeschwärzt – vermutlich die Konkurrenz. Übermorgen kommt die Kontrolle. Deine Hygiene-Einschätzung: {v} %.', { v: Math.round(hygieneScore(s) * 100) }),
+      s.chain.stage === 1
+        ? t('Jemand hat dich beim Gesundheitsamt angeschwärzt – die Anzeige kam von einer Adresse, die „{chain}“ gehört. Übermorgen kommt die Kontrolle. Deine Hygiene-Einschätzung: {v} %.', { chain: CHAIN_NAME, v: Math.round(hygieneScore(s) * 100) })
+        : t('Jemand hat dich beim Gesundheitsamt angeschwärzt – vermutlich die Konkurrenz. Übermorgen kommt die Kontrolle. Deine Hygiene-Einschätzung: {v} %.', { v: Math.round(hygieneScore(s) * 100) }),
     options: () => [
       {
         label: t('Grundreinigung durch Profis'),
@@ -1190,7 +1192,8 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
     kicker: t('Post'),
     title: t('Ein Umschlag von Großtante Erna'),
     text: () => t('Darin: 4.000 € und ein Stapel Karteikarten mit Rezepten. „Ich hab mein Leben lang für ein Lokal gespart, das ich nie hatte. Jetzt soll das Geld in deins.“'),
-    when: (s) => s.day >= 5,
+    // Erna's savings come after her postcard (P4b/P4c).
+    when: (s) => s.day >= 5 && s.story.seen.includes('ch1_postcard'),
     once: true,
     weight: 1,
     options: () => [
@@ -1433,7 +1436,8 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
     title: t('Der „{rIVAL}“ eröffnet gegenüber', { rIVAL: RIVAL }),
     text: () =>
       t('Schräg gegenüber hat der „{rIVAL}“ aufgemacht: frisch renoviert, Eröffnungsrabatt, Luftballons an der Tür. Die ersten deiner Gäste schauen neugierig rüber.', { rIVAL: RIVAL }),
-    when: (s) => s.day >= 12 && s.rating >= 3 && !activeModifiers(s).some((m) => m.id === 'competitor'),
+    // One opponent at a time: not while the Tellerwerk chain is in town (P4c).
+    when: (s) => s.day >= 12 && s.rating >= 3 && s.chain.stage !== 1 && !activeModifiers(s).some((m) => m.id === 'competitor'),
     once: true,
     weight: 2,
     options: () => [

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { applyCommand } from '../src/sim/commands';
 import { chapter, chapterDue, finaleDue, personalGoal } from '../src/sim/campaign';
 import { createNewGame } from '../src/sim/scenarios';
-import { activeModifiers, storyMorning } from '../src/sim/story';
+import { EVENTS, activeModifiers, storyMorning } from '../src/sim/story';
+import { DEALS } from '../src/sim/deals';
 
 type S = ReturnType<typeof createNewGame>;
 function morning(s: S): void {
@@ -63,5 +64,24 @@ describe('campaign: Erna’s dream (P4b)', () => {
     expect(answer(s)).toBe('ch_finale');
     expect(activeModifiers(s).some((m) => m.id === 'ernaDream')).toBe(true);
     expect(chapterDue(s)).toBeNull();
+  });
+
+  it('existing events fit the story (P4c)', () => {
+    const s = createNewGame(8);
+    s.day = 20;
+    s.rating = 4;
+    // Erna's savings only after her postcard.
+    expect(EVENTS.inheritance!.when!(s)).toBe(false);
+    s.story.seen.push('ch1_postcard');
+    expect(EVENTS.inheritance!.when!(s)).toBe(true);
+    // One opponent at a time.
+    expect(EVENTS.rival_opens!.when!(s)).toBe(true);
+    expect(EVENTS.competitor_opens!.when!(s)).toBe(true);
+    s.chain.stage = 1;
+    expect(EVENTS.rival_opens!.when!(s)).toBe(false);
+    expect(EVENTS.competitor_opens!.when!(s)).toBe(false);
+    expect(EVENTS.health_report!.text(s)).toContain('Tellerwerk');
+    // No brewery-only wording: a drinks supplier finances you.
+    expect(JSON.stringify(DEALS)).not.toMatch(/Brauerei|Bier\b/);
   });
 });

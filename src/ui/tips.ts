@@ -85,7 +85,7 @@ const TIPS: Tip[] = [
   },
   {
     id: 'deals',
-    text: t('Ein Vertreter war da (💰 → Deals). Brauerei-Geld ist zinslos, bindet dich aber an eine Mindestabnahme pro Tag.'),
+    text: t('Ein Vertreter war da (💰 → Deals). Geld vom Getränkelieferanten ist zinslos, bindet dich aber an eine Mindestabnahme pro Tag.'),
     when: (s) => s.finance.offers.length > 0,
     context: true,
   },
