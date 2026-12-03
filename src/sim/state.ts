@@ -55,7 +55,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 31;
+export const SAVE_VERSION = 32;
 
 export interface PlacedObject {
   id: number;
@@ -68,6 +68,8 @@ export interface PlacedObject {
   locked?: boolean;
   /** Placed by a terrace / garden stage (not the player's own furniture). */
   auto?: boolean;
+  /** Furnishing tier (AS-1): absent = basic, 1 upscale, 2 luxury. */
+  tier?: number;
 }
 
 /** Anything that walks the grid. Positions in cell coordinates (integer = cell centre). */
@@ -522,6 +524,8 @@ export interface SimState {
   contests: ContestState;
   /** Today's small tasks with a bonus (P6b). */
   dailies: DailyTask[];
+  /** Tableware tier for the whole restaurant (AS-1): 0 basic, 1 upscale, 2 luxury. */
+  tableware: number;
   /** The rival chain (P4a, see chain.ts). */
   chain: ChainState;
   /** Active advertising channels. */
@@ -657,6 +661,7 @@ export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SE
     supply: { veg: 1, meat: 1, dairy: 1, dry: 1, drinks: 1 },
     contests: createContests(),
     dailies: [],
+    tableware: 0,
     chain: createChain(),
     campaigns: [],
     promotions: [],
@@ -976,6 +981,11 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     // v30 → v31: daily tasks (P6b), picked fresh the next morning.
     save.dailies = [];
     save.version = 31;
+  }
+  if (save.version === 31) {
+    // v31 → v32: furnishing tiers (AS-1); everything standing is basic.
+    save.tableware = 0;
+    save.version = 32;
   }
   // Branches carry full game states of their own: upgrade them too.
   if (Array.isArray(save.branches))

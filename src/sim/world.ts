@@ -1,3 +1,4 @@
+import { objectValue } from './furnish';
 import { t } from '../i18n';
 import { CATALOG, footprint, isTable, type ObjectType, type Rotation } from './catalog';
 import { CONFIG } from './config';
@@ -190,7 +191,7 @@ export function sellObject(state: SimState, id: number): Result<SellError> {
   }
   state.objects.splice(idx, 1);
   for (let i = 0; i < state.occupancy.length; i++) if (state.occupancy[i] === id) state.occupancy[i] = 0;
-  state.cash += Math.floor(CATALOG[obj.type].cost * CONFIG.sellRefund);
+  state.cash += Math.floor(objectValue(obj) * CONFIG.sellRefund);
   return { ok: true, id };
 }
 

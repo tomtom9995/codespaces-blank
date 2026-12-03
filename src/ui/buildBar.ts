@@ -23,8 +23,8 @@ export interface BuildBarHandlers {
   onSelect(item: BuildItem): void;
   onRotate(): void;
   onUndo(): void;
-  /** Tidy up: tables in rows, decor along the walls. */
-  onTidy(): void;
+  /** Fill an area with tables (PL-2): toggles the fill tool. */
+  onFill(): void;
   onClose(): void;
 }
 
@@ -87,9 +87,9 @@ export function mountBuildBar(root: HTMLElement, h: BuildBarHandlers) {
   const rotate = button('btn round', '↻', h.onRotate);
   rotate.setAttribute('aria-label', t('Drehen'));
   const close = button('btn good', t('Fertig'), h.onClose);
-  const tidy = button('btn', t('🧹 Aufräumen'), h.onTidy);
-  tidy.title = t('Tische platzsparend in Reihen stellen, Deko an die Wände');
-  actions.append(undo, tidy, el('div', 'spacer'), rotate, close);
+  const fill = button('btn', t('🧩 Fläche füllen'), h.onFill);
+  fill.title = t('Tippe danach auf eine freie Fläche: Sie wird mit Tischen gefüllt');
+  actions.append(undo, fill, el('div', 'spacer'), rotate, close);
   sheet.append(cats, strip, hint, actions);
   root.appendChild(sheet);
 
@@ -108,6 +108,10 @@ export function mountBuildBar(root: HTMLElement, h: BuildBarHandlers) {
     setHint(text: string, state: 'none' | 'ok' | 'bad' = 'none') {
       hint.textContent = text;
       hint.dataset.state = state;
+    },
+    setFill(active: boolean) {
+      fill.classList.toggle('active', active);
+      fill.setAttribute('aria-pressed', String(active));
     },
     setUndo(enabled: boolean) {
       undo.disabled = !enabled;

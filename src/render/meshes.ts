@@ -71,7 +71,7 @@ function ico(r: number, color: number, x: number, y: number, z: number): THREE.M
  * Builds a low-poly mesh for an object at rotation 0, centred on its footprint
  * (x extent = def.w, z extent = def.d), standing on y = 0. Chairs face +z.
  */
-export function createObjectMesh(type: ObjectType): THREE.Group {
+export function createObjectMesh(type: ObjectType, tier = 0): THREE.Group {
   const def = CATALOG[type];
   const g = new THREE.Group();
   const W = def.w;
@@ -197,10 +197,46 @@ export function createObjectMesh(type: ObjectType): THREE.Group {
     }
   }
   g.userData.type = type;
+  if (tier > 0) addTierTrim(g, type, tier, W, D);
   return g;
 }
 
 /** World-space centre of an object footprint. */
 export function footprintCenter(x: number, z: number, w: number, d: number): THREE.Vector3 {
   return new THREE.Vector3(x + w / 2, 0, z + d / 2);
+}
+
+const GOLD = 0xd4af5a;
+const COPPER = 0xc0703a;
+const WINE = 0x8c2f39;
+
+/** Furnishing tiers (AS-1): a long white cloth, then a runner and a candle; copper and brass in the kitchen. */
+function addTierTrim(parent: THREE.Group, type: ObjectType, tier: number, W: number, D: number): void {
+  const g = new THREE.Group();
+  g.name = 'tierTrim';
+  parent.add(g);
+  switch (type) {
+    case 'table2':
+    case 'table4': {
+      const topW = W - 0.12;
+      const topD = D - 0.12;
+      g.add(box(topW + 0.04, 0.24, topD + 0.04, 0xffffff, 0, 0.48));
+      if (tier >= 2) {
+        g.add(box(topW + 0.06, 0.015, 0.22, WINE, 0, 0.72));
+        g.add(cyl(0.05, 0.06, 0.04, GOLD, topW / 4, 0.73, 0, 8));
+        g.add(cyl(0.025, 0.025, 0.16, 0xfff4d6, topW / 4, 0.77, 0, 6));
+      }
+      break;
+    }
+    case 'stove':
+      g.add(box(W - 0.06, 0.05, 0.05, tier >= 2 ? GOLD : COPPER, 0, 0.7, (D - 0.12) / 2 + 0.02));
+      if (tier >= 2) g.add(cyl(0.12, 0.1, 0.16, COPPER, 0, 0.92, 0.12, 12));
+      break;
+    case 'plant':
+    case 'lamp':
+      g.add(cyl(0.23, 0.23, 0.05, tier >= 2 ? GOLD : COPPER, 0, 0, 0, 10));
+      break;
+    default:
+      break;
+  }
 }

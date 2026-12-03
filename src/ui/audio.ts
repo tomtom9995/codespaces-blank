@@ -1,7 +1,7 @@
 import { t } from '../i18n';
 import { getPref, setPref } from '../app/save';
 
-export type SoundName = 'coin' | 'door' | 'angry' | 'click' | 'place' | 'sell' | 'day' | 'error';
+export type SoundName = 'coin' | 'door' | 'angry' | 'click' | 'place' | 'sell' | 'day' | 'error' | 'buy' | 'reward' | 'unlock' | 'fanfare';
 export type SoundLevel = 'on' | 'quiet' | 'off';
 
 const LEVEL_GAIN: Record<SoundLevel, number> = { on: 0.5, quiet: 0.18, off: 0 };
@@ -17,6 +17,10 @@ const MIN_GAP: Record<SoundName, number> = {
   sell: 0.2,
   day: 1,
   error: 0.4,
+  buy: 0.15,
+  reward: 0.6,
+  unlock: 1,
+  fanfare: 2,
 };
 
 /**
@@ -93,6 +97,16 @@ export class Sound {
     return this.enabled;
   }
 
+  /** Short vibration on phones that support it (off with the sound). */
+  buzz(ms: number): void {
+    if (!this.enabled) return;
+    try {
+      navigator.vibrate?.(ms);
+    } catch {
+      // not supported
+    }
+  }
+
   play(name: SoundName): void {
     if (!this.enabled || !this.ctx || !this.bus || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime;
@@ -129,6 +143,30 @@ export class Sound {
       case 'error':
         this.mallet(233, t, 0.22, 0.16);
         this.mallet(220, t + 0.14, 0.3, 0.16);
+        break;
+      case 'buy':
+        // Till drawer: a short tick and a low bell.
+        this.tick(t, 0.025, 2600, 0.1);
+        this.bell(784, t + 0.05, 0.35, 0.08);
+        break;
+      case 'reward':
+        // Coins plus a rising sparkle.
+        this.bell(1568, t, 0.45, 0.1);
+        this.bell(2093, t + 0.07, 0.5, 0.09);
+        [1319, 1760, 2637].forEach((f, i) => this.bell(f, t + 0.16 + i * 0.06, 0.5, 0.05));
+        break;
+      case 'unlock':
+        // Two rising mallet notes and a bell: "something new".
+        this.mallet(392, t, 0.3, 0.14);
+        this.mallet(587, t + 0.1, 0.4, 0.14);
+        this.bell(1175, t + 0.2, 0.9, 0.06);
+        break;
+      case 'fanfare':
+        // Short brass-like fanfare from mallets: G–C–E–G, last note held.
+        [392, 523, 659].forEach((f, i) => this.mallet(f, t + i * 0.1, 0.35, 0.16));
+        this.mallet(784, t + 0.3, 1.1, 0.2);
+        this.mallet(523, t + 0.3, 1.1, 0.1);
+        this.bell(1568, t + 0.42, 1.4, 0.06);
         break;
       case 'day':
         // Marimba arpeggio, C major with a soft bell on top.

@@ -1,3 +1,4 @@
+import { kitchenQuality } from './furnish';
 import { rateDish } from './dishes';
 import { t } from '../i18n';
 import { PAYMENT } from './payment';
@@ -510,7 +511,7 @@ function finishStage(state: SimState, s: Staff, tv: Task): void {
       const o = orderById(state, tv.ref);
       if (!o) return removeTask(state, tv.id);
       if (s.stage === 'work') {
-        const qs = o.dishes.map((id) => Math.min(1, dishQuality(state, id, s.skill, s.morale) + trainingQuality(s) + cookQuality(state, s, id)));
+        const qs = o.dishes.map((id) => Math.min(1, dishQuality(state, id, s.skill, s.morale) + trainingQuality(s) + cookQuality(state, s, id) + kitchenQuality(state, s.targetId)));
         recordCooking(state, s, o.dishes, qs);
         o.dishes.forEach((id, i) => rateDish(state, id, qs[i] ?? 0.6));
         o.qs = qs;

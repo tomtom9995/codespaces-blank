@@ -73,7 +73,7 @@ const TIPS: Tip[] = [
   },
   {
     id: 'tidy',
-    text: t('Unordentlich geworden? 🔨 → 🧹 Aufräumen stellt alle Tische platzsparend in Reihen – nichts wird versperrt.'),
+    text: t('Viel Platz frei? 🔨 → 🧩 Fläche füllen, dann auf die freie Fläche tippen: Sie wird mit Tischen gefüllt, die Wege bleiben frei.'),
     when: (s) => s.objects.filter((o) => o.type === 'table2' || o.type === 'table4').length >= 4 && s.day >= 2,
     context: true,
   },

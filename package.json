@@ -13,7 +13,8 @@
     "shot": "node scripts/shot.mjs",
     "layout": "node scripts/layout.mjs",
     "assets": "node scripts/assets.mjs",
-    "models:sample": "node scripts/make-sample-models.mjs"
+    "models:sample": "node scripts/make-sample-models.mjs",
+    "place": "node scripts/place.mjs"
   },
   "dependencies": {
     "eruda": "^3.4.3",

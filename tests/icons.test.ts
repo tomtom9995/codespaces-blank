@@ -17,7 +17,7 @@ function files(dir: string): string[] {
 
 const isSymbol = (cp: number) => (cp >= 0x2190 && cp <= 0x2bff) || (cp >= 0x1f000 && cp <= 0x1faff) || (cp >= 0x2300 && cp <= 0x23ff);
 /** Plain text symbols that the text font draws well (arrows, stars, ticks). */
-const TEXT_SYMBOLS = new Set([...'←→↶↺↻−≈≤≥▲▼●★☆☰✓✕✥❚'].map((c) => c.codePointAt(0)!));
+const TEXT_SYMBOLS = new Set([...'←→↶↺↻−≈≤≥▲▼●★☆☰✓✕✥✦❚'].map((c) => c.codePointAt(0)!));
 const covered = new Set(ICONS.map((h) => parseInt(h, 16)));
 const sources = [...files('src'), 'index.html'].map((f) => ({ f, src: readFileSync(f, 'utf8') }));
 

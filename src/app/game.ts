@@ -1,7 +1,10 @@
+import { appealText, spotAppeal, tableAppeal } from '../sim/appeal';
+import { TIERABLE, TIER_MARK, TIER_NAMES, objectValue, tierEffect, tierOf, tierUnlocked, unlockHint, upgradeCost, type Tier } from '../sim/furnish';
 import { t } from '../i18n';
 import { CATALOG, footprint, isTable, type ObjectType, type Rotation } from '../sim/catalog';
 import { errorText, applyCommand, type Command, type CommandResult } from '../sim/commands';
 import { DIRS, cellOf } from '../sim/grid';
+import { snapSpot, type Spot } from '../sim/placement';
 import type { SimState } from '../sim/state';
 import { FIXTURE_LEVEL } from '../sim/fixtures';
 import { canMoveGroup, canPlace, canPlaceSet, moveGroupOf, objectAt, objectById, planGroupMove, setParts, type SetPart } from '../sim/world';
@@ -14,7 +17,7 @@ export type Mode = 'play' | 'build';
 export interface GameUi {
   buildBar: BuildBar;
   selection: {
-    show(t: string, i: string, sell: string | null): void;
+    show(t: string, i: string, sell: string | null, up?: { label: string; note: string; ok: boolean } | null): void;
     setMoving(moving: boolean): void;
     hide(): void;
   };
@@ -68,6 +71,8 @@ export class GameController {
     this.mode = mode;
     this.deselect();
     this.item = null;
+    this.fillMode = false;
+    this.ui.buildBar.setFill(false);
     this.rot = 0;
     this.history = [];
     this.view.ghost.hide();
@@ -75,7 +80,7 @@ export class GameController {
     this.ui.buildBar.setSelected(null);
     this.ui.buildBar.show(mode === 'build');
     this.ui.buildBar.setUndo(false);
-    this.ui.buildBar.setHint('Wähle etwas aus – dann auf den Boden tippen.');
+    this.ui.buildBar.setHint(t('Wähle etwas aus – dann auf den Boden tippen.'));
     this.ui.setMode(mode);
   }
 
@@ -86,7 +91,34 @@ export class GameController {
 
   // ---------------------------------------------------------------- build mode
 
+  /** PL-2: fill tool – the next tap fills the free area under the finger with tables. */
+  fillMode = false;
+
+  toggleFill(): void {
+    this.fillMode = !this.fillMode;
+    this.item = null;
+    this.view.ghost.hide();
+    this.ui.buildBar.setSelected(null);
+    this.ui.buildBar.setFill(this.fillMode);
+    this.ui.buildBar.setHint(this.fillMode ? t('Tippe auf eine freie Fläche – sie wird mit Tischen gefüllt.') : t('Wähle etwas aus – dann auf den Boden tippen.'));
+  }
+
+  private fillAt(cell: Cell): void {
+    const r = this.command({ type: 'fillArea', x: cell.x, z: cell.z });
+    if (!r.ok) return;
+    this.history.push(r.ids ?? []);
+    this.ui.buildBar.setUndo(true);
+    this.ui.play?.('place');
+    this.view.objects.sync(this.sim.objects);
+    const n = r.id ?? 0;
+    this.ui.buildBar.setHint(n === 1 ? t('1 Tisch aufgestellt – „Zurück“ nimmt ihn wieder weg.') : t('{n} Tische aufgestellt – „Zurück“ nimmt sie wieder weg.', { n }), 'ok');
+  }
+
   selectItem(item: BuildItem): void {
+    if (this.fillMode) {
+      this.fillMode = false;
+      this.ui.buildBar.setFill(false);
+    }
     this.item = item;
     this.rot = 0;
     this.ui.buildBar.setSelected(item);
@@ -97,26 +129,39 @@ export class GameController {
   }
 
   /** Parts and validity of the current item anchored at a tapped cell. */
-  private plan(cell: Cell): { parts: SetPart[]; err: ReturnType<typeof canPlace> } | null {
+  private plan(cell: Cell): { parts: SetPart[]; err: ReturnType<typeof canPlace>; anchor: Spot } | null {
     const item = this.item;
     if (!item) return null;
+    // PL-1: if the spot does not fit, snap to the nearest one that does (turned if needed).
     if (item.kind === 'set') {
-      const parts = setParts(item.id, cell.x, cell.z, this.rot);
-      return { parts, err: canPlaceSet(this.sim, item.id, cell.x, cell.z, this.rot) };
+      const check = (x: number, z: number, r: Rotation) => canPlaceSet(this.sim, item.id, x, z, r);
+      const spot = snapSpot(cell.x, cell.z, this.rot, check);
+      const a = spot ?? { x: cell.x, z: cell.z, rot: this.rot, snapped: false };
+      return { parts: setParts(item.id, a.x, a.z, a.rot), err: spot ? null : check(cell.x, cell.z, this.rot), anchor: a };
     }
     const type = item.type;
     const { w, d } = footprint(type, this.rot);
-    const x = cell.x - Math.floor((w - 1) / 2);
-    const z = cell.z - Math.floor((d - 1) / 2);
-    const rot = type === 'chair' ? (this.chairFacing(x, z) ?? this.rot) : this.rot;
-    return { parts: [{ type, x, z, rot }], err: canPlace(this.sim, type, x, z, rot) };
+    const x0 = cell.x - Math.floor((w - 1) / 2);
+    const z0 = cell.z - Math.floor((d - 1) / 2);
+    const chair = type === 'chair';
+    const rotAt = (x: number, z: number, r: Rotation) => (chair ? (this.chairFacing(x, z) ?? r) : r);
+    const check = (x: number, z: number, r: Rotation) => canPlace(this.sim, type, x, z, rotAt(x, z, r));
+    const spot = snapSpot(x0, z0, this.rot, check, !chair && w !== d);
+    const a = spot ?? { x: x0, z: z0, rot: this.rot, snapped: false };
+    const rot = rotAt(a.x, a.z, a.rot);
+    return { parts: [{ type, x: a.x, z: a.z, rot }], err: spot ? null : check(x0, z0, this.rot), anchor: { ...a, rot } };
   }
 
   private preview(cell: Cell): void {
     const p = this.plan(cell);
     if (!p) return;
     this.view.ghost.showParts(p.parts, p.err === null);
-    this.ui.buildBar.setHint(p.err ? errorText(this.sim, p.err) : t('Loslassen zum Platzieren'), p.err ? 'bad' : 'ok');
+    // PL-3: how popular the spot will be.
+    const tp = p.parts.find((x) => isTable(x.type));
+    const fp = tp ? footprint(tp.type, tp.rot) : null;
+    const appeal = tp && fp && !p.err ? appealText(spotAppeal(this.sim, tp.x, tp.z, fp.w, fp.d)) : '';
+    const msg = p.err ? errorText(this.sim, p.err) : p.anchor.snapped ? t('Eingerastet – loslassen zum Platzieren') : t('Loslassen zum Platzieren');
+    this.ui.buildBar.setHint(appeal ? `${msg} · ${appeal}` : msg, p.err ? 'bad' : 'ok');
   }
 
   private placeAt(cell: Cell): void {
@@ -132,7 +177,7 @@ export class GameController {
     const first = p.parts[0];
     const r =
       item.kind === 'set'
-        ? this.command({ type: 'placeSet', set: item.id, x: cell.x, z: cell.z, rot: this.rot })
+        ? this.command({ type: 'placeSet', set: item.id, x: p.anchor.x, z: p.anchor.z, rot: p.anchor.rot })
         : first
           ? this.command({ type: 'place', object: first.type, x: first.x, z: first.z, rot: first.rot })
           : null;
@@ -183,6 +228,10 @@ export class GameController {
   tap(sx: number, sy: number): void {
     const cell = this.cellAt(sx, sy);
     if (this.mode === 'build') {
+      if (this.fillMode) {
+        if (cell) this.fillAt(cell);
+        return;
+      }
       if (!this.item) {
         this.ui.toast('Wähle zuerst etwas aus der Leiste');
         return;
@@ -212,8 +261,9 @@ export class GameController {
   holdStart(sx: number, sy: number): boolean {
     const cell = this.cellAt(sx, sy);
     if (this.mode === 'build') {
-      if (!this.item || !cell) return false;
-      this.preview(cell);
+      const aim = this.cellAt(sx, sy - this.aimLift) ?? cell;
+      if (!this.item || !aim) return false;
+      this.preview(aim);
       return true;
     }
     const id = this.view.pickObject(sx, sy) || (cell ? (objectAt(this.sim, cell.x, cell.z)?.id ?? 0) : 0);
@@ -221,19 +271,23 @@ export class GameController {
     if (!o) return false;
     this.select(id);
     this.startMove(id);
-    if (cell) this.previewMove(cell);
+    const aim = this.cellAt(sx, sy - this.aimLift) ?? cell;
+    if (aim) this.previewMove(aim);
     return true;
   }
 
+  /** PL-1: while aiming with a finger the piece floats this many pixels above it, so the finger does not hide it. */
+  aimLift = 0;
+
   holdMove(sx: number, sy: number): void {
-    const cell = this.cellAt(sx, sy);
+    const cell = this.cellAt(sx, sy - this.aimLift);
     if (!cell) return;
     if (this.mode === 'build') this.preview(cell);
     else if (this.movingId) this.previewMove(cell);
   }
 
   holdEnd(sx: number, sy: number): void {
-    const cell = this.cellAt(sx, sy);
+    const cell = this.cellAt(sx, sy - this.aimLift);
     if (this.mode === 'build') {
       if (cell) this.placeAt(cell);
       else this.view.ghost.hide();
@@ -323,7 +377,7 @@ export class GameController {
     const def = CATALOG[o.type];
     const { w, d } = footprint(o.type, o.rot);
     this.view.outline.show(o.x, o.z, w, d);
-    const refund = Math.floor(def.cost / 2);
+    const refund = Math.floor(objectValue(o) / 2);
     const base = def.seats ? t('{n} Plätze', { n: def.seats }) : def.ambience ? t('Ambiente +{n}', { n: def.ambience }) : t('Wert {cost}', { cost: formatMoney(def.cost) });
     if (o.locked) {
       const lvl = FIXTURE_LEVEL[o.type] ?? 1;
@@ -342,7 +396,32 @@ export class GameController {
     }
     // Drag & drop hint: hold to pick up; a table takes its chairs along.
     const info = isTable(o.type) ? t('{base} · gedrückt halten & ziehen zum Verschieben (mit Stühlen)', { base }) : t('{base} · gedrückt halten & ziehen zum Verschieben', { base });
-    this.ui.selection.show(`${def.icon} ${def.name}`, info, t('Verkaufen +{refund}', { refund: formatMoney(refund) }));
+    const tier = tierOf(o);
+    const name = tier > 0 ? `${def.icon} ${def.name} ${TIER_MARK[tier]}` : `${def.icon} ${def.name}`;
+    const cost = upgradeCost(o);
+    let up: { label: string; note: string; ok: boolean } | null = null;
+    if (cost !== null) {
+      const next = (tier + 1) as Tier;
+      const open = tierUnlocked(this.sim, next);
+      up = {
+        label: t('⬆ {tier} {mark} · {cost}', { tier: TIER_NAMES[next] ?? '', mark: TIER_MARK[next] ?? '', cost: formatMoney(cost) }),
+        note: open ? tierEffect(o.type, next) : unlockHint(next),
+        ok: open,
+      };
+    }
+    const withAppeal = isTable(o.type) ? `${appealText(tableAppeal(this.sim, o))} · ${info}` : info;
+    const tierInfo = TIERABLE.includes(o.type) ? t('{tier} · {info}', { tier: TIER_NAMES[tier] ?? '', info: withAppeal }) : withAppeal;
+    this.ui.selection.show(name, tierInfo, t('Verkaufen +{refund}', { refund: formatMoney(refund) }), up);
+  }
+
+  upgradeSelected(): void {
+    if (!this.selectedId) return;
+    const r = this.command({ type: 'upgrade', id: this.selectedId });
+    if (r.ok) {
+      this.ui.play?.('place');
+      this.view.objects.sync(this.sim.objects);
+      this.select(this.selectedId);
+    }
   }
 
   deselect(): void {

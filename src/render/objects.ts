@@ -38,7 +38,7 @@ export class ObjectLayer {
     void this.models.get(type).then((model) => {
       if (!model || !mesh.parent) return;
       for (const child of [...mesh.children]) {
-        if (child.userData.noPick || child.name === 'lampLight') continue; // keep contact shadow + light
+        if (child.userData.noPick || child.name === 'lampLight' || child.name === 'tierTrim') continue; // keep contact shadow + light
         mesh.remove(child);
       }
       mesh.add(model);
@@ -103,7 +103,7 @@ export class ObjectLayer {
       const key = `${o.x},${o.z},${o.rot},${o.locked ? 1 : 0}`;
       const existing = this.meshes.get(o.id);
       // Unlocking a fixture rebuilds its mesh in full colour.
-      if (existing && (existing.userData.locked ? 1 : 0) !== (o.locked ? 1 : 0)) {
+      if (existing && ((existing.userData.locked ? 1 : 0) !== (o.locked ? 1 : 0) || (existing.userData.tier ?? 0) !== (o.tier ?? 0))) {
         this.pickRoot.remove(existing);
         this.meshes.delete(o.id);
       } else if (existing) {
@@ -115,9 +115,10 @@ export class ObjectLayer {
         continue;
       }
       this.placed.set(o.id, key);
-      const mesh = createObjectMesh(o.type);
+      const mesh = createObjectMesh(o.type, o.tier ?? 0);
       mesh.userData.objectId = o.id;
       mesh.userData.locked = !!o.locked;
+      mesh.userData.tier = o.tier ?? 0;
       if (o.locked) {
         // Not bought yet: a pale, see-through placeholder with a lock.
         mesh.traverse((c) => {

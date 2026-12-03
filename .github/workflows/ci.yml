@@ -33,6 +33,8 @@ jobs:
         run: npm run layout -- --only iphone --lang en
       - name: Layout check with large text (phone)
         run: npm run layout -- --only iphone --text large
+      - name: Placing check (set + turn in 3 gestures)
+        run: npm run place
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
