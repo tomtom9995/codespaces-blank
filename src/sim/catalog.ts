@@ -44,8 +44,8 @@ export interface ObjectDef {
 }
 
 export const CATALOG: Readonly<Record<ObjectType, ObjectDef>> = {
-  table2: { type: 'table2', category: 'seating', icon: '🍽️', name: t('Tisch (2er)'), cost: 120, w: 1, d: 1, seats: 2, hint: t('2 Plätze') },
-  table4: { type: 'table4', category: 'seating', icon: '🍽️', name: t('Tisch (4er)'), cost: 200, w: 2, d: 1, seats: 4, hint: t('4 Plätze') },
+  table2: { type: 'table2', category: 'seating', icon: '🍽', name: t('Tisch (2er)'), cost: 120, w: 1, d: 1, seats: 2, hint: t('2 Plätze') },
+  table4: { type: 'table4', category: 'seating', icon: '🍽', name: t('Tisch (4er)'), cost: 200, w: 2, d: 1, seats: 4, hint: t('4 Plätze') },
   chair: { type: 'chair', category: 'seating', icon: '🪑', name: t('Stuhl'), cost: 40, w: 1, d: 1, hint: t('Direkt neben einen Tisch') },
   stove: { type: 'stove', category: 'kitchen', icon: '🔥', name: t('Herd'), cost: 600, w: 2, d: 1, hint: t('Ein Koch pro Herd') },
   counter: { type: 'counter', category: 'kitchen', icon: '🧾', name: t('Küchenpass'), cost: 250, w: 2, d: 1, hint: t('Essensausgabe, gehört fest zur Küche'), retired: true },
@@ -53,8 +53,8 @@ export const CATALOG: Readonly<Record<ObjectType, ObjectDef>> = {
   lamp: { type: 'lamp', category: 'decor', icon: '💡', name: t('Stehlampe'), cost: 80, w: 1, d: 1, ambience: 3, hint: t('Ambiente +3') },
   shelf: { type: 'shelf', category: 'decor', icon: '📚', name: t('Bücherregal'), cost: 160, w: 1, d: 1, ambience: 5, hint: t('Ambiente +5') },
   aquarium: { type: 'aquarium', category: 'decor', icon: '🐠', name: t('Aquarium'), cost: 650, w: 2, d: 1, ambience: 10, hint: t('Ambiente +10') },
-  parasol: { type: 'parasol', category: 'outdoor', icon: '⛱️', name: t('Sonnenschirm'), cost: 90, w: 1, d: 1, ambience: 2, hint: t('Ambiente +2') },
-  heater: { type: 'heater', category: 'outdoor', icon: '♨️', name: t('Heizpilz'), cost: 350, w: 1, d: 1, hint: t('Draußen auch ab 3 °C') },
+  parasol: { type: 'parasol', category: 'outdoor', icon: '⛱', name: t('Sonnenschirm'), cost: 90, w: 1, d: 1, ambience: 2, hint: t('Ambiente +2') },
+  heater: { type: 'heater', category: 'outdoor', icon: '♨', name: t('Heizpilz'), cost: 350, w: 1, d: 1, hint: t('Draußen auch ab 3 °C') },
   bar: { type: 'bar', category: 'kitchen', icon: '🍸', name: t('Bar'), cost: 1200, w: 3, d: 1, ambience: 4, hint: t('Wartende trinken etwas – braucht Barkeeper') },
   fountain: { type: 'fountain', category: 'decor', icon: '⛲', name: t('Brunnen'), cost: 1400, w: 2, d: 2, ambience: 18, hint: t('Ambiente +18') },
 };

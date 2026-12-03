@@ -29,7 +29,7 @@ export interface MoveOffer {
 export const MOVES: Record<MoveId, MoveOffer> = {
   city: {
     id: 'city',
-    icon: '🏛️',
+    icon: '🏛',
     title: t('Gewölbe am Marktplatz'),
     location: 'altstadt',
     text: t('Mittelgroß, mitten in der Altstadt: Touristen, Feinschmecker, Stadtfeste. Höhere Miete, gehobenes Publikum.'),

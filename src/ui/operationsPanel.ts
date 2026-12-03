@@ -195,7 +195,7 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
           el(
             'div',
             worker ? 'choice-desc' : 'choice-desc bad-text',
-            worker ? t('☕ {name} ({n}) arbeitet im Café – fehlt dafür im Restaurant.', { name: worker.name, n: ROLE_NAMES[worker.role] }) : t('⚠️ Niemand eingeteilt – das Café bleibt zu und kostet nur.'),
+            worker ? t('☕ {name} ({n}) arbeitet im Café – fehlt dafür im Restaurant.', { name: worker.name, n: ROLE_NAMES[worker.role] }) : t('⚠ Niemand eingeteilt – das Café bleibt zu und kostet nur.'),
           ),
         );
         const chips = el('div', 'select-actions');
@@ -255,7 +255,7 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
     } else {
       const mgr = deliveryManager(s);
       const status = !mgr
-        ? t('⚠️ Kein Liefer-Manager – unter 👥 Bewerber einstellen')
+        ? t('⚠ Kein Liefer-Manager – unter 👥 Bewerber einstellen')
         : dv.paused
           ? t('⏸ Pausiert')
           : t('✅ Läuft · gerade {v} Bestellungen in der Küche · ca. {v2} pro Stunde', { v: openDeliveries(s), v2: num(deliveryRate(s), 1) });
@@ -371,9 +371,9 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
       }
       box.append(mgr, el('div', 'choice-desc', `${MANAGERS[managerOf(b)].icon} ${MANAGERS[managerOf(b)].desc}`));
       const money = el('div', 'select-actions');
-      const give = button('btn small', t('➡️ 1.000 € hin'), () => run({ type: 'branchTransfer', id: b.id, amount: 1000 }, t('1.000 € an {name}', { name: b.name })));
+      const give = button('btn small', t('➡ 1.000 € hin'), () => run({ type: 'branchTransfer', id: b.id, amount: 1000 }, t('1.000 € an {name}', { name: b.name })));
       give.disabled = s.cash < 1000;
-      const take = button('btn small', t('⬅️ 1.000 € zurück'), () => run({ type: 'branchTransfer', id: b.id, amount: -1000 }, t('1.000 € von {name}', { name: b.name })));
+      const take = button('btn small', t('⬅ 1.000 € zurück'), () => run({ type: 'branchTransfer', id: b.id, amount: -1000 }, t('1.000 € von {name}', { name: b.name })));
       take.disabled = st.cash < 1000;
       money.append(give, take);
       const sw = button('btn good wide', armedSwitch === b.id ? t('Wirklich wechseln? Hier übernimmt die Filialleitung') : t('👉 Selbst übernehmen'), () => {
@@ -440,7 +440,7 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
 }
 
 const OUTDOOR_TEXT: Record<OutdoorZone, { icon: string; name: string; intro: string }> = {
-  terrace: { icon: '⛱️', name: t('Terrasse'), intro: t('Tische vor der Tür auf dem Gehweg. Die Stadtgebühr läuft an offenen Tagen automatisch mit.') },
+  terrace: { icon: '⛱', name: t('Terrasse'), intro: t('Tische vor der Tür auf dem Gehweg. Die Stadtgebühr läuft an offenen Tagen automatisch mit.') },
   garden: { icon: '🍺', name: t('Biergarten'), intro: t('Der Hof rechts neben dem Lokal, Zugang durch die Seitentür. Viele Plätze, keine Gebühr.') },
 };
 

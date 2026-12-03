@@ -28,7 +28,7 @@ export class EnvironmentLight {
           return t;
         })
         .catch((err: unknown) => {
-          console.warn(`HDRI ${FILES[slot]} nicht geladen – Fallback bleibt aktiv`, err);
+          console.warn(`HDRI ${FILES[slot]} not loaded, keeping fallback`, err);
           return null;
         });
       this.cache.set(slot, p);

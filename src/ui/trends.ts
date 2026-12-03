@@ -73,13 +73,13 @@ export function insights(
     const before = average(reports, 'profit', n - 2 * span, n - span)!;
     const tv = compare(now, before);
     const what = span === 7 ? t('diese Woche') : t('letzte {span} Tage', { span });
-    const arrow = tv.dir === 'up' ? '📈' : tv.dir === 'down' ? '📉' : '➡️';
+    const arrow = tv.dir === 'up' ? '📈' : tv.dir === 'down' ? '📉' : '➡';
     out.push(t('{arrow} Ø Gewinn {what}: {now} pro Tag (davor {before})', { arrow, what, now: money(now), before: money(before) }));
   }
 
   for (const m of ['revenue', 'profit', 'served'] as const) {
     const s = streak(reports, m);
-    if (Math.abs(s) >= 2) out.push(t('{n} {n2} {n3} seit {v} Tagen', { n: s > 0 ? '⬆️' : '⬇️', n2: LABEL[m], n3: s > 0 ? t('steigt') : t('sinkt'), v: Math.abs(s) }));
+    if (Math.abs(s) >= 2) out.push(t('{n} {n2} {n3} seit {v} Tagen', { n: s > 0 ? '⬆' : '⬇', n2: LABEL[m], n3: s > 0 ? t('steigt') : t('sinkt'), v: Math.abs(s) }));
   }
 
   const best = reports.reduce((a, b) => (b.profit > a.profit ? b : a));

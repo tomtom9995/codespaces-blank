@@ -13,7 +13,7 @@ export interface GoalDef {
 
 export const GOALS: readonly GoalDef[] = [
   { id: 'day1', icon: '🎉', title: t('Den ersten Tag überstehen'), check: (s) => s.reports.length >= 1 || s.day > 1 },
-  { id: 'guests50', icon: '🍽️', title: t('50 Gäste bewirten'), check: (s) => s.stats.guestsServed >= 50 },
+  { id: 'guests50', icon: '🍽', title: t('50 Gäste bewirten'), check: (s) => s.stats.guestsServed >= 50 },
   {
     id: 'profit300',
     icon: '💰',
@@ -33,18 +33,18 @@ export const GOALS: readonly GoalDef[] = [
   { id: 'week', icon: '📅', title: t('Eine Woche durchhalten'), check: (s) => s.reports.length >= 7 || s.day > 7 },
   { id: 'cash10k', icon: '🏦', title: t('10.000 € in der Kasse'), check: (s) => s.cash >= 10000 },
   { id: 'level2', icon: '💬', title: t('Stufe „Geheimtipp“ erreichen'), check: (s) => s.career.level >= 2 },
-  { id: 'regular5', icon: '❤️', title: t('Ein Stammgast mit voller Treue'), check: (s) => s.regulars.some((r) => r.loyalty >= 5) },
+  { id: 'regular5', icon: '❤', title: t('Ein Stammgast mit voller Treue'), check: (s) => s.regulars.some((r) => r.loyalty >= 5) },
   { id: 'moved', icon: '🚚', title: t('In ein größeres Lokal umziehen'), check: (s) => s.story.flags.some((f) => f.startsWith('moved_')) },
   { id: 'delivery15', icon: '🛵', title: t('15 Lieferungen an einem Tag'), check: (s) => s.reports.some((r) => r.deliveryOrders >= 15) },
   { id: 'master', icon: '🎓', title: t('Jemand im Team besteht den Meisterkurs'), check: (s) => s.staff.some((m) => m.trainings.includes('meister')) },
   { id: 'clubNight', icon: '🪩', title: t('Die erste Club-Nacht im Keller'), check: (s) => s.reports.some((r) => r.clubGuests > 0) },
   {
     id: 'weekplan',
-    icon: '🗓️',
+    icon: '🗓',
     title: t('Wochenplan ohne Lücken – und jeder hat frei'),
     check: (s) => s.staff.length >= 4 && s.staff.every((m) => workDays(m) < 7) && planGaps(s, planTables(s)).length === 0,
   },
-  { id: 'level4', icon: '🏛️', title: t('Stufe „Institution“ erreichen'), check: (s) => s.career.level >= 4 },
+  { id: 'level4', icon: '🏛', title: t('Stufe „Institution“ erreichen'), check: (s) => s.career.level >= 4 },
   { id: 'rating45', icon: '🏆', title: t('Bewertung 4,5 ★ erreichen'), check: (s) => s.rating >= 4.5 },
 ];
 

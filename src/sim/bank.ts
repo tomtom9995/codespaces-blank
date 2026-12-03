@@ -5,7 +5,7 @@ import { isUnlocked, unlockLevel } from './career';
 /** Bank products: fixed amount and term, daily interest depends on the rating. */
 export const LOAN_PRODUCTS: Record<LoanProductId, { name: string; icon: string; amount: number; days: number; baseRate: number; hint: string }> = {
   small: { name: t('Kleinkredit'), icon: '💶', amount: 2000, days: 10, baseRate: 0.004, hint: t('Für einen Engpass oder ein paar Möbel') },
-  invest: { name: t('Investitionskredit'), icon: '🏗️', amount: 6000, days: 20, baseRate: 0.0035, hint: t('Für Terrasse, Küche oder Personal') },
+  invest: { name: t('Investitionskredit'), icon: '🏗', amount: 6000, days: 20, baseRate: 0.0035, hint: t('Für Terrasse, Küche oder Personal') },
   big: { name: t('Großkredit'), icon: '🏦', amount: 15000, days: 40, baseRate: 0.003, hint: t('Für Biergarten, Keller-Club, große Pläne') },
 };
 

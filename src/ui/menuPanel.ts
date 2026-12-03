@@ -118,7 +118,7 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
         const plus = button('btn round small-round', '+', () => h.onPrice(r.id, m.price + 0.5));
         minus.setAttribute('aria-label', `${r.name} billiger`);
         plus.setAttribute('aria-label', `${r.name} teurer`);
-        const del = button('btn round small-round ghost', '🗑️', () => h.onRemove(r.id));
+        const del = button('btn round small-round ghost', '🗑', () => h.onRemove(r.id));
         del.setAttribute('aria-label', t('{name} von der Karte nehmen', { name: r.name }));
         const price = el('div', 'price', euro(m.price, m.price % 1 ? 2 : 0));
         row.append(main, minus, price, plus, del);

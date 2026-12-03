@@ -9,7 +9,7 @@ import { objectById } from '../sim/world';
 const GROUP_ICON: Partial<Record<Group['phase'], string>> = {
   waiting: '⏳',
   ordering: '✋',
-  waitingFood: '🍽️',
+  waitingFood: '🍽',
   paying: '💶',
 };
 

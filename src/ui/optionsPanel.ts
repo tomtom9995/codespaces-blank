@@ -42,7 +42,7 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
     music.textContent = h.musicLabel();
   };
   let armed = false;
-  const reset = button('btn wide bad', t('🗑️ Neues Spiel'), () => {
+  const reset = button('btn wide bad', t('🗑 Neues Spiel'), () => {
     if (!armed) {
       armed = true;
       reset.textContent = t('Wirklich? Fortschritt geht verloren');
@@ -81,7 +81,7 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
     load.disabled = true;
     const err = await h.onImport(area.value);
     load.disabled = false;
-    if (err) codeHint.textContent = `⚠️ ${err}`;
+    if (err) codeHint.textContent = `⚠ ${err}`;
   });
   codeBox.append(area, codeHint, load);
   // Prepared when the panel opens: iOS only allows clipboard writes directly in the tap.
@@ -151,7 +151,7 @@ export function mountOptionsPanel(root: HTMLElement, h: OptionsHandlers) {
       area.value = '';
       ready = null;
       void h.onExport().then((c) => (ready = c));
-      reset.textContent = t('🗑️ Neues Spiel');
+      reset.textContent = t('🗑 Neues Spiel');
       label();
       gfxLabel();
       sheet.open();

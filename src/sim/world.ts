@@ -307,8 +307,8 @@ export interface SetDef {
 }
 
 export const SETS: Readonly<Record<SetId, SetDef>> = {
-  set2: { id: 'set2', name: t('2er-Set'), icon: '🍽️', hint: t('Tisch + 2 Stühle') },
-  set4: { id: 'set4', name: t('4er-Set'), icon: '🍽️', hint: t('Tisch + 4 Stühle') },
+  set2: { id: 'set2', name: t('2er-Set'), icon: '🍽', hint: t('Tisch + 2 Stühle') },
+  set4: { id: 'set4', name: t('4er-Set'), icon: '🍽', hint: t('Tisch + 4 Stühle') },
 };
 
 export interface SetPart {

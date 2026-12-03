@@ -151,7 +151,7 @@ function overview(s: SimState): HTMLElement[] {
       fill.style.transform = `scaleX(${e.rev / max})`;
       row.append(
         el('span', 'best-rank', `${i + 1}.`),
-        el('span', 'best-name', `${r?.icon ?? '🍽️'} ${r?.name ?? id}`),
+        el('span', 'best-name', `${r?.icon ?? '🍽'} ${r?.name ?? id}`),
         el('span', 'best-val', `${e.n}× · ${formatMoney(e.rev)}`),
         fill,
       );
@@ -251,7 +251,7 @@ function bank(s: SimState, h: FinanceHandlers, armed: Set<string>, rerender: () 
       'div',
       `row-sub${s.cash < 0 ? ' bad-text' : ''}`,
       t('Dispo bis −{od} · {n} % Zinsen pro Tag im Minus.', { od: formatMoney(od), n: num(OVERDRAFT_RATE * 100, 1) }) +
-        (s.cash < -od ? t(' ⚠️ Über dem Limit – noch eine Nacht, dann kündigt die Bank!') : ''),
+        (s.cash < -od ? t(' ⚠ Über dem Limit – noch eine Nacht, dann kündigt die Bank!') : ''),
     ),
   );
   out.push(frame);
@@ -288,7 +288,7 @@ function bank(s: SimState, h: FinanceHandlers, armed: Set<string>, rerender: () 
     const p = LOAN_PRODUCTS[o.product];
     const card = el('div', 'offer-card');
     const key = `loan${o.product}`;
-    const take = button(`btn small ${armed.has(key) ? 'good' : ''}`, armed.has(key) ? t('Unterschreiben ✍️') : t('Kredit aufnehmen'), () => {
+    const take = button(`btn small ${armed.has(key) ? 'good' : ''}`, armed.has(key) ? t('Unterschreiben ✍') : t('Kredit aufnehmen'), () => {
       if (!armed.has(key)) {
         armed.add(key);
         rerender();
@@ -322,7 +322,7 @@ function deals(s: SimState, h: FinanceHandlers, armed: Set<string>, rerender: ()
       const parts: string[] = [];
       if (tv.repay > 0) parts.push(t('noch {owed} offen · Rate {repay}/Tag', { owed: formatMoney(c.owed), repay: formatMoney(tv.repay / tv.days) }));
       else parts.push(t('noch {daysLeft} Tage gebunden', { daysLeft: c.daysLeft }));
-      if (c.missed) parts.push(t('⚠️ {missed}× Rate verpasst', { missed: c.missed }));
+      if (c.missed) parts.push(t('⚠ {missed}× Rate verpasst', { missed: c.missed }));
       row.append(el('div', 'row-title', `${tv.icon} ${tv.partner} – ${tv.title}`), el('div', 'row-sub', parts.join(' · ')));
       if (tv.minDrinks > 0) {
         const today = drinksToday(s);
@@ -357,7 +357,7 @@ function deals(s: SimState, h: FinanceHandlers, armed: Set<string>, rerender: ()
     const terms = el('ul', 'small-print');
     for (const line of tv.terms) terms.append(el('li', '', line));
     const key = `deal${o.id}`;
-    const yes = button(`btn small ${armed.has(key) ? 'good' : ''}`, armed.has(key) ? (tv.shady ? t('Handschlag 🤝') : t('Unterschreiben ✍️')) : t('Annehmen'), () => {
+    const yes = button(`btn small ${armed.has(key) ? 'good' : ''}`, armed.has(key) ? (tv.shady ? t('Handschlag 🤝') : t('Unterschreiben ✍')) : t('Annehmen'), () => {
       if (!armed.has(key)) {
         armed.add(key);
         rerender();

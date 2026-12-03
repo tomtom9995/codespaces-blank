@@ -41,7 +41,7 @@ export const PAYMENT: Record<PaymentMode, PaymentInfo> = {
     collect: 1,
   },
   pos: {
-    icon: '🖥️',
+    icon: '🖥',
     name: t('Kassensystem (Leasing)'),
     text: t('Kasse mit Kartenleser und Tablet am Tisch: 12 € am Tag plus 1 % je Kartenzahlung, einmalig 250 € Einrichtung. Kassieren geht deutlich schneller.'),
     daily: 12,

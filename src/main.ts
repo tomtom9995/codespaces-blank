@@ -1,5 +1,7 @@
 import { t } from './i18n';
 import './app/lang';
+import './icons.css';
+import { loadIcons } from './app/icons';
 import './style.css';
 import { GameController } from './app/game';
 import { parseParams } from './app/params';
@@ -97,6 +99,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   const forceWebGL = new URLSearchParams(location.search).get('webgl') === '1' || getPref('webglFallback') === '1';
   loading.show(t('{name} öffnet', { name: sim.setup.name }));
   loading.step(t('Grafik wird gestartet …'), 0.15);
+  await loadIcons();
   const view = await createView(canvas, sim.grid.width, sim.grid.depth, cellOf(sim.grid, sim.entrance), quality, forceWebGL);
   loading.step(t('Restaurant wird eingerichtet …'), 0.35);
   view.objects.sync(sim.objects);
@@ -546,9 +549,9 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     (window as unknown as { __bench: unknown }).__bench = r;
     const modal = mountModal(uiRoot);
     modal.card.replaceChildren(
-      el('div', 'modal-title', t('⏱️ Leistungstest')),
+      el('div', 'modal-title', t('⏱ Leistungstest')),
       el('div', 'report-sub', t('{backend} · {quality} · DPR {dpr} · {frames} Frames in {n} s', { backend: r.backend, quality: r.quality, dpr: r.dpr, frames: r.frames, n: r.seconds.toFixed(1) })),
-      ...budgetLines(r).map((l) => el('div', `report-line ${l.ok ? 'good' : 'bad'}`, `${l.ok ? '✅' : '⚠️'} ${l.text}`)),
+      ...budgetLines(r).map((l) => el('div', `report-line ${l.ok ? 'good' : 'bad'}`, `${l.ok ? '✅' : '⚠'} ${l.text}`)),
       button('btn big good wide', t('Weiterspielen'), () => modal.close()),
     );
     modal.open();
@@ -580,7 +583,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     }
     const box = el('div', 'render-error');
     box.append(
-      el('div', 'row-title', t('⚠️ Die 3D-Ansicht kann nicht gezeichnet werden')),
+      el('div', 'row-title', t('⚠ Die 3D-Ansicht kann nicht gezeichnet werden')),
       el('div', 'row-sub', `${view.backend} · ${QUALITY_LABEL[view.quality]} · ${text}`),
       button('btn small', t('Grafik auf Niedrig & neu laden'), () => {
         setPref('quality', 'low');

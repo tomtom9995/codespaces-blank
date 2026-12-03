@@ -1,3 +1,4 @@
+import { CANVAS_FONT } from './fonts';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { CharacterModel } from './models';
@@ -423,7 +424,7 @@ export function iconMaterial(emoji: string): THREE.SpriteMaterial {
     ctx.strokeStyle = 'rgba(74,58,50,0.25)';
     ctx.lineWidth = 3;
     ctx.stroke();
-    ctx.font = `${size * 0.52}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    ctx.font = `600 ${size * 0.52}px ${CANVAS_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(emoji, size / 2, size / 2 + 3);

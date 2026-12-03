@@ -54,7 +54,7 @@ function marketingLines(r: DayReport): HTMLElement[] {
       el(
         'div',
         `report-sub ${p.revenue * margin - p.discount >= 0 ? 'good' : 'bad'}`,
-        t('🏷️ Aktionen: ca. {guests} Gäste extra, {revenue} Umsatz, Rabatt {discount}.', { guests: Math.round(p.guests), revenue: formatMoney(p.revenue), discount: formatMoney(p.discount) }),
+        t('🏷 Aktionen: ca. {guests} Gäste extra, {revenue} Umsatz, Rabatt {discount}.', { guests: Math.round(p.guests), revenue: formatMoney(p.revenue), discount: formatMoney(p.discount) }),
       ),
     );
     if (p.lost >= 1) out.push(el('div', 'report-sub bad', t('  Ca. {lost} Aktionsgäste fanden keinen Platz – zur Stoßzeit verpufft der Rabatt.', { lost: Math.round(p.lost) })));
@@ -208,12 +208,12 @@ function teamLines(r: DayReport): HTMLElement[] {
     out.push(b);
   }
   const news: string[] = [];
-  if (tv.warned.length) news.push(tv.warned.length === 1 ? t('⚠️ {names} denkt an Kündigung – unter 👥 Personal reden', { names: tv.warned.join(', ') }) : t('⚠️ {names} denken an Kündigung – unter 👥 Personal reden', { names: tv.warned.join(', ') }));
+  if (tv.warned.length) news.push(tv.warned.length === 1 ? t('⚠ {names} denkt an Kündigung – unter 👥 Personal reden', { names: tv.warned.join(', ') }) : t('⚠ {names} denken an Kündigung – unter 👥 Personal reden', { names: tv.warned.join(', ') }));
   if (tv.hired.length) news.push(t('👋 Neu im Team: {n}', { n: tv.hired.join(', ') }));
   const diff = Math.round((tv.morale - tv.moraleBefore) * 100);
   if (tv.quit.length || news.length || Math.abs(diff) >= 3) {
     out.push(el('div', 'section-title', t('👥 Personal')));
-    for (const n of news) out.push(el('div', `report-sub${n.startsWith('⚠️') ? ' bad' : ''}`, n));
+    for (const n of news) out.push(el('div', `report-sub${n.startsWith('⚠') ? ' bad' : ''}`, n));
     out.push(line0(t('Stimmung im Team'), `${Math.round(tv.morale * 100)} % ${diff > 0 ? `▲ +${diff}` : diff < 0 ? `▼ ${diff}` : '•'}`, diff < -2 ? 'bad' : ''));
   }
   return out;
@@ -228,7 +228,7 @@ function branchLines(r: DayReport): HTMLElement[] {
     out.push(el('div', `report-line ${x.profit >= 0 ? '' : 'bad'}`));
     const row = out.at(-1)!;
     row.append(el('span', '', t('{name} ({served} Gäste)', { name: x.name, served: x.served })), el('span', '', formatSigned(x.profit)));
-    if (x.cash < 0) out.push(el('div', 'report-sub bad', t('⚠️ {name} ist im Minus – Geld überweisen, sonst droht die Schließung.', { name: x.name })));
+    if (x.cash < 0) out.push(el('div', 'report-sub bad', t('⚠ {name} ist im Minus – Geld überweisen, sonst droht die Schließung.', { name: x.name })));
   }
   const total = r.cash + b.reduce((a, x) => a + x.cash, 0);
   out.push(line0(t('Firmenkasse gesamt'), formatMoney(total), 'total'));

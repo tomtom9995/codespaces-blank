@@ -1,3 +1,4 @@
+import { CANVAS_FONT } from './fonts';
 import * as THREE from 'three';
 
 interface Floater {
@@ -43,7 +44,7 @@ export class FloatingTexts {
     const ctx = slot.canvas.getContext('2d');
     if (ctx) {
       ctx.clearRect(0, 0, 384, 128);
-      ctx.font = '900 84px -apple-system, "Segoe UI", Roboto, sans-serif';
+      ctx.font = `900 84px ${CANVAS_FONT}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';

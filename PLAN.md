@@ -478,7 +478,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P1a | Layout-Test | Screenshots iPhone hoch / iPad quer / Mac-Fenster, Erkennung überlappender, abgeschnittener oder herausragender Bedienelemente, schlägt im CI fehl |
 | [x] P1b | Textregel + Text-Check | Regel in CLAUDE.md; Check meldet verdächtige UI-Texte („sollte“, TODO, Claude, Platzhalter, überlange Buttons) |
 | [x] P1c | Sprachdateien de/en | Alle Texte in Sprachdateien, kein fest verdrahteter Text; Sprachwahl |
-| [ ] P2a | Icon-Set | Emojis durch einheitliches, lizenzfreies Icon-Set ersetzen |
+| [x] P2a | Icon-Set | Emojis durch einheitliches, lizenzfreies Icon-Set ersetzen |
 | [ ] P2b | Spiel-Look | Eigene Spielschrift, gestaltete Panels (Papier/Holz/Kreide), Buttons mit Zuständen und Animation, Lesbarkeit (aus B20) |
 | [ ] P2c | Querformat | Vollwertiges Layout für iPad quer und Mac |
 | [ ] P2d | Touch-Steuerung | Verschieben/Zoomen/Tippen zuverlässig, keine verschluckten Gesten, kein versehentliches Auswählen; Gesten-Tests |
@@ -1170,3 +1170,11 @@ Danach (bestehender Backlog)
 - **Hinweis-Chip** oben links endet jetzt vor der Tempo-Leiste. Längere englische Texte liefen vorher in die Leiste hinein.
 - **Regeln** in CLAUDE.md, Abschnitt „Sprachen (i18n)“.
 - **Bewusst nicht übersetzt:** Debug-Anzeige (`?debug=1`), Personen- und Lokalnamen.
+
+**P2a erledigt – Icon-Set:** Entscheidung: **Noto Emoji einfarbig** (Google, SIL Open Font License 1.1, aus `@fontsource/noto-emoji`, Stärke 600) statt eigener SVG-Icons. Alle 252 Symbole im Spiel bleiben Text-Zeichen, sehen aber auf iPhone, Android, Mac und Windows gleich aus. Bisher lieferte jedes System seine eigenen bunten Emojis.
+- **Schnitt:** `scripts/icons.py` sucht alle Symbole in `src/` und schneidet die Schrift auf genau diese zu: 8 Dateien, zusammen 86 KB (`public/fonts/icons-*.woff2`). Die Dateien liegen im Projekt, es gibt keine externen Abrufe. Das Skript erzeugt auch `src/icons.css` (Schriftart „GameIcons“ mit genauen Zeichenbereichen) und `src/ui/iconSet.json`.
+- **Neues Emoji im Code** → `python3 scripts/icons.py` erneut laufen lassen. `tests/icons.test.ts` meldet Symbole ohne Glyphe.
+- **Farb-Emojis aus:** Das Steuerzeichen U+FE0F wurde aus dem Code entfernt. Der Test verbietet es, sonst nimmt Chrome wieder die bunte Systemschrift. Dazu kommt `font-variant-emoji: text`.
+- **3D-Schilder** (Canvas) nutzen dieselbe Schrift (`CANVAS_FONT`). Das Spiel lädt sie vor dem ersten Bild (`loadIcons()`).
+- **Bewusst Systemschrift:** einfache Zeichen wie Pfeile, ✓, ✕ und ★ kommen weiter aus der normalen Schrift (`TEXT_SYMBOLS` im Test).
+- **Nebenbei:** Die Schilder in der 3D-Szene (Lager, Terrasse, Biergarten, Keller, „Bitte warten“) und die Ladeschritte sind übersetzt. Der Texttest prüft jetzt auch `src/render`.
