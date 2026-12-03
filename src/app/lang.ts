@@ -8,8 +8,8 @@ import { getPref, setPref } from './prefs';
 
 const fromUrl = new URLSearchParams(location.search).get('lang');
 const saved = getPref('lang');
-/** Browser language is only followed once every text is translated (end of P1c). */
-const AUTO_DETECT = false;
+/** Follow the browser language when nothing is chosen (every text has an English version). */
+const AUTO_DETECT = true;
 const lang: Lang =
   fromUrl === 'de' || fromUrl === 'en' ? fromUrl : saved === 'de' || saved === 'en' ? saved : AUTO_DETECT ? pickLang(navigator.languages ?? []) : 'de';
 setLang(lang);

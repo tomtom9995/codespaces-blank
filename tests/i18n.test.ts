@@ -15,10 +15,11 @@ function files(dir: string): string[] {
   });
 }
 
-/** Files already moved to t(): no German UI text may remain outside t(). */
-const MIGRATED = [
+/** Every file with player-facing text: no German may remain outside t(). */
+const CHECKED = [
   'src/main.ts',
-  ...files('src/ui').filter((f) => !/(debug|voice)\.ts$/.test(f)),
+  ...files('src/ui').filter((f) => !/debug\.ts$/.test(f)),
+  ...files('src/sim').filter((f) => !/autoplay\.ts$/.test(f)),
   'src/app/quality.ts',
 ];
 
@@ -79,10 +80,11 @@ describe('languages (P1c)', () => {
     expect(Object.keys(EN).filter((k) => !used.has(k))).toEqual([]);
   });
 
-  it('migrated files keep no German UI text outside t()', () => {
+  it('no German UI text outside t()', () => {
     const left: string[] = [];
-    for (const file of MIGRATED) {
-      const src = stripComments(readFileSync(file, 'utf8'));
+    for (const file of CHECKED) {
+      // Regions between i18n-keep-start and i18n-keep-end (person names) stay untranslated.
+      const src = stripComments(readFileSync(file, 'utf8').replace(/i18n-keep-start[\s\S]*?i18n-keep-end/g, ''));
       for (const m of src.matchAll(/'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)) {
         const text = (m[1] ?? m[2] ?? '').replace(/\$\{[^}]*\}/g, '');
         // German words (two letters+ with a capital or umlaut) that people read.

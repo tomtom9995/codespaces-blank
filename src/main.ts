@@ -470,7 +470,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           break;
         case 'regularWish':
           toast(t('💭 Stammgast {name}: {text}', { name: e.name, text: e.text }));
-          voice.say(`${e.text.replace(/^Wünscht sich/, t('Ich wünsche mir'))}, bitte!`, 'guest');
+          voice.say(t('{wish}, bitte!', { wish: e.text.startsWith(t('Wünscht sich')) ? t('Ich wünsche mir') + e.text.slice(t('Wünscht sich').length) : e.text }), 'guest');
           break;
         case 'staffSick':
           toast(`🤒 ${e.name} hat sich heute krankgemeldet`);
