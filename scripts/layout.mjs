@@ -313,6 +313,15 @@ try {
         document.querySelectorAll(".tip button").forEach((b) => b.click()),
       );
       await page.waitForTimeout(200);
+      // Sliding panels and pop-ups must have arrived (slow CI machines).
+      await page.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+            .map((a) => a.finished.catch(() => {})),
+        ),
+      );
       const issues = await page.evaluate(inspect, vp.touch);
       await page.screenshot({
         path: `screenshots/layout/${vp.id}-${scene.id}.png`,
