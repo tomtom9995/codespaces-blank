@@ -47,7 +47,7 @@ import { clubOpenTonight } from './sim/business';
 import { Music } from './ui/music';
 import { Voice } from './ui/voice';
 import { button, el } from './ui/dom';
-import { mountModal } from './ui/sheet';
+import { closeOpenSheet, mountModal } from './ui/sheet';
 import { BenchRecorder, budgetLines, pageBytes } from './app/bench';
 import { mountOperationsPanel } from './ui/operationsPanel';
 import { mountOptionsPanel } from './ui/optionsPanel';
@@ -59,6 +59,8 @@ import { mountStaffPanel } from './ui/staffPanel';
 import { mountTips } from './ui/tips';
 import { mountToast } from './ui/toast';
 import { mountStoryModal } from './ui/storyModal';
+import { bindKeyboard } from './input/keyboard';
+import type { Panel } from './input/keys';
 
 applyTextSize();
 const params = parseParams(location.search);
@@ -422,6 +424,41 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onRotate: (_c, a) => view.rig.rotate(a),
   });
 
+  // Keyboard (P2e): shortcuts, held WASD/arrows move the view (see src/input/keys.ts).
+  let resumeSpeed: Speed = 1;
+  const openPanel = (p: Panel) => {
+    if (p === 'build') game.setMode(game.mode === 'build' ? 'play' : 'build');
+    else if (p === 'staff') staffPanel.open(sim);
+    else if (p === 'menu') menuPanel.open(sim);
+    else if (p === 'marketing') marketingPanel.open(sim);
+    else if (p === 'operations') operationsPanel.open(sim);
+    else if (p === 'check') checkPanel.open(sim);
+    else if (p === 'finance') financePanel.open(sim);
+    else if (p === 'help') helpPanel.open(0);
+    else optionsPanel.open();
+  };
+  const keyboard = bindKeyboard(
+    (a) => {
+      const cx = canvas.clientWidth / 2;
+      const cy = canvas.clientHeight / 2;
+      if (a.type === 'pause') {
+        if (clock.speed === 0) setSpeed(resumeSpeed);
+        else {
+          resumeSpeed = clock.speed;
+          setSpeed(0);
+        }
+      } else if (a.type === 'speed') setSpeed(a.speed);
+      else if (a.type === 'zoom') view.rig.zoomAt(cx, cy, a.dir > 0 ? 1.2 : 1 / 1.2);
+      else if (a.type === 'rotate') view.rig.rotate((a.dir * Math.PI) / 12);
+      else if (a.type === 'escape') {
+        if (closeOpenSheet()) return;
+        if (game.mode === 'build') game.setMode('play');
+        else game.deselect();
+      } else openPanel(a.panel);
+    },
+    (m) => helpPanel.setMode(m),
+  );
+
   new ResizeObserver(() => view.resize()).observe(canvas);
   // Landscape (P2c): an open side panel covers the right – centre the restaurant in the free area.
   const syncInset = () => {
@@ -625,6 +662,14 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     if (hidden) return;
     frameNo++;
     autoQuality.tick(dt);
+
+    const kp = keyboard.pan();
+    if (kp.x || kp.y) {
+      const cx = canvas.clientWidth / 2;
+      const cy = canvas.clientHeight / 2;
+      const d = Math.min(canvas.clientWidth, canvas.clientHeight) * 1.2 * dt;
+      view.rig.pan(cx, cy, cx - kp.x * d, cy - kp.y * d);
+    }
 
     const ticks = sim.phase === 'running' ? advanceClock(clock, dt) : 0;
     for (let i = 0; i < ticks; i++) stepSim(sim);

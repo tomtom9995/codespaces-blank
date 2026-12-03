@@ -1718,4 +1718,15 @@ export const EN: Readonly<Record<string, string>> = {
   '🔤 Schrift: normal': '🔤 Text: normal',
   '{name} billiger': '{name} cheaper',
   '{name} teurer': '{name} more expensive',
+  // Controls (P2e)
+  '{label} (Taste {key})': '{label} (key {key})',
+  '🖱 Steuerung': '🖱 Controls',
+  '👆 Steuerung': '👆 Controls',
+  'Ein Finger ziehen: Ansicht verschieben. Zwei Finger: zoomen und drehen.': 'Drag one finger to move the view. Two fingers zoom and rotate.',
+  'Tippen: Gast, Mitarbeiter oder Möbel auswählen. Gedrückt halten und ziehen: Möbel verschieben (im Bau-Modus).': 'Tap to select a guest, staff member or furniture. Press, hold and drag to move furniture (in build mode).',
+  'Maus: Mit links ziehen verschiebt die Ansicht, das Mausrad zoomt, mit rechts ziehen dreht. Klick wählt aus.': 'Mouse: drag with the left button to move the view, scroll to zoom, drag with the right button to rotate. Click to select.',
+  'Tastatur: W A S D oder Pfeiltasten verschieben, Q und E drehen, + und − zoomen. Leertaste pausiert, 1, 2 und 3 stellen das Tempo ein.': 'Keyboard: W A S D or the arrow keys move, Q and E rotate, + and − zoom. Space pauses, 1, 2 and 3 set the speed.',
+  'Kürzel: B Bauen, P Personal, K Speisekarte, M Marketing, O Betrieb, C Check, F Finanzen, H Hilfe. Esc schließt das Fenster oder beendet den Bau-Modus.': 'Shortcuts: B build, P staff, K menu, M marketing, O operations, C check, F finances, H help. Esc closes the window or leaves build mode.',
+  'Mit Touchscreen: ziehen, mit zwei Fingern zoomen, tippen.': 'On a touch screen: drag, pinch with two fingers to zoom, tap.',
+  'Mit Maus und Tastatur geht es auch: Kürzel stehen hier, sobald du sie benutzt.': 'Mouse and keyboard work too: the shortcuts appear here as soon as you use them.',
 };

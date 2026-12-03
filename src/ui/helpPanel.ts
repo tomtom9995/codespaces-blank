@@ -3,11 +3,28 @@ import { BRANCH } from '../sim/branches';
 import { LEVELS } from '../sim/career';
 import { SPECIAL } from '../sim/special';
 import { el } from './dom';
+import type { InputMode } from '../input/keys';
 import { formatMoney } from './format';
 import { mountSheet } from './sheet';
 
 /** One topic: a title and a few short paragraphs. */
 type Topic = [string, string[]];
+
+/** Controls for the device in use first; the other way is mentioned briefly. */
+function controls(mode: InputMode): Topic {
+  const touch = [
+    t('Ein Finger ziehen: Ansicht verschieben. Zwei Finger: zoomen und drehen.'),
+    t('Tippen: Gast, Mitarbeiter oder Möbel auswählen. Gedrückt halten und ziehen: Möbel verschieben (im Bau-Modus).'),
+  ];
+  const mouse = [
+    t('Maus: Mit links ziehen verschiebt die Ansicht, das Mausrad zoomt, mit rechts ziehen dreht. Klick wählt aus.'),
+    t('Tastatur: W A S D oder Pfeiltasten verschieben, Q und E drehen, + und − zoomen. Leertaste pausiert, 1, 2 und 3 stellen das Tempo ein.'),
+    t('Kürzel: B Bauen, P Personal, K Speisekarte, M Marketing, O Betrieb, C Check, F Finanzen, H Hilfe. Esc schließt das Fenster oder beendet den Bau-Modus.'),
+  ];
+  return mode === 'mouse'
+    ? [t('🖱 Steuerung'), [...mouse, t('Mit Touchscreen: ziehen, mit zwei Fingern zoomen, tippen.')]]
+    : [t('👆 Steuerung'), [...touch, t('Mit Maus und Tastatur geht es auch: Kürzel stehen hier, sobald du sie benutzt.')]];
+}
 
 function topics(): Topic[] {
   const levels = LEVELS.map((l) => `${l.icon} ${l.name}${Number.isFinite(l.maxTables) ? t(' (bis {maxTables} Tische)', { maxTables: l.maxTables }) : ''}`).join(' → ');
@@ -87,11 +104,19 @@ function topics(): Topic[] {
 export function mountHelpPanel(root: HTMLElement) {
   const sheet = mountSheet(root, t('❓ Wie funktioniert …?'));
   let built = false;
+  let mode: InputMode = 'touch';
   return {
+    /** Touch or mouse/keyboard: the controls topic follows the device in use. */
+    setMode(m: InputMode) {
+      if (m === mode) return;
+      mode = m;
+      built = false;
+    },
     open(topic = 0) {
       if (!built) {
         built = true;
-        topics().forEach(([title, paras], i) => {
+        sheet.body.replaceChildren();
+        [...topics(), controls(mode)].forEach(([title, paras], i) => {
           const d = el('details', 'help-topic');
           d.append(el('summary', '', title), ...paras.map((p) => el('p', '', p)));
           if (i === topic) d.open = true;

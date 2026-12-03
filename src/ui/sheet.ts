@@ -3,6 +3,13 @@ import { button, el } from './dom';
 
 let openSheet: { close(): void } | null = null;
 
+/** Closes the open panel (Esc). False if none was open. */
+export function closeOpenSheet(): boolean {
+  if (!openSheet) return false;
+  openSheet.close();
+  return true;
+}
+
 /** Bottom sheet with a title and close button; only one is open at a time. */
 export function mountSheet(root: HTMLElement, title: string, onClose?: () => void) {
   const sheet = el('div', 'sheet panel-sheet hidden');

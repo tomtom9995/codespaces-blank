@@ -16,8 +16,15 @@ export function bindTouchInput(
   };
 
   let holdTimer = 0;
+  // Mouse: dragging with the right or middle button rotates the view (P2e).
+  let turning: { id: number; x: number } | null = null;
   const onDown = (e: PointerEvent) => {
     el.setPointerCapture(e.pointerId);
+    if (e.pointerType === 'mouse' && (e.button === 1 || e.button === 2)) {
+      e.preventDefault();
+      turning = { id: e.pointerId, x: e.clientX };
+      return;
+    }
     const p = local(e);
     tracker.down(e.pointerId, p.x, p.y, e.timeStamp, e.isPrimary);
     // Poll for press-and-hold while the finger rests.
@@ -28,11 +35,22 @@ export function bindTouchInput(
     }, 50);
   };
   const onMove = (e: PointerEvent) => {
+    if (turning?.id === e.pointerId) {
+      handlers.onRotate?.(local(e), (e.clientX - turning.x) * 0.006);
+      turning.x = e.clientX;
+      return;
+    }
     const p = local(e);
     tracker.move(e.pointerId, p.x, p.y);
   };
-  const onUp = (e: PointerEvent) => tracker.up(e.pointerId, e.timeStamp);
-  const onCancel = (e: PointerEvent) => tracker.cancel(e.pointerId);
+  const onUp = (e: PointerEvent) => {
+    if (turning?.id === e.pointerId) turning = null;
+    else tracker.up(e.pointerId, e.timeStamp);
+  };
+  const onCancel = (e: PointerEvent) => {
+    if (turning?.id === e.pointerId) turning = null;
+    else tracker.cancel(e.pointerId);
+  };
   // Capture lost without an up event (system gesture, alert): forget that finger.
   const onWheel = (e: WheelEvent) => {
     e.preventDefault();
@@ -48,6 +66,7 @@ export function bindTouchInput(
   el.addEventListener('pointercancel', onCancel);
   el.addEventListener('lostpointercapture', onCancel);
   el.addEventListener('wheel', onWheel, { passive: false });
+  el.addEventListener('contextmenu', block);
   document.addEventListener('gesturestart', block);
   document.addEventListener('dblclick', block);
 
@@ -58,6 +77,7 @@ export function bindTouchInput(
     el.removeEventListener('pointercancel', onCancel);
     el.removeEventListener('lostpointercapture', onCancel);
     el.removeEventListener('wheel', onWheel);
+    el.removeEventListener('contextmenu', block);
     document.removeEventListener('gesturestart', block);
     document.removeEventListener('dblclick', block);
   };

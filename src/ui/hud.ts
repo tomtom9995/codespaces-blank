@@ -1,4 +1,5 @@
 import { t } from '../i18n';
+import { panelKey, type Panel } from '../input/keys';
 import type { Mode } from '../app/game';
 import type { Speed } from '../sim/clock';
 import { button, el } from './dom';
@@ -93,6 +94,16 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
   staffBtn?.setAttribute('aria-label', t('Personal'));
   menuBtn?.setAttribute('aria-label', t('Speisekarte'));
   checkBtn?.setAttribute('aria-label', t('Restaurant-Check'));
+  // Mouse users see the keyboard shortcut when hovering (P2e).
+  const hints: [HTMLButtonElement | undefined, Panel][] = [
+    [buildBtn, 'build'],
+    [staffBtn, 'staff'],
+    [menuBtn, 'menu'],
+    [mkBtn, 'marketing'],
+    [opBtn, 'operations'],
+    [checkBtn, 'check'],
+  ];
+  for (const [b, panel] of hints) b?.setAttribute('title', t('{label} (Taste {key})', { label: b.getAttribute('aria-label') ?? '', key: panelKey(panel) ?? '' }));
   root.appendChild(bottom);
 
   return {

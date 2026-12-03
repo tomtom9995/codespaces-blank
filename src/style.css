@@ -2102,3 +2102,11 @@ html[data-text='large'] #ui {
     transform: translateX(-50%);
   }
 }
+
+/* Mouse and keyboard (P2e): the view can be grabbed. */
+html[data-input='mouse'] #scene {
+  cursor: grab;
+}
+html[data-input='mouse'] #scene:active {
+  cursor: grabbing;
+}
