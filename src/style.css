@@ -667,6 +667,8 @@ html[data-text='large'] #ui {
   left: calc(var(--safe-left) + 8px);
   /* Stops before the speed bar (about 250 px wide); longer texts wrap onto two lines. */
   max-width: calc(100% - var(--safe-left) - var(--safe-right) - 264px);
+  overflow-wrap: anywhere;
+  hyphens: auto;
   min-height: 44px;
   padding: 0 12px;
   border: 0;
@@ -740,7 +742,8 @@ html[data-text='large'] #ui {
   box-shadow: 0 0 0 3px #f2b84b;
   animation: need-pulse 1.4s ease-in-out infinite;
 }
-.has-panel .need-chip {
+.has-panel .need-chip,
+.has-modal .need-chip {
   display: none;
 }
 

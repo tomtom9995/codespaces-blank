@@ -39,6 +39,7 @@ Projekt: mobiler Restaurant-Simulator als Web-App (TypeScript + Vite + Three.js)
 - Nutzt `playwright-core` mit dem vorinstallierten Chrome (`$CHROME_PATH`), WebGL über `--use-angle=swiftshader --enable-unsafe-swiftshader`. Bricht bei Seitenfehlern ab.
 - Screenshots selbst ansehen und Fehler beheben. `screenshots/` ist nicht eingecheckt.
 - **Layout-Check:** `npm run build && npm run layout` (läuft auch im CI). Er öffnet alle Menüs auf iPhone hoch, iPad quer und im Mac-Fenster und meldet Bedienelemente, die aus dem Bild ragen, abgeschnittenen Text, verdeckte Knöpfe und Touch-Ziele unter 44 px (`--strict` macht Letzteres zum Fehler, `--only iphone` prüft nur eine Größe). Bericht und Bilder liegen in `screenshots/layout/`. Neue Menüs bzw. Reiter in `SCENES` in `scripts/layout.mjs` eintragen. `--lang en` prüft die englische Oberfläche (im CI fürs iPhone). `--text large` prüft die große Schrift (Optionen › Schrift, ebenfalls im CI).
+- **Platzier-Check:** `npm run build && npm run place` (läuft im CI). Er prüft auf iPhone, iPad quer und Mac mit Maus, dass ein 4er-Set samt Drehen nach höchstens 3 Gesten steht (Set wählen, ↻, auf den Boden tippen).
 
 ## Textregel (UI)
 - **Deutsch und fertig:** keine englischen Wörter, kein TODO, keine Platzhalter, keine Hinweise auf KI oder Claude.

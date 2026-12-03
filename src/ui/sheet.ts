@@ -57,9 +57,11 @@ export function mountModal(root: HTMLElement) {
     card,
     open() {
       backdrop.classList.remove('hidden');
+      root.classList.add('has-modal');
     },
     close() {
       backdrop.classList.add('hidden');
+      if (!root.querySelector('.modal-backdrop:not(.hidden)')) root.classList.remove('has-modal');
     },
   };
 }
