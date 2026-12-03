@@ -67,8 +67,10 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
   const renderSpecial = (s: SimState) => {
     const current = activeSpecial(s);
     const fresh = specialFreshness(s);
-    content.append(el('div', 'section-title', t('⭐ Tagesgericht')));
-    content.append(
+    // The daily special is written on a chalkboard, like outside a real restaurant.
+    const board = el('div', 'chalkboard');
+    board.append(el('div', 'section-title', t('⭐ Tagesgericht')));
+    board.append(
       el(
         'div',
         'panel-foot',
@@ -80,7 +82,7 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
     for (const r of s.regulars) {
       if (r.wish?.kind !== 'special') continue;
       const d = recipeOf(s, r.wish.recipe);
-      if (d) content.append(el('div', 'panel-foot', t('{icon} {name} hätte gern {icon2} {name2} als Tagesgericht', { icon: r.icon, name: r.name, icon2: d.icon, name2: d.name })));
+      if (d) board.append(el('div', 'panel-foot', t('{icon} {name} hätte gern {icon2} {name2} als Tagesgericht', { icon: r.icon, name: r.name, icon2: d.icon, name2: d.name })));
     }
     const chips = el('div', 'special-chips');
     for (const m of s.menu) {
@@ -91,7 +93,8 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
       b.setAttribute('aria-pressed', String(on));
       chips.append(b);
     }
-    content.append(chips);
+    board.append(chips);
+    content.append(board);
   };
 
   const renderMenu = (s: SimState) => {
@@ -116,8 +119,8 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
         main.append(el('div', 'row-title', `${activeSpecial(s) === r.id ? '⭐ ' : ''}${r.icon} ${r.name}`), sub);
         const minus = button('btn round small-round', '−', () => h.onPrice(r.id, m.price - 0.5));
         const plus = button('btn round small-round', '+', () => h.onPrice(r.id, m.price + 0.5));
-        minus.setAttribute('aria-label', `${r.name} billiger`);
-        plus.setAttribute('aria-label', `${r.name} teurer`);
+        minus.setAttribute('aria-label', t('{name} billiger', { name: r.name }));
+        plus.setAttribute('aria-label', t('{name} teurer', { name: r.name }));
         const del = button('btn round small-round ghost', '🗑', () => h.onRemove(r.id));
         del.setAttribute('aria-label', t('{name} von der Karte nehmen', { name: r.name }));
         const price = el('div', 'price', euro(m.price, m.price % 1 ? 2 : 0));

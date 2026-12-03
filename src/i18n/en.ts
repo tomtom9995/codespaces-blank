@@ -1716,4 +1716,6 @@ export const EN: Readonly<Record<string, string>> = {
   // Options: text size
   '🔤 Schrift: groß': '🔤 Text: large',
   '🔤 Schrift: normal': '🔤 Text: normal',
+  '{name} billiger': '{name} cheaper',
+  '{name} teurer': '{name} more expensive',
 };

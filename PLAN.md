@@ -479,7 +479,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P1b | Textregel + Text-Check | Regel in CLAUDE.md; Check meldet verdächtige UI-Texte („sollte“, TODO, Claude, Platzhalter, überlange Buttons) |
 | [x] P1c | Sprachdateien de/en | Alle Texte in Sprachdateien, kein fest verdrahteter Text; Sprachwahl |
 | [x] P2a | Icon-Set | Emojis durch einheitliches, lizenzfreies Icon-Set ersetzen |
-| [~] P2b | Spiel-Look | Eigene Spielschrift, gestaltete Panels (Papier/Holz/Kreide), Buttons mit Zuständen und Animation, Lesbarkeit (aus B20) |
+| [x] P2b | Spiel-Look | Eigene Spielschrift, gestaltete Panels (Papier/Holz/Kreide), Buttons mit Zuständen und Animation, Lesbarkeit (aus B20) |
 | [ ] P2c | Querformat | Vollwertiges Layout für iPad quer und Mac |
 | [ ] P2d | Touch-Steuerung | Verschieben/Zoomen/Tippen zuverlässig, keine verschluckten Gesten, kein versehentliches Auswählen; Gesten-Tests |
 | [ ] P2e | Maus & Tastatur | Eingabeart automatisch erkennen (Wechsel zur Laufzeit), Maus (Ziehen, Rad, Rechtsklick), Tastatur (WASD, +/-, Leertaste, 1–4, Esc, Kürzel), Hilfe-Seite je Eingabeart, Tests |
@@ -1185,4 +1185,10 @@ Danach (bestehender Backlog)
 - **Panels:** Papier mit Rand und eine Holzleiste als Kopf, auf der der Titel steht. Panels gleiten herein, Dialoge springen sanft auf.
 - **Lesbarkeit (B20):** Optionen › „🔤 Schrift: groß“ vergrößert die ganze Oberfläche um 15 % (`zoom`), dunkelt die Schriftfarbe ab und macht die Panels deckend. `?text=large` erzwingt das. Der Layout-Check prüft es im CI.
 - **Fehler behoben:** Zehn Regeln der Form `font: 700 14px/1 inherit` waren ungültig und wurden vom Browser verworfen. Knöpfe hatten deshalb die Standardschrift des Browsers (13,3 px). Jetzt gelten die gemeinten Größen.
-- **Offen (P2b-2):** Kreidetafel-Look für die Speisekarte, gestaltete Reiter und Listen, HUD-Chips im selben Stil.
+
+**P2b-2 erledigt – P2b abgeschlossen:**
+- **Kreidetafel:** Das Tagesgericht steht in der Speisekarte auf einer Schiefertafel im Holzrahmen, mit kreideweißer Schrift.
+- **Reiter:** Der aktive Reiter bekommt eine farbige Unterkante.
+- **Status-Blasen oben** (Geld, Uhrzeit, Ruf): Papierrand und feste Unterkante wie die Knöpfe.
+- **Vorlese-Texte** der Preisknöpfe („Bruschetta billiger/teurer“) waren noch nicht übersetzt.
+- **Bewusst so gelassen:** Die Listen behalten weiße Karten auf Papier. Holz und Kreide bleiben Akzente, damit Zahlen gut lesbar bleiben.
