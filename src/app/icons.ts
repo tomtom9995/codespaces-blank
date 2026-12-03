@@ -9,7 +9,7 @@ export async function loadIcons(): Promise<void> {
   const text = ICONS.map((hex) => String.fromCodePoint(parseInt(hex, 16))).join('');
   const fonts = Promise.all([
     document.fonts.load(`600 16px GameIcons`, text).catch(() => []),
-    document.fonts.load(`700 16px 'Nunito Variable'`, 'Aa Ää 0123 €').catch(() => []),
+    document.fonts.load(`700 16px 'Nunito Variable'`, /* i18n-keep-start */ 'Aa Ää 0123 €' /* i18n-keep-end */).catch(() => []),
   ]);
   await Promise.race([fonts, new Promise((r) => setTimeout(r, 3000))]);
 }

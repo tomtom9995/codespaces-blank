@@ -48,6 +48,8 @@ import { Music } from './ui/music';
 import { Voice } from './ui/voice';
 import { button, el } from './ui/dom';
 import { closeOpenSheet, mountModal } from './ui/sheet';
+import { mountPauseMenu } from './ui/pauseMenu';
+import { runStartMenu } from './ui/startMenu';
 import { BenchRecorder, budgetLines, pageBytes } from './app/bench';
 import { mountOperationsPanel } from './ui/operationsPanel';
 import { mountOptionsPanel } from './ui/optionsPanel';
@@ -70,14 +72,35 @@ if (!canvas || !uiRoot) throw new Error('Missing #scene or #ui');
 const isDemo = params.scenario === 'demo';
 const loading = loadingScreen();
 
+/** Loads a save code (start screen, options): returns an error text, or reloads with the loaded game. */
+async function importSave(code: string, beforeSave?: () => void): Promise<string | null> {
+  try {
+    const loaded = await decodeSave(code);
+    if (loaded.phase === 'gameOver') return t('Dieser Spielstand ist schon pleite.');
+    beforeSave?.();
+    if (!saveGame(loaded)) return t('Speichern nicht möglich (privater Modus?).');
+    location.href = location.pathname + (params.debug ? '?debug=1' : '');
+    return null;
+  } catch (e) {
+    return (e as Error).message;
+  }
+}
+
 async function initialState(root: HTMLElement): Promise<SimState> {
-  if (isDemo) return createDemoState(params.seed ?? 12345);
-  const saved = loadGame();
+  if (isDemo && !params.menu) return createDemoState(params.seed ?? 12345);
+  let saved = isDemo ? null : loadGame();
   // A bankrupt restaurant is over: start fresh instead of showing it again.
-  if (saved && saved.phase !== 'gameOver') return saved;
-  if (saved) clearSave();
-  // The boot screen makes way for the onboarding.
+  if (saved && saved.phase === 'gameOver') {
+    clearSave();
+    saved = null;
+  }
+  // The boot screen makes way for the start screen (P2f).
   loading.hide();
+  const info = saved ? { name: saved.setup.name, day: saved.day, cash: saved.cash } : null;
+  const choice = await runStartMenu(root, info, { onImport: (code) => importSave(code) });
+  if (isDemo) return createDemoState(params.seed ?? 12345);
+  if (choice === 'continue' && saved) return saved;
+  clearSave();
   const setup = await runOnboarding(root);
   return createNewGame(params.seed ?? Math.floor(Math.random() * 1e9), setup);
 }
@@ -187,7 +210,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
       const door = cellOf(sim.grid, sim.entrance);
       view.rig.focus(door.x + 0.5, door.z + 2.5);
     },
-    onOptions: () => optionsPanel.open(),
+    onOptions: () => pauseMenu.open(),
     onSpeed: setSpeed,
     onHeatmap: () => {
       view.heatmap.setVisible(!view.heatmap.visible, sim);
@@ -342,20 +365,26 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onHelp: () => helpPanel.open(0),
     onExport: () => encodeSave(sim),
     onImport: async (code) => {
-      try {
-        const loaded = await decodeSave(code);
-        if (loaded.phase === 'gameOver') return t('Dieser Spielstand ist schon pleite.');
-        // Same as a new game: the old state must not be saved over the loaded one.
-        leaving = true;
-        if (!saveGame(loaded)) {
-          leaving = false;
-          return t('Speichern nicht möglich (privater Modus?).');
-        }
-        location.href = location.pathname + (params.debug ? '?debug=1' : '');
-        return null;
-      } catch (e) {
-        return (e as Error).message;
-      }
+      // Same as a new game: the old state must not be saved over the loaded one.
+      const err = await importSave(code, () => (leaving = true));
+      if (err) leaving = false;
+      return err;
+    },
+  });
+  // Pause menu (P2f): ⚙ or Esc; the clock stands still while it is open.
+  let speedBeforePause: Speed = 1;
+  const pauseMenu = mountPauseMenu(uiRoot, {
+    onPause: () => {
+      speedBeforePause = clock.speed;
+      setSpeed(0);
+    },
+    onResume: () => setSpeed(speedBeforePause),
+    onOptions: () => optionsPanel.open(),
+    onHelp: () => helpPanel.open(0),
+    onMainMenu: () => {
+      persist();
+      leaving = true;
+      location.href = location.pathname + (params.debug ? '?debug=1' : '');
     },
   });
   const report = mountReport(uiRoot, {
@@ -451,9 +480,11 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
       else if (a.type === 'zoom') view.rig.zoomAt(cx, cy, a.dir > 0 ? 1.2 : 1 / 1.2);
       else if (a.type === 'rotate') view.rig.rotate((a.dir * Math.PI) / 12);
       else if (a.type === 'escape') {
-        if (closeOpenSheet()) return;
-        if (game.mode === 'build') game.setMode('play');
-        else game.deselect();
+        if (pauseMenu.isOpen) pauseMenu.close();
+        else if (closeOpenSheet()) return;
+        else if (game.mode === 'build') game.setMode('play');
+        else if (game.selectedId) game.deselect();
+        else pauseMenu.open();
       } else openPanel(a.panel);
     },
     (m) => helpPanel.setMode(m),
