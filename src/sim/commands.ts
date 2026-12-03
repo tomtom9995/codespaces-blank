@@ -2,7 +2,7 @@ import { t } from '../i18n';
 import { setPayment } from './payment';
 import { CATALOG, type ObjectType, type Rotation } from './catalog';
 import type { StaffRole } from './config';
-import { CAMPAIGNS, INGREDIENTS, PROMOTIONS, type CampaignId, type LocationId, type PromotionId } from './content';
+import { CAMPAIGNS, PROMOTIONS, type CampaignId, type LocationId, type PromotionId } from './content';
 import { startNextDay } from './economy';
 import { setSpecial, type SpecialError } from './special';
 import { openBranch, setManager, switchBranch, transfer, type BranchError, type ManagerLevel } from './branches';
@@ -48,6 +48,7 @@ import {
   type SetId,
   stoveSpot,
 } from './world';
+import { setAllSuppliers, setSupplier, type SupplyGroup } from './supply';
 
 /** Everything the UI may ask the simulation to do. */
 export type Command =
@@ -81,6 +82,7 @@ export type Command =
   | { type: 'addToMenu'; id: string }
   | { type: 'removeFromMenu'; id: string }
   | { type: 'setIngredients'; level: number }
+  | { type: 'setSupplier'; group: SupplyGroup; tier: number }
   | { type: 'toggleCampaign'; id: CampaignId }
   | { type: 'togglePromotion'; id: PromotionId }
   | { type: 'setHours'; open: number; close: number }
@@ -235,9 +237,14 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
     case 'removeFromMenu':
       return done(removeFromMenu(state, cmd.id));
     case 'setIngredients':
-      if (!INGREDIENTS[cmd.level]) return fail('invalid');
-      state.ingredientLevel = cmd.level;
+      // Quick choice: every group to this tier (where already available).
+      if (!Number.isInteger(cmd.level) || cmd.level < 0 || cmd.level > 3) return fail('invalid');
+      setAllSuppliers(state, cmd.level);
       return { ok: true };
+    case 'setSupplier': {
+      const err = setSupplier(state, cmd.group, cmd.tier);
+      return err ? fail(err) : { ok: true };
+    }
     case 'toggleCampaign': {
       if (!CAMPAIGNS.some((c) => c.id === cmd.id)) return fail('invalid');
       const on = state.campaigns.includes(cmd.id);

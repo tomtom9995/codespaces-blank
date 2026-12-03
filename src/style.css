@@ -2197,3 +2197,24 @@ html[data-input='mouse'] #scene:active {
 .pause-head .modal-title {
   margin: 0;
 }
+
+/* Suppliers per ingredient group (P3a). */
+.supply-quick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.supply-quick-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #7a675c;
+}
+.supply-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.supply-group .choice:disabled {
+  opacity: 0.5;
+}

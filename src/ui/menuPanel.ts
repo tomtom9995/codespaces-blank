@@ -1,5 +1,6 @@
 import { euro, num, t } from '../i18n';
-import { COURSES, COURSE_NAMES, INGREDIENTS, type Recipe } from '../sim/content';
+import { COURSES, COURSE_NAMES, type Recipe } from '../sim/content';
+import { GROUP_INFO, groupUse, SUPPLY_GROUPS, supplierOf, suppliers, type SupplyGroup } from '../sim/supply';
 import { MAX_MENU_ITEMS, portionCost, priceFactor, recipeOf } from '../sim/menu';
 import type { SimState } from '../sim/state';
 import { SEASON_INFO, season } from '../sim/calendar';
@@ -9,6 +10,7 @@ import { button, el } from './dom';
 import { formatMoney, formatMoneyExact } from './format';
 import { mountSheet } from './sheet';
 import { skillStars, tabs } from './tabs';
+import { signatureCook } from './cookInfo';
 
 export interface MenuHandlers {
   onPrice(dish: string, price: number): void;
@@ -16,6 +18,7 @@ export interface MenuHandlers {
   onAdd(id: string): void;
   onLearn(id: string): void;
   onIngredients(level: number): void;
+  onSupplier(group: SupplyGroup, tier: number): void;
   onSpecial(id: string | null): void;
 }
 
@@ -116,7 +119,9 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
         const mood = f > 1.3 ? t('Zu teuer') : f > 1.08 ? t('Etwas teuer') : f < 0.85 ? t('Sehr günstig') : t('Fair');
         const sub = el('div', 'row-sub', t('Fair {basePrice} · {mood}{v}', { basePrice: formatMoney(r.basePrice), mood, v: seasonTag(s, r) }));
         sub.dataset.mood = r.season && r.season !== season(s) ? 'warn' : f > 1.3 ? 'bad' : f > 1.08 ? 'warn' : 'ok';
-        main.append(el('div', 'row-title', `${activeSpecial(s) === r.id ? '⭐ ' : ''}${r.icon} ${r.name}`), sub);
+        const chef = signatureCook(s, r.id);
+        main.append(el('div', 'row-title', `${activeSpecial(s) === r.id ? '⭐ ' : ''}${r.icon} ${r.name}${chef ? ' 👨‍🍳' : ''}`), sub);
+        if (chef) main.append(el('div', 'row-sub', t('Signature-Gericht von {name}', { name: chef })));
         const minus = button('btn round small-round', '−', () => h.onPrice(r.id, m.price - 0.5));
         const plus = button('btn round small-round', '+', () => h.onPrice(r.id, m.price + 0.5));
         minus.setAttribute('aria-label', t('{name} billiger', { name: r.name }));
@@ -154,21 +159,44 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
 
   const renderIngredients = (s: SimState) => {
     content.append(
-      el('div', 'panel-foot', t('Bessere Zutaten heben die Qualität jedes Gerichts – und den Wareneinsatz.')),
+      el('div', 'panel-foot', t('Jede Zutatengruppe hat ihren Lieferanten. Bessere Ware hebt die Qualität der Gerichte, die sie nutzen – und den Wareneinsatz.')),
     );
-    INGREDIENTS.forEach((lvl, i) => {
-      const b = button(`choice ${s.ingredientLevel === i ? 'selected' : ''}`, '', () => h.onIngredients(i));
-      b.append(
-        el('div', 'choice-title', `${['🥫', '🥕', '🌟'][i]} ${lvl.name}`),
-        el('div', 'choice-sub', t('Qualität {n} % · Kosten ×{n2}', { n: Math.round(lvl.quality * 100), n2: num(lvl.costFactor) })),
+    // Quick choice for all groups at once.
+    const quick = el('div', 'supply-quick');
+    quick.append(
+      el('span', 'supply-quick-label', t('Alle:')),
+      button('btn small', t('🥫 Billig'), () => h.onIngredients(0)),
+      button('btn small', t('📦 Standard'), () => h.onIngredients(1)),
+      button('btn small', t('🌿 Regional'), () => h.onIngredients(2)),
+    );
+    content.append(quick);
+    for (const g of SUPPLY_GROUPS) {
+      const info = GROUP_INFO[g];
+      const used = groupUse(s, g);
+      const sec = el('div', 'panel-section supply-group');
+      sec.append(
+        el('div', 'row-title', `${info.icon} ${info.name}`),
+        el('div', 'row-sub', used ? t('In {n} Gerichten auf der Karte · jetzt: {name}', { n: used, name: supplierOf(s, g).name }) : t('Kein Gericht auf der Karte braucht das gerade')),
       );
-      content.append(b);
-    });
+      for (const sup of suppliers(g)) {
+        const locked = s.career.level < sup.minLevel;
+        const on = supplierOf(s, g).tier === sup.tier;
+        const b = button(`choice ${on ? 'selected' : ''}`, '', () => h.onSupplier(g, sup.tier));
+        b.disabled = locked;
+        b.setAttribute('aria-pressed', String(on));
+        b.append(
+          el('div', 'choice-title', `${'★'.repeat(sup.tier + 1)}${'☆'.repeat(3 - sup.tier)} ${sup.name}`),
+          el('div', 'choice-sub', t('{note} · Qualität {q} % · Kosten ×{f}', { note: sup.note, q: Math.round(sup.quality * 100), f: num(sup.costFactor) })),
+        );
+        sec.append(b);
+      }
+      content.append(sec);
+    }
   };
 
   const render = (s: SimState) => {
     sim = s;
-    const key = `${tab}|${s.menu.map((m) => m.recipeId + m.price).join()}|${s.knownRecipes.length}|${s.ingredientLevel}|${Math.floor(s.cash / 50)}|${s.special?.recipeId ?? ''}|${specialFreshness(s)}|${s.regulars.map((r) => r.wish?.kind ?? '').join()}`;
+    const key = `${tab}|${s.menu.map((m) => m.recipeId + m.price).join()}|${s.knownRecipes.length}|${SUPPLY_GROUPS.map((g) => s.supply[g]).join('')}${s.career.level}|${Math.floor(s.cash / 50)}|${s.special?.recipeId ?? ''}|${specialFreshness(s)}|${s.regulars.map((r) => r.wish?.kind ?? '').join()}`;
     if (key === lastKey) return;
     lastKey = key;
     bar.set(tab);

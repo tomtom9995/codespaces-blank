@@ -16,6 +16,7 @@ import { formatHour, hourOfDay } from './calendar';
 import { tableNumberOf } from './tables';
 import { computeSeating, objectById } from './world';
 import { trackLoad } from './load';
+import { cookQuality, cookSpeed, newProfile, profileFor, recordCooking, type CookProfile } from './cooks';
 
 const WAITER_TASKS = ['serve', 'seat', 'collect', 'takeOrder', 'clean'] as const;
 const COOK_TASKS = ['cook'] as const;
@@ -51,12 +52,14 @@ export function generateCandidates(state: SimState): void {
   for (const role of roles) {
     for (let i = 0; i < 2; i++) {
       const skill = rollSkill(state);
+      const id = state.nextId++;
       state.candidates.push({
-        id: state.nextId++,
+        id,
         role,
         name: randomName(state),
         skill,
         wage: Math.round(fairWage(role, skill) * (0.9 + nextFloat(state.rng) * 0.3)),
+        ...(role === 'cook' ? { cook: profileFor(id, state.setup.cuisine) } : {}),
       });
     }
   }
@@ -65,7 +68,7 @@ export function generateCandidates(state: SimState): void {
 export function hireStaff(
   state: SimState,
   role: StaffRole,
-  opts: { name?: string; skill?: number; wage?: number } = {},
+  opts: { name?: string; skill?: number; wage?: number; cook?: Pick<CookProfile, 'cuisine' | 'trait'> | undefined } = {},
 ): Staff | null {
   if (state.staff.filter((s) => s.role === role).length >= CONFIG.maxStaffPerRole) return null;
   const skill = opts.skill ?? 2;
@@ -97,6 +100,7 @@ export function hireStaff(
     shift: 'full',
     sick: false,
   };
+  if (role === 'cook') s.cook = { ...newProfile(s.id, state.setup.cuisine), ...opts.cook };
   teleport(state, s, state.waitCell);
   state.staff.push(s);
   return s;
@@ -105,7 +109,7 @@ export function hireStaff(
 export function hireCandidate(state: SimState, candidateId: number): Staff | 'notFound' | 'staffLimit' {
   const c: Candidate | undefined = state.candidates.find((x) => x.id === candidateId);
   if (!c) return 'notFound';
-  const s = hireStaff(state, c.role, { name: c.name, skill: c.skill, wage: c.wage });
+  const s = hireStaff(state, c.role, { name: c.name, skill: c.skill, wage: c.wage, cook: c.cook });
   if (!s) return 'staffLimit';
   state.candidates = state.candidates.filter((x) => x.id !== candidateId);
   (state.dayStats.hired ??= []).push(s.name);
@@ -258,7 +262,7 @@ function goToStation(state: SimState, s: Staff): void {
 
 /** Duration multiplier: skilled, happy staff work faster. */
 export function workFactor(s: Staff): number {
-  return (1.3 - 0.08 * s.skill) * (1.2 - 0.4 * s.morale) * trainingSpeed(s);
+  return (1.3 - 0.08 * s.skill) * (1.2 - 0.4 * s.morale) * trainingSpeed(s) * cookSpeed(s);
 }
 
 function walkSpeed(s: Staff): number {
@@ -498,7 +502,8 @@ function finishStage(state: SimState, s: Staff, tv: Task): void {
       const o = orderById(state, tv.ref);
       if (!o) return removeTask(state, tv.id);
       if (s.stage === 'work') {
-        const qs = o.dishes.map((id) => dishQuality(state, id, s.skill, s.morale) + trainingQuality(s));
+        const qs = o.dishes.map((id) => Math.min(1, dishQuality(state, id, s.skill, s.morale) + trainingQuality(s) + cookQuality(state, s, id)));
+        recordCooking(state, s, o.dishes, qs);
         o.quality = qs.length > 0 ? qs.reduce((a, b) => a + b, 0) / qs.length : 0.6;
         o.pickupId = pickupFor(state, s.targetId);
         if (o.pickupId !== s.targetId && goTo(state, s, o.pickupId)) {

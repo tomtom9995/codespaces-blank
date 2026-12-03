@@ -23,6 +23,8 @@ import { rollWeather, type Season, type Weather } from './calendar';
 import type { Reservation } from './reservations';
 import { createStory, type StoryState } from './story';
 import { createRng, nextFloat, type RngState } from './rng';
+import type { SupplyGroup } from './supply';
+import { newProfile, type CookProfile } from './cooks';
 
 /** Whole lot: main room 12×16, terrace rows in front, garden to the right. */
 export const GRID_WIDTH = 20;
@@ -50,7 +52,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 24;
+export const SAVE_VERSION = 26;
 
 export interface PlacedObject {
   id: number;
@@ -210,6 +212,8 @@ export interface Staff extends Walker {
    * missing = `shift` on every day.
    */
   week?: ('full' | 'early' | 'late' | 'off')[];
+  /** Cooks only: home cuisine, trait, practice, signature dish, fame (P3b). */
+  cook?: CookProfile;
   /** Working days in a row (for the morale effect of days off). */
   streak?: number;
 }
@@ -235,6 +239,8 @@ export interface Candidate {
   name: string;
   skill: number;
   wage: number;
+  /** Cooks: home cuisine and trait, shown before hiring. */
+  cook?: Pick<CookProfile, 'cuisine' | 'trait'>;
 }
 
 export interface MenuItem {
@@ -281,6 +287,8 @@ export type SimEvent =
   | { type: 'dayEnded'; day: number }
   | { type: 'staffQuit'; name: string; role?: StaffRole; reason?: string }
   | { type: 'skillUp'; name: string; skill: number }
+  | { type: 'signatureDish'; name: string; recipeId: string }
+  | { type: 'cookFamous'; name: string; fame: number }
   | { type: 'goalReached'; goal: string }
   | { type: 'feedback'; text: string; good: boolean }
   | { type: 'story'; id: string }
@@ -485,8 +493,8 @@ export interface SimState {
   dirtyTables: number[];
   menu: MenuItem[];
   knownRecipes: string[];
-  /** 0 = Einfach, 1 = Standard, 2 = Premium. */
-  ingredientLevel: number;
+  /** Chosen supplier per ingredient group: 0 discount … 3 delicatessen (P3a, see supply.ts). */
+  supply: Record<SupplyGroup, number>;
   /** Active advertising channels. */
   campaigns: CampaignId[];
   /** Active special offers. */
@@ -617,7 +625,7 @@ export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SE
     dirtyTables: [],
     menu: recipes.map((x) => ({ recipeId: x.id, price: x.basePrice })),
     knownRecipes: recipes.map((x) => x.id),
-    ingredientLevel: 1,
+    supply: { veg: 1, meat: 1, dairy: 1, dry: 1, drinks: 1 },
     campaigns: [],
     promotions: [],
     candidates: [],
@@ -900,6 +908,19 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
       for (const k of ['entry', 'barStaff', 'security', 'dj']) delete c[k];
     }
     save.version = 24;
+  }
+  if (save.version === 24) {
+    // v24 → v25: one ingredient level became a supplier per ingredient group (P3a).
+    const level = typeof save.ingredientLevel === 'number' ? save.ingredientLevel : 1;
+    save.supply = { veg: level, meat: level, dairy: level, dry: level, drinks: level };
+    delete save.ingredientLevel;
+    save.version = 25;
+  }
+  if (save.version === 25) {
+    // v25 → v26: cooks get a personality (P3b): home cuisine = your kitchen, trait from their id.
+    const own = ((save.setup as { cuisine?: CuisineId } | undefined)?.cuisine ?? 'italian') as CuisineId;
+    for (const s of (save.staff as Staff[] | undefined) ?? []) if (s.role === 'cook' && !s.cook) s.cook = { ...newProfile(s.id, own), cuisine: own };
+    save.version = 26;
   }
   // Branches carry full game states of their own: upgrade them too.
   if (Array.isArray(save.branches))

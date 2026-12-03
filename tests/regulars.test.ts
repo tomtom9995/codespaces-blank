@@ -44,7 +44,7 @@ describe('regulars and image', () => {
   it('premium ingredients and higher prices pull the image up', () => {
     const s = createDemoState(7);
     const base = imageTarget(s);
-    s.ingredientLevel = 2;
+    s.supply = { veg: 2, meat: 2, dairy: 2, dry: 2, drinks: 2 };
     for (const m of s.menu) m.price *= 1.3;
     expect(imageTarget(s)).toBeGreaterThan(base + 0.4);
     const img = s.story.image;

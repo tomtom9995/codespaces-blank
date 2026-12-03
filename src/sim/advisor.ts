@@ -6,6 +6,7 @@ import { itemsForCourse, menuVariety } from './menu';
 import type { SimState } from './state';
 import { blockedObjects, computeSeating } from './world';
 import { tableNumberOf } from './tables';
+import { supplyTier } from './supply';
 
 export type NeedId =
   | 'seats'
@@ -117,7 +118,7 @@ export function computeNeeds(state: SimState): Need[] {
   {
     const value = clamp(m.food);
     let advice = t('Bessere Zutaten wählen oder geübtere Köche einstellen.');
-    if (state.ingredientLevel === 0) advice = t('Einfache Zutaten schmeckt man: auf Standard oder Premium wechseln (📋).');
+    if (supplyTier(state) < 0.5) advice = t('Billige Zutaten schmeckt man: bessere Lieferanten wählen (📋 Speisekarte › Zutaten).');
     else if (cooks.length > 0 && cooks.every((c) => c.skill <= 2)) advice = t('Deine Köche sind unerfahren – einen besseren Koch einstellen.');
     needs.push({ id: 'food', icon: '😋', label: t('Essen'), value, advice });
   }

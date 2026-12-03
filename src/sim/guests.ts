@@ -20,6 +20,7 @@ import { nextFloat, nextInt } from './rng';
 import type { Group, GroupPhase, Guest, Metrics, SatisfactionScores, SimState } from './state';
 import { cancelTasksFor, createTask } from './tasks';
 import { computeSeating, objectById, pathBetween } from './world';
+import { fameTraffic } from './cooks';
 
 export function stepGuests(state: SimState): void {
   maybeSpawnGroup(state);
@@ -92,6 +93,7 @@ export function arrivalsPerMinute(state: SimState): number {
     CONFIG.baseArrivalsPerMinute *
     loc.traffic *
     marketingTraffic(state) *
+    fameTraffic(state) *
     calendarTraffic(state) *
     storyTraffic(state) *
     specialTraffic(state) *

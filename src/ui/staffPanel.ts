@@ -24,6 +24,7 @@ import { button, el } from './dom';
 import { formatMoney } from './format';
 import { mountSheet } from './sheet';
 import { meter, skillStars, tabs } from './tabs';
+import { cookLine, signatureLine } from './cookInfo';
 
 const ROLE: Record<StaffRole, { plural: string; icon: string; job: string }> = {
   waiter: { plural: t('Kellner'), icon: '🤵', job: t('Bestellen, Servieren, Kassieren, Abräumen') },
@@ -82,8 +83,9 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
     if (warn) row.classList.add('quit-warn');
     main.append(
       el('div', 'row-title', `${warn ? '⚠ ' : ''}${m.name} ›`),
-      el('div', 'row-sub', t('{skill} · {wage}/Tag{fair}', { skill: skillStars(m.skill), wage: formatMoney(m.wage), fair: m.wage < fair ? ' (unter fair)' : '' })),
+      el('div', 'row-sub', t('{skill} · {wage}/Tag{fair}', { skill: skillStars(m.skill), wage: formatMoney(m.wage), fair: m.wage < fair ? t(' (unter fair)') : '' })),
     );
+    if (m.cook) main.append(el('div', 'row-sub', (sim && (signatureLine(sim, m.cook) ?? cookLine(sim, m.cook))) ?? ''));
     // Firing (with severance) and talks live in the detail card.
     head.append(main, warn ? button('btn small bad', t('💬 Reden'), () => h.onDetails(m.id)) : button('btn small', t('+12 % Lohn'), () => h.onRaise(m.id)));
     const mood = el('div', 'mood-line');
@@ -197,6 +199,7 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
         const row = el('div', 'row dish-row');
         const main = el('div', 'row-main');
         main.append(el('div', 'row-title', c.name), el('div', 'row-sub', t('{skill} · möchte {wage}/Tag', { skill: skillStars(c.skill), wage: formatMoney(c.wage) })));
+        if (c.cook) main.append(el('div', 'row-sub', cookLine(s, c.cook)));
         const hire = button(`btn small ${needsStove ? '' : 'good'}`, needsStove ? t('Nur einstellen') : t('Einstellen'), () => h.onHire(c.id));
         hire.disabled = full;
         row.append(main, hire);
@@ -212,7 +215,7 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
 
   const render = (s: SimState) => {
     sim = s;
-    const key = `${tab}|${weekdayIndex(s)}|${planTables(s)}|${s.staff.map((m) => `${m.id}:${m.skill}:${m.wage}:${Math.round(m.morale * 20)}:${Math.round((m.load ?? 0) * 20)}:${onDuty(s, m)}:${m.shift}:${m.week?.join('')}`).join()}|${s.candidates.map((c) => c.id).join()}`;
+    const key = `${tab}|${weekdayIndex(s)}|${planTables(s)}|${s.staff.map((m) => `${m.id}:${m.skill}:${m.wage}:${Math.round(m.morale * 20)}:${Math.round((m.load ?? 0) * 20)}:${onDuty(s, m)}:${m.shift}:${m.week?.join('')}:${m.cook?.signature ?? ''}`).join()}|${s.candidates.map((c) => c.id).join()}`;
     if (key === lastKey) return;
     lastKey = key;
     bar.set(tab);

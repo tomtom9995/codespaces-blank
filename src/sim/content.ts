@@ -334,19 +334,6 @@ export function recipeById(cuisine: CuisineId, id: string): Recipe | undefined {
   return CUISINES[cuisine].recipes.find((x) => x.id === id);
 }
 
-// ---------------------------------------------------------------- Ingredients
-export interface IngredientLevel {
-  name: string;
-  /** Base dish quality from ingredients. */
-  quality: number;
-  costFactor: number;
-}
-export const INGREDIENTS: readonly IngredientLevel[] = [
-  { name: t('Einfach'), quality: 0.38, costFactor: 0.65 },
-  { name: t('Standard'), quality: 0.6, costFactor: 1 },
-  { name: t('Premium'), quality: 0.84, costFactor: 1.6 },
-];
-
 // ---------------------------------------------------------------- Marketing
 export type CampaignId = 'flyer' | 'social' | 'newspaper' | 'radio' | 'gourmetMag';
 

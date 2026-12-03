@@ -34,6 +34,7 @@ const EN_LABELS = {
   Personal: "Staff",
   Wochenplan: "Weekly plan",
   Bewerber: "Applicants",
+  Zutaten: "Ingredients",
   Speisekarte: "Menu",
   Betrieb: "Operations",
   Kasse: "Cash",
@@ -43,7 +44,7 @@ const EN_LABELS = {
   "Finanzen und Statistik": "Finances and statistics",
   "Stufe und Ziele": "Level and goals",
   Optionen: "Options",
-  Menü: "Menu",
+  Menü: "Game menu",
   "☰ Optionen": "☰ Options",
   Auslastung: "Workload",
   Fertig: "Done",
@@ -59,6 +60,7 @@ const SCENES = [
   { id: "wochenplan", open: "Personal", tab: "Wochenplan" },
   { id: "bewerber", open: "Personal", tab: "Bewerber" },
   { id: "speisekarte", open: "Speisekarte" },
+  { id: "zutaten", open: "Speisekarte", tab: "Zutaten" },
   { id: "betrieb", open: "Betrieb" },
   { id: "kasse", open: "Betrieb", tab: "Kasse" },
   { id: "ausbau", open: "Betrieb", tab: "Ausbau" },
@@ -311,6 +313,15 @@ try {
         document.querySelectorAll(".tip button").forEach((b) => b.click()),
       );
       await page.waitForTimeout(200);
+      // Sliding panels and pop-ups must have arrived (slow CI machines).
+      await page.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+            .map((a) => a.finished.catch(() => {})),
+        ),
+      );
       const issues = await page.evaluate(inspect, vp.touch);
       await page.screenshot({
         path: `screenshots/layout/${vp.id}-${scene.id}.png`,
