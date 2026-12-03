@@ -1,6 +1,6 @@
 import { euro, num, t } from '../i18n';
 import { COURSES, COURSE_NAMES, type Recipe } from '../sim/content';
-import { GROUP_INFO, groupUse, SUPPLY_GROUPS, supplierOf, suppliers, type SupplyGroup } from '../sim/supply';
+import { GROUP_INFO, groupUse, SUPPLY_GROUPS, supplierOf, supplierOpen, suppliers, type SupplyGroup } from '../sim/supply';
 import { MAX_MENU_ITEMS, portionCost, priceFactor, recipeOf } from '../sim/menu';
 import type { MenuItem, SimState } from '../sim/state';
 import { SEASON_INFO, season } from '../sim/calendar';
@@ -194,7 +194,7 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
         el('div', 'row-sub', used ? t('In {n} Gerichten auf der Karte · jetzt: {name}', { n: used, name: supplierOf(s, g).name }) : t('Kein Gericht auf der Karte braucht das gerade')),
       );
       for (const sup of suppliers(g)) {
-        const locked = s.career.level < sup.minLevel;
+        const locked = !supplierOpen(s, sup);
         const on = supplierOf(s, g).tier === sup.tier;
         const b = button(`choice ${on ? 'selected' : ''}`, '', () => h.onSupplier(g, sup.tier));
         b.disabled = locked;

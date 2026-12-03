@@ -1,3 +1,4 @@
+import { deliUnlocked } from './contests';
 import { t } from '../i18n';
 /**
  * Ingredients and suppliers (P3a). Every recipe is made from a few ingredient
@@ -169,10 +170,15 @@ export function groupUse(state: SimState, group: SupplyGroup): number {
 
 export type SupplyError = 'invalid' | 'levelLocked';
 
+/** Delivers to you: level reached, or delicatessen unlocked early by a regional title (P3d). */
+export function supplierOpen(state: SimState, s: Supplier): boolean {
+  return state.career.level >= s.minLevel || (s.tier === 3 && deliUnlocked(state));
+}
+
 export function setSupplier(state: SimState, group: SupplyGroup, tier: number): SupplyError | null {
   const s = suppliers(group)[tier];
   if (!s || !SUPPLY_GROUPS.includes(group)) return 'invalid';
-  if (state.career.level < s.minLevel) return 'levelLocked';
+  if (!supplierOpen(state, s)) return 'levelLocked';
   state.supply[group] = tier;
   return null;
 }

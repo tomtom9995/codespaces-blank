@@ -1,3 +1,4 @@
+import { createContests, type ContestState } from './contests';
 import { t } from '../i18n';
 import { createRegulars, type Regular } from './regulars';
 import { createDelivery, type DeliveryState } from './delivery';
@@ -52,7 +53,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 27;
+export const SAVE_VERSION = 28;
 
 export interface PlacedObject {
   id: number;
@@ -506,6 +507,8 @@ export interface SimState {
   knownRecipes: string[];
   /** Chosen supplier per ingredient group: 0 discount … 3 delicatessen (P3a, see supply.ts). */
   supply: Record<SupplyGroup, number>;
+  /** Cooking competitions (P3d, see contests.ts). */
+  contests: ContestState;
   /** Active advertising channels. */
   campaigns: CampaignId[];
   /** Active special offers. */
@@ -637,6 +640,7 @@ export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SE
     menu: recipes.map((x) => ({ recipeId: x.id, price: x.basePrice })),
     knownRecipes: recipes.map((x) => x.id),
     supply: { veg: 1, meat: 1, dairy: 1, dry: 1, drinks: 1 },
+    contests: createContests(),
     campaigns: [],
     promotions: [],
     candidates: [],
@@ -936,6 +940,11 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
   if (save.version === 26) {
     // v26 → v27: dishes collect a rating from served plates (P3c); old saves start without one.
     save.version = 27;
+  }
+  if (save.version === 27) {
+    // v27 → v28: cooking competitions (P3d).
+    save.contests = createContests();
+    save.version = 28;
   }
   // Branches carry full game states of their own: upgrade them too.
   if (Array.isArray(save.branches))

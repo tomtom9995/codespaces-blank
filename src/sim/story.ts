@@ -13,6 +13,8 @@ import { hygieneTrained } from './training';
 import { hourOfDay, isWeekend, season } from './calendar';
 import { ambienceScore } from './feedback';
 import { nextFloat } from './rng';
+import { CONTEST_TIERS, bestEntry, contestPossible, contestTier, deliUnlocked, enterContest, judgeContest, prizeFor, settleContest } from './contests';
+import { dishRating, stars } from './dishes';
 import type { SimState } from './state';
 import { raiseSuppliers, setAllSuppliers, supplyTier } from './supply';
 
@@ -302,6 +304,103 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
               },
             },
           ],
+  },
+
+  // ---------------------------------------------------- Cooking competitions (P3d)
+  contest_invite: {
+    id: 'contest_invite',
+    icon: '🏆',
+    kicker: t('Einladung'),
+    title: t('Kochwettbewerb'),
+    when: (s) => contestPossible(s),
+    weight: 1.4,
+    text: (s) => {
+      const tier = CONTEST_TIERS[contestTier(s)]!;
+      const e = bestEntry(s);
+      const r = e ? recipeOf(s, e.recipeId) : undefined;
+      const st = stars(e ? dishRating(s, e.recipeId) : 0);
+      return t('Einladung zum Wettbewerb „{contest}“: Startgeld {fee}, der Sieg bringt {prize}. Dein bester Teller: {dish} ({stars}) von {cook}.', {
+        contest: tier.name,
+        fee: euro(tier.fee),
+        prize: euro(tier.prize),
+        dish: r ? `${r.icon} ${r.name}` : '',
+        stars: '★'.repeat(st) + '☆'.repeat(5 - st),
+        cook: e?.cook.name ?? '',
+      });
+    },
+    options: (s) => {
+      const tier = CONTEST_TIERS[contestTier(s)]!;
+      return [
+        {
+          label: t('Antreten'),
+          hint: t('−{fee} · Ergebnis in zwei Tagen', { fee: euro(tier.fee) }),
+          cost: tier.fee,
+          apply: (st) => {
+            st.cash -= tier.fee;
+            st.contests.lastDay = st.day;
+            enterContest(st);
+            result(st, t('Angemeldet: {contest}', { contest: tier.name }), t('Die Küche probt schon. In zwei Tagen entscheidet die Jury.'), '🏆');
+            schedule(st, 'contest_result', 2, 11);
+          },
+        },
+        {
+          label: t('Diesmal nicht'),
+          hint: t('kostet nichts'),
+          apply: (st) => {
+            st.contests.lastDay = st.day;
+            result(st, t('Du sagst ab'), t('Die nächste Einladung kommt bestimmt.'), '🏆');
+          },
+        },
+      ];
+    },
+  },
+  contest_result: {
+    id: 'contest_result',
+    icon: '🏆',
+    kicker: t('Kochwettbewerb'),
+    title: t('Die Jury hat entschieden'),
+    text: (s) => {
+      const en = s.contests.entry;
+      if (!en) return t('Der Wettbewerb ist ausgefallen.');
+      const place = judgeContest(s);
+      const tier = CONTEST_TIERS[en.tier]!;
+      const r = recipeOf(s, en.recipeId);
+      const dish = r ? `${r.icon} ${r.name}` : '';
+      if (place === 1) return t('Sieg im Wettbewerb „{contest}“! {dish} hat die Jury überzeugt. Preisgeld {prize}, die Zeitung berichtet.', { contest: tier.name, dish, prize: euro(prizeFor(en.tier, 1)) });
+      if (place > 0) return t('Platz {place} im Wettbewerb „{contest}“ mit {dish}. Preisgeld {prize}.', { place, contest: tier.name, dish, prize: euro(prizeFor(en.tier, place)) });
+      return t('Kein Podestplatz im Wettbewerb „{contest}“. Die Jury fand {dish} nicht stark genug. Bessere Zutaten und ein geübter Koch heben die Wertung.', { contest: tier.name, dish });
+    },
+    options: (s) => {
+      const en = s.contests.entry;
+      const place = en ? judgeContest(s) : 0;
+      const tier = en?.tier ?? 0;
+      const wins = s.contests.wins + (place === 1 ? 1 : 0);
+      const unlock = place === 1 && wins === 2 && !deliUnlocked(s) ? t(' · Feinkost freigeschaltet') : place === 1 && wins === 3 ? t(' · dauerhaft mehr Feinschmecker') : '';
+      return [
+        {
+          label: place === 1 ? t('Feiern!') : t('Weiter'),
+          hint: place > 0 ? t('+{prize} · Ruf +{rep}{unlock}', { prize: euro(prizeFor(tier, place)), rep: place === 1 ? CONTEST_TIERS[tier]!.rep : 3, unlock }) : t('Ruf −2'),
+          apply: (st) => {
+            const prize = prizeFor(tier, place);
+            st.cash += prize;
+            const cook = settleContest(st);
+            const name = CONTEST_TIERS[tier]!.name;
+            if (place === 1) {
+              rep(st, CONTEST_TIERS[tier]!.rep);
+              addModifier(st, { id: 'contestWin', label: t('Wettbewerbssieg'), icon: '🏆', traffic: 1.12, gourmetShift: 0.05 }, 6);
+              if (st.contests.wins >= 3) addModifier(st, { id: 'goldenToque', label: t('Goldene Kochmütze'), icon: '🏆', gourmetShift: 0.08, traffic: 1.05 }, PERMANENT);
+              result(st, t('Sieg: {contest}', { contest: name }), cook ? t('{cook} ist der Star des Abends, die Zeitung berichtet.', { cook: cook.name }) : t('Die Zeitung feiert dein Lokal.'), '🏆');
+            } else if (place > 0) {
+              rep(st, 3);
+              result(st, t('Platz {place}: {contest}', { place, contest: name }), t('Ein Achtungserfolg – das spricht sich herum.'), '🥈');
+            } else {
+              rep(st, -2);
+              result(st, t('Leer ausgegangen: {contest}', { contest: name }), t('Diesmal hat es nicht gereicht.'), '🏆');
+            }
+          },
+        },
+      ];
+    },
   },
 
   // ---------------------------------------------------- Competitor & health office storyline
