@@ -121,6 +121,11 @@ function inspect(touch) {
       issues.push({ kind: 'small', el: label(e), detail: `${Math.round(r.width)}×${Math.round(r.height)}` });
     }
   }
+  // 5) Broken text on screen: values that never got formatted.
+  const text = document.body.innerText;
+  for (const m of text.matchAll(/[^\n]{0,30}(undefined|NaN|\[object Object\]|null €|Infinity)[^\n]{0,30}/g)) {
+    issues.push({ kind: 'text', el: m[0].trim() });
+  }
   return issues;
 }
 
@@ -218,7 +223,7 @@ try {
 }
 
 writeFileSync('screenshots/layout/report.json', JSON.stringify(report, null, 2));
-const KIND = { overflow: 'ragt heraus', clipped: 'Text abgeschnitten', covered: 'verdeckt', small: 'zu klein zum Tippen', pageerror: 'Seitenfehler' };
+const KIND = { overflow: 'ragt heraus', clipped: 'Text abgeschnitten', covered: 'verdeckt', small: 'zu klein zum Tippen', pageerror: 'Seitenfehler', text: 'kaputter Text' };
 for (const r of report) {
   console.log(`${r.level === 'error' ? '✗' : '·'} ${r.viewport}/${r.scene}: ${KIND[r.kind]} – „${r.el}“${r.by ? ` von „${r.by}“` : ''}${r.detail ? ` (${r.detail})` : ''}`);
 }
