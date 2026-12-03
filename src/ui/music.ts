@@ -1,8 +1,9 @@
+import { t } from '../i18n';
 import { getPref, setPref } from '../app/save';
 
 export type MusicLevel = 'on' | 'quiet' | 'off';
 const GAIN: Record<MusicLevel, number> = { on: 0.22, quiet: 0.09, off: 0 };
-export const MUSIC_LABEL: Record<MusicLevel, string> = { on: '🎵 Musik: an', quiet: '🎶 Musik: leise', off: '🔇 Musik: aus' };
+export const MUSIC_LABEL: Record<MusicLevel, string> = { on: t('🎵 Musik: an'), quiet: t('🎶 Musik: leise'), off: t('🔇 Musik: aus') };
 
 /** What is going on, set by the game every few frames. */
 export interface MusicMood {

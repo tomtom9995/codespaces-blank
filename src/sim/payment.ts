@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * How guests pay. Card payment used to be a switch that was always right once
  * guests asked; now it is a decision with a contract (design audit P0c):
@@ -23,8 +24,8 @@ export interface PaymentInfo {
 export const PAYMENT: Record<PaymentMode, PaymentInfo> = {
   cash: {
     icon: '💶',
-    name: 'Nur Bargeld',
-    text: 'Keine Gebühren. Ein Schild „Nur Barzahlung“ an der Tür – Kartenzahler ärgern sich trotzdem ein wenig.',
+    name: t('Nur Bargeld'),
+    text: t('Keine Gebühren. Ein Schild „Nur Barzahlung“ an der Tür – Kartenzahler ärgern sich trotzdem ein wenig.'),
     daily: 0,
     fee: 0,
     setup: 0,
@@ -32,8 +33,8 @@ export const PAYMENT: Record<PaymentMode, PaymentInfo> = {
   },
   terminal: {
     icon: '💳',
-    name: 'Kartenterminal',
-    text: 'Gemietetes Terminal: 4 € am Tag plus 1,5 % je Kartenzahlung.',
+    name: t('Kartenterminal'),
+    text: t('Gemietetes Terminal: 4 € am Tag plus 1,5 % je Kartenzahlung.'),
     daily: 4,
     fee: 0.015,
     setup: 0,
@@ -41,8 +42,8 @@ export const PAYMENT: Record<PaymentMode, PaymentInfo> = {
   },
   pos: {
     icon: '🖥️',
-    name: 'Kassensystem (Leasing)',
-    text: 'Kasse mit Kartenleser und Tablet am Tisch: 12 € am Tag plus 1 % je Kartenzahlung, einmalig 250 € Einrichtung. Kassieren geht deutlich schneller.',
+    name: t('Kassensystem (Leasing)'),
+    text: t('Kasse mit Kartenleser und Tablet am Tisch: 12 € am Tag plus 1 % je Kartenzahlung, einmalig 250 € Einrichtung. Kassieren geht deutlich schneller.'),
     daily: 12,
     fee: 0.01,
     setup: 250,

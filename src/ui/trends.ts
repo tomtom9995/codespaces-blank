@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { WEEKDAYS } from '../sim/calendar';
 import type { DayReport } from '../sim/state';
 
@@ -49,7 +50,7 @@ export function weekdayOf(startWeekday: number, day: number): string {
   return WEEKDAYS[(((startWeekday + day - 1) % 7) + 7) % 7] ?? 'Mo';
 }
 
-const LABEL: Partial<Record<Metric, string>> = { revenue: 'Umsatz', profit: 'Gewinn', served: 'Bediente Gäste' };
+const LABEL: Partial<Record<Metric, string>> = { revenue: t('Umsatz'), profit: t('Gewinn'), served: t('Bediente Gäste') };
 
 /**
  * Short German sentences about the last days ("Umsatz steigt seit 3 Tagen", best day, week comparison).
@@ -70,25 +71,25 @@ export function insights(
   if (span >= 2) {
     const now = average(reports, 'profit', n - span, n)!;
     const before = average(reports, 'profit', n - 2 * span, n - span)!;
-    const t = compare(now, before);
-    const what = span === 7 ? 'diese Woche' : `letzte ${span} Tage`;
-    const arrow = t.dir === 'up' ? '📈' : t.dir === 'down' ? '📉' : '➡️';
-    out.push(`${arrow} Ø Gewinn ${what}: ${money(now)} pro Tag (davor ${money(before)})`);
+    const tv = compare(now, before);
+    const what = span === 7 ? t('diese Woche') : t('letzte {span} Tage', { span });
+    const arrow = tv.dir === 'up' ? '📈' : tv.dir === 'down' ? '📉' : '➡️';
+    out.push(t('{arrow} Ø Gewinn {what}: {now} pro Tag (davor {before})', { arrow, what, now: money(now), before: money(before) }));
   }
 
   for (const m of ['revenue', 'profit', 'served'] as const) {
     const s = streak(reports, m);
-    if (Math.abs(s) >= 2) out.push(`${s > 0 ? '⬆️' : '⬇️'} ${LABEL[m]} ${s > 0 ? 'steigt' : 'sinkt'} seit ${Math.abs(s)} Tagen`);
+    if (Math.abs(s) >= 2) out.push(t('{n} {n2} {n3} seit {v} Tagen', { n: s > 0 ? '⬆️' : '⬇️', n2: LABEL[m], n3: s > 0 ? t('steigt') : t('sinkt'), v: Math.abs(s) }));
   }
 
   const best = reports.reduce((a, b) => (b.profit > a.profit ? b : a));
-  out.push(`🏆 Bester Tag: Tag ${best.day} (${weekdayOf(startWeekday, best.day)}) mit ${money(best.profit)}`);
+  out.push(t('🏆 Bester Tag: Tag {day} ({startWeekday}) mit {profit}', { day: best.day, startWeekday: weekdayOf(startWeekday, best.day), profit: money(best.profit) }));
 
   const lostNow = average(reports, 'lostShare', n - span, n) ?? 0;
   const lostBefore = average(reports, 'lostShare', n - 2 * span, n - span);
   if (lostNow > 0.05 || (lostBefore !== null && lostBefore > 0.05)) {
     const pct = (v: number) => `${Math.round(v * 100)} %`;
-    out.push(`🚶 Verlorene Gäste: ${pct(lostNow)}${lostBefore !== null ? ` (davor ${pct(lostBefore)})` : ''}`);
+    out.push(t('🚶 Verlorene Gäste: {lostNow}{lostBefore}', { lostNow: pct(lostNow), lostBefore: lostBefore !== null ? t(' (davor {pct})', { pct: pct(lostBefore) }) : '' }));
   }
 
   // Strongest weekday once every weekday was seen.
@@ -102,7 +103,7 @@ export function insights(
       sums.set(w, e);
     }
     const [wd, e] = [...sums].reduce((a, b) => (b[1].s / b[1].c > a[1].s / a[1].c ? b : a));
-    out.push(`📅 Stärkster Wochentag: ${wd} (Ø Umsatz ${plainMoney(e.s / e.c)})`);
+    out.push(t('📅 Stärkster Wochentag: {wd} (Ø Umsatz {v})', { wd, v: plainMoney(e.s / e.c) }));
   }
   return out;
 }

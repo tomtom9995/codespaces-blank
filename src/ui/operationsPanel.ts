@@ -1,3 +1,4 @@
+import { num, t } from '../i18n';
 import { CLUB_CLOSED_COST, CLUB_CONCEPTS, CLUB_NIGHTS, clubNightCosts } from '../sim/business';
 import type { ClubConcept, ClubNights } from '../sim/state';
 import { DELIVERY, deliveryManager, deliveryRate, openDeliveries } from '../sim/delivery';
@@ -44,23 +45,23 @@ import { tabs } from './tabs';
 type Tab = 'hours' | 'cash' | 'expand' | 'branches';
 
 const TIP_POLICIES: [TipPolicy, string, string][] = [
-  ['staff', '🤵 Kellner behalten ihr Trinkgeld', 'Beste Stimmung bei den Kellnern.'],
-  ['pool', '🫙 Trinkgeld-Topf fürs ganze Team', 'Alle freuen sich ein bisschen, auch Küche und Empfang.'],
-  ['house', '🏦 Das Haus behält das Trinkgeld', 'Mehr Geld in der Kasse – die Kellner sind sauer.'],
+  ['staff', t('🤵 Kellner behalten ihr Trinkgeld'), t('Beste Stimmung bei den Kellnern.')],
+  ['pool', t('🫙 Trinkgeld-Topf fürs ganze Team'), t('Alle freuen sich ein bisschen, auch Küche und Empfang.')],
+  ['house', t('🏦 Das Haus behält das Trinkgeld'), t('Mehr Geld in der Kasse – die Kellner sind sauer.')],
 ];
 
 /** 🏢 Betrieb: opening hours, cash desk (tips, card payment), expansion. */
 export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?: string) => void) {
-  const sheet = mountSheet(root, '🏢 Betrieb');
+  const sheet = mountSheet(root, t('🏢 Betrieb'));
   let tab: Tab = 'hours';
   let sim: SimState | null = null;
   let lastKey = '';
   const bar = tabs<Tab>(
     [
-      ['hours', 'Zeiten'],
-      ['cash', 'Kasse'],
-      ['expand', 'Ausbau'],
-      ['branches', 'Filialen'],
+      ['hours', t('Zeiten')],
+      ['cash', t('Kasse')],
+      ['expand', t('Ausbau')],
+      ['branches', t('Filialen')],
     ],
     (t) => {
       tab = t;
@@ -95,16 +96,16 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
       el(
         'div',
         'panel-foot',
-        `Heute: ${formatHour(s.hours.open)}–${formatHour(s.hours.close)} Uhr. Änderungen gelten ab morgen. Löhne richten sich nach der Länge des Tages.`,
+        t('Heute: {open}–{close} Uhr. Änderungen gelten ab morgen. Löhne richten sich nach der Länge des Tages.', { open: formatHour(s.hours.open), close: formatHour(s.hours.close) }),
       ),
-      stepper('Öffnen', `${formatHour(h.open)}`, () => run({ type: 'setHours', open: h.open - 1, close: h.close }), () =>
+      stepper(t('Öffnen'), `${formatHour(h.open)}`, () => run({ type: 'setHours', open: h.open - 1, close: h.close }), () =>
         run({ type: 'setHours', open: h.open + 1, close: h.close }),
       ),
-      stepper('Schließen', `${formatHour(h.close)}`, () => run({ type: 'setHours', open: h.open, close: h.close - 1 }), () =>
+      stepper(t('Schließen'), `${formatHour(h.close)}`, () => run({ type: 'setHours', open: h.open, close: h.close - 1 }), () =>
         run({ type: 'setHours', open: h.open, close: h.close + 1 }),
       ),
     );
-    if (changed) content.append(el('div', 'need-advice warn', `Ab morgen: ${formatHour(h.open)}–${formatHour(h.close)} Uhr`));
+    if (changed) content.append(el('div', 'need-advice warn', t('Ab morgen: {open}–{close} Uhr', { open: formatHour(h.open), close: formatHour(h.close) })));
     // Demand curve as a tiny bar chart.
     const chart = el('div', 'demand-chart');
     for (let hour = 7; hour < 26; hour++) {
@@ -115,8 +116,8 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
       col.append(fill, el('span', '', hour % 3 === 0 ? String(hour % 24) : ''));
       chart.append(col);
     }
-    content.append(el('div', 'section-title', 'Gäste-Andrang über den Tag'), chart);
-    content.append(el('div', 'panel-foot', 'Mittags und abends ist am meisten los. Frühstück und späte Stunden bringen wenig, kosten aber Lohn.'));
+    content.append(el('div', 'section-title', t('Gäste-Andrang über den Tag')), chart);
+    content.append(el('div', 'panel-foot', t('Mittags und abends ist am meisten los. Frühstück und späte Stunden bringen wenig, kosten aber Lohn.')));
     // Cost and yield of one hour, so the edges can be judged.
     const hours = s.hours.close - s.hours.open;
     const wagePerHour = dailyWages(s) / Math.max(1, hours);
@@ -131,31 +132,31 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
         el(
           'div',
           'need-advice',
-          `💶 Eine Stunde kostet ca. ${formatMoney(wagePerHour)} Lohn. Gestern brachte die erste Stunde (${formatHour(s.hours.open)}) etwa ${formatMoney(first)} Umsatz, die letzte (${formatHour(s.hours.close - 1)}) etwa ${formatMoney(lastHour)}.`,
+          t('💶 Eine Stunde kostet ca. {wagePerHour} Lohn. Gestern brachte die erste Stunde ({open}) etwa {first} Umsatz, die letzte ({close}) etwa {lastHour}.', { wagePerHour: formatMoney(wagePerHour), open: formatHour(s.hours.open), first: formatMoney(first), close: formatHour(s.hours.close - 1), lastHour: formatMoney(lastHour) }),
         ),
       );
     } else {
-      content.append(el('div', 'need-advice', `💶 Eine Stunde kostet ca. ${formatMoney(wagePerHour)} Lohn.`));
+      content.append(el('div', 'need-advice', t('💶 Eine Stunde kostet ca. {wagePerHour} Lohn.', { wagePerHour: formatMoney(wagePerHour) })));
     }
   };
 
   const renderCash = (s: SimState) => {
-    content.append(el('div', 'section-title', 'Trinkgeld'));
+    content.append(el('div', 'section-title', t('Trinkgeld')));
     for (const [policy, title, desc] of TIP_POLICIES) {
       const b = button(`choice ${s.tipPolicy === policy ? 'selected' : ''}`, '', () => run({ type: 'setTipPolicy', policy }));
       b.append(el('div', 'choice-title', title), el('div', 'choice-sub', desc));
       content.append(b);
     }
-    content.append(el('div', 'panel-foot', `Heute bisher ${formatMoney(s.dayStats.tips)} Trinkgeld.`));
-    content.append(el('div', 'section-title', 'Bezahlen'));
-    content.append(el('div', 'choice-desc', 'Viele Gäste – vor allem Feinschmecker – zahlen lieber mit Karte. Was passt zu deinem Lokal?'));
+    content.append(el('div', 'panel-foot', t('Heute bisher {tips} Trinkgeld.', { tips: formatMoney(s.dayStats.tips) })));
+    content.append(el('div', 'section-title', t('Bezahlen')));
+    content.append(el('div', 'choice-desc', t('Viele Gäste – vor allem Feinschmecker – zahlen lieber mit Karte. Was passt zu deinem Lokal?')));
     for (const mode of ['cash', 'terminal', 'pos'] as const) {
       const p = PAYMENT[mode];
       const setupDue = mode === 'pos' && !s.story.flags.includes('posInstalled');
       const b = button(`choice ${s.payment === mode ? 'selected' : ''}`, '', () => run({ type: 'setPayment', mode }, `${p.icon} ${p.name}`));
       b.append(
         el('div', 'choice-title', `${p.icon} ${p.name}`),
-        el('div', 'choice-sub', p.daily > 0 ? `${formatMoney(p.daily)}/Tag · ${String(p.fee * 100).replace('.', ',')} % Gebühr${setupDue ? ` · einmalig ${formatMoney(p.setup)}` : ''}` : 'keine Kosten'),
+        el('div', 'choice-sub', p.daily > 0 ? t('{daily}/Tag · {n} % Gebühr{setup}', { daily: formatMoney(p.daily), n: num(p.fee * 100), setup: setupDue ? t(' · einmalig {cost}', { cost: formatMoney(p.setup) }) : '' }) : t('keine Kosten')),
         el('div', 'choice-desc', p.text),
       );
       content.append(b);
@@ -168,7 +169,7 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
       el(
         'div',
         'panel-foot',
-        `${SEASON_INFO[se].icon} ${SEASON_INFO[se].name}, noch ${daysLeftInSeason(s)} Tage · ${weekdayName(s)} · ${WEATHER_INFO[s.calendar.weather].icon} ${s.calendar.temperature} °C`,
+        t('{icon} {name}, noch {v} Tage · {v2} · {icon2} {temperature} °C', { icon: SEASON_INFO[se].icon, name: SEASON_INFO[se].name, v: daysLeftInSeason(s), v2: weekdayName(s), icon2: WEATHER_INFO[s.calendar.weather].icon, temperature: s.calendar.temperature }),
       ),
     );
 
@@ -183,10 +184,10 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
       const d = ANNEXES[a.kind];
       const status =
         a.kind === 'backroom'
-          ? 'Das Lager hinter der Küche ist jetzt dein Hinterzimmer – stell dort Tische auf.'
+          ? t('Das Lager hinter der Küche ist jetzt dein Hinterzimmer – stell dort Tische auf.')
           : a.kind === 'sublet'
-            ? `Der Friseur zahlt ${formatMoney(d.base)} pro Tag.`
-            : `Stufe ${a.level}/${MAX_ANNEX_LEVEL}${last !== undefined ? ` · gestern ${formatMoney(last)}` : ''}`;
+            ? t('Der Friseur zahlt {base} pro Tag.', { base: formatMoney(d.base) })
+            : t('Stufe {level}/{mAX_ANNEX_LEVEL}{last}', { level: a.level, mAX_ANNEX_LEVEL: MAX_ANNEX_LEVEL, last: last !== undefined ? t(' · gestern {money}', { money: formatMoney(last) }) : '' });
       aBox.append(el('div', 'row-title', `${d.icon} ${d.name}`), el('div', 'choice-desc', status));
       if (a.kind === 'cafe') {
         const worker = cafeWorker(s);
@@ -194,7 +195,7 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
           el(
             'div',
             worker ? 'choice-desc' : 'choice-desc bad-text',
-            worker ? `☕ ${worker.name} (${ROLE_NAMES[worker.role]}) arbeitet im Café – fehlt dafür im Restaurant.` : '⚠️ Niemand eingeteilt – das Café bleibt zu und kostet nur.',
+            worker ? t('☕ {name} ({n}) arbeitet im Café – fehlt dafür im Restaurant.', { name: worker.name, n: ROLE_NAMES[worker.role] }) : t('⚠️ Niemand eingeteilt – das Café bleibt zu und kostet nur.'),
           ),
         );
         const chips = el('div', 'select-actions');
@@ -202,18 +203,18 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
           const on = a.staffId === m.id;
           chips.append(
             button(`btn small${on ? ' good' : ''}`, `${on ? '✓ ' : ''}${m.name.split(' ')[0]} · ${ROLE_NAMES[m.role]}`, () =>
-              run({ type: 'cafeWorker', id: on ? null : m.id }, on ? `${m.name} ist zurück im Restaurant` : `${m.name} arbeitet jetzt im Café`),
+              run({ type: 'cafeWorker', id: on ? null : m.id }, on ? t('{name} ist zurück im Restaurant', { name: m.name }) : t('{name} arbeitet jetzt im Café', { name: m.name })),
             ),
           );
         }
         aBox.append(chips);
         if (a.level < MAX_ANNEX_LEVEL) {
-          const b = button('btn good', `Café ausbauen ${formatMoney(annexUpgradeCost(s))}`, () => run({ type: 'upgradeAnnex' }, 'Café ausgebaut'));
+          const b = button('btn good', t('Café ausbauen {v}', { v: formatMoney(annexUpgradeCost(s)) }), () => run({ type: 'upgradeAnnex' }, t('Café ausgebaut')));
           b.disabled = s.cash < annexUpgradeCost(s);
           aBox.append(b);
         }
       }
-      aBox.append(el('div', 'section-title', 'Umbauen'));
+      aBox.append(el('div', 'section-title', t('Umbauen')));
     }
     for (const kind of ANNEX_KINDS) {
       if (kind === a.kind) continue;
@@ -226,12 +227,12 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
         el(
           'div',
           'choice-desc',
-          !isUnlocked(s, 'annex') ? `🔒 Ab ${pathToLevel(s, unlockLevel('annex'))}` : (blocked ?? d.description),
+          !isUnlocked(s, 'annex') ? t('🔒 Ab {level}', { level: pathToLevel(s, unlockLevel('annex')) }) : (blocked ?? d.description),
         ),
       );
       aBox.append(b);
     }
-    content.append(card('🏪 Ladenlokal nebenan', 'Der Laden neben dir steht leer. Mehr Platz, sichere Miete oder ein zweites Geschäft – du entscheidest.', aBox));
+    content.append(card(t('🏪 Ladenlokal nebenan'), t('Der Laden neben dir steht leer. Mehr Platz, sichere Miete oder ein zweites Geschäft – du entscheidest.'), aBox));
 
     // Delivery platform
     const dv = s.delivery;
@@ -242,51 +243,51 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
         el(
           'div',
           'choice-desc',
-          `Online-Bestellungen über ${DELIVERY.platform}: ${Math.round(DELIVERY.commission * 100)} % Provision, ${formatMoney(DELIVERY.dailyFee)} Grundgebühr pro Tag, Verpackung ${formatMoney(DELIVERY.packaging)} je Gericht. Braucht einen Liefer-Manager – gekocht wird in deiner Küche.`,
+          t('Online-Bestellungen über {platform}: {n} % Provision, {dailyFee} Grundgebühr pro Tag, Verpackung {packaging} je Gericht. Braucht einen Liefer-Manager – gekocht wird in deiner Küche.', { platform: DELIVERY.platform, n: Math.round(DELIVERY.commission * 100), dailyFee: formatMoney(DELIVERY.dailyFee), packaging: formatMoney(DELIVERY.packaging) }),
         ),
       );
-      const b = button('btn good', 'Vertrag abschließen', () => run({ type: 'signDelivery' }, `🛵 ${DELIVERY.platform}-Vertrag steht – jetzt einen Liefer-Manager einstellen`));
+      const b = button('btn good', t('Vertrag abschließen'), () => run({ type: 'signDelivery' }, t('🛵 {platform}-Vertrag steht – jetzt einen Liefer-Manager einstellen', { platform: DELIVERY.platform })));
       if (s.career.level < DELIVERY.level) {
         b.disabled = true;
-        b.textContent = `🔒 Ab Stufe ${DELIVERY.level} (${LEVELS[DELIVERY.level - 1]!.name})`;
+        b.textContent = t('🔒 Ab Stufe {level} ({name})', { level: DELIVERY.level, name: LEVELS[DELIVERY.level - 1]!.name });
       }
       dBox.append(b);
     } else {
       const mgr = deliveryManager(s);
       const status = !mgr
-        ? '⚠️ Kein Liefer-Manager – unter 👥 Bewerber einstellen'
+        ? t('⚠️ Kein Liefer-Manager – unter 👥 Bewerber einstellen')
         : dv.paused
-          ? '⏸ Pausiert'
-          : `✅ Läuft · gerade ${openDeliveries(s)} Bestellungen in der Küche · ca. ${deliveryRate(s).toFixed(1).replace('.', ',')} pro Stunde`;
+          ? t('⏸ Pausiert')
+          : t('✅ Läuft · gerade {v} Bestellungen in der Küche · ca. {v2} pro Stunde', { v: openDeliveries(s), v2: num(deliveryRate(s), 1) });
       dBox.append(el('div', 'choice-desc', status));
       if (yesterday && (yesterday.deliveryOrders ?? 0) > 0) {
         dBox.append(
           el(
             'div',
             'choice-desc',
-            `Gestern: ${yesterday.deliveryOrders} Bestellungen, ${formatMoney(yesterday.deliveryRevenue)} Umsatz, ${formatMoney(yesterday.deliveryFees)} Gebühren${yesterday.deliveryLate ? `, ${yesterday.deliveryLate}× zu spät` : ''}`,
+            t('Gestern: {deliveryOrders} Bestellungen, {deliveryRevenue} Umsatz, {deliveryFees} Gebühren{n}', { deliveryOrders: yesterday.deliveryOrders, deliveryRevenue: formatMoney(yesterday.deliveryRevenue), deliveryFees: formatMoney(yesterday.deliveryFees), n: yesterday.deliveryLate ? t(', {deliveryLate}× zu spät', { deliveryLate: yesterday.deliveryLate }) : '' }),
           ),
         );
       }
       const actions = el('div', 'select-actions');
       actions.append(
-        button('btn small', dv.paused ? '▶ Fortsetzen' : '⏸ Pausieren', () => run({ type: 'pauseDelivery', paused: !dv.paused }, dv.paused ? 'Lieferdienst läuft wieder' : 'Lieferdienst pausiert')),
-        button('btn small ghost', 'Vertrag kündigen', () => run({ type: 'cancelDelivery' }, 'Vertrag gekündigt')),
+        button('btn small', dv.paused ? t('▶ Fortsetzen') : t('⏸ Pausieren'), () => run({ type: 'pauseDelivery', paused: !dv.paused }, dv.paused ? t('Lieferdienst läuft wieder') : t('Lieferdienst pausiert'))),
+        button('btn small ghost', t('Vertrag kündigen'), () => run({ type: 'cancelDelivery' }, t('Vertrag gekündigt'))),
       );
       dBox.append(actions);
     }
-    content.append(card('🛵 Lieferdienst', 'Zusätzliches Geld über eine Liefer-App – aber deine Köche kochen dafür mit.', dBox));
+    content.append(card(t('🛵 Lieferdienst'), t('Zusätzliches Geld über eine Liefer-App – aber deine Köche kochen dafür mit.'), dBox));
 
     // Cellar club
     const c = s.expansions.cellar;
     const cBox = el('div', 'tab-content');
     if (!c.dug) {
-      const b = button('btn good', `Keller ausbauen ${formatMoney(CELLAR_DIG_COST)}`, () => run({ type: 'digCellar' }, 'Keller ausgebaut'));
+      const b = button('btn good', t('Keller ausbauen {cELLAR_DIG_COST}', { cELLAR_DIG_COST: formatMoney(CELLAR_DIG_COST) }), () => run({ type: 'digCellar' }, t('Keller ausgebaut')));
       b.disabled = s.cash < CELLAR_DIG_COST;
       gate(s, b, 'cellar');
       cBox.append(b);
     } else if (!c.club) {
-      const b = button('btn good', `Club einbauen ${formatMoney(CLUB_BUILD_COST)}`, () => run({ type: 'buildClub' }, 'Der Keller-Club ist eröffnet 🪩'));
+      const b = button('btn good', t('Club einbauen {cLUB_BUILD_COST}', { cLUB_BUILD_COST: formatMoney(CLUB_BUILD_COST) }), () => run({ type: 'buildClub' }, t('Der Keller-Club ist eröffnet 🪩')));
       b.disabled = s.cash < CLUB_BUILD_COST;
       gate(s, b, 'club');
       cBox.append(b);
@@ -296,41 +297,41 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
         el(
           'div',
           'choice-desc',
-          `Stufe ${c.level}/${MAX_CLUB_LEVEL} · ${clubCapacity(c.level)} Plätze · Auslastung heute ca. ${Math.round(clubPopularity(s) * 100)} %${last ? ` · letzte Nacht ${last.clubGuests} Gäste, ${formatMoney(last.club)}` : ''}`,
+          t('Stufe {level}/{mAX_CLUB_LEVEL} · {level2} Plätze · Auslastung heute ca. {v} %{club}', { level: c.level, mAX_CLUB_LEVEL: MAX_CLUB_LEVEL, level2: clubCapacity(c.level), v: Math.round(clubPopularity(s) * 100), club: last ? t(' · letzte Nacht {clubGuests} Gäste, {club}', { clubGuests: last.clubGuests, club: formatMoney(last.club) }) : '' }),
         ),
       );
       // Concept and nights; entry, crew and DJ come with the concept.
       const set = (patch: { nights?: ClubNights; concept?: ClubConcept }) => run({ type: 'setClub', nights: c.nights, ...patch });
-      cBox.append(el('div', 'section-title', 'Konzept'));
+      cBox.append(el('div', 'section-title', t('Konzept')));
       for (const k of Object.keys(CLUB_CONCEPTS) as ClubConcept[]) {
         const info = CLUB_CONCEPTS[k];
         const b = button(`choice ${c.concept === k ? 'selected' : ''}`, '', () => set({ concept: k }));
         b.append(
           el('div', 'choice-title', `${info.icon} ${info.name}`),
-          el('div', 'choice-sub', `${info.entry > 0 ? `${formatMoney(info.entry)} Eintritt` : 'kein Eintritt'} · ${formatMoney(info.nightCost + info.levelCost * c.level)} pro Nacht`),
+          el('div', 'choice-sub', t('{entry} · {nightCost} pro Nacht', { entry: info.entry > 0 ? t('{entry} Eintritt', { entry: formatMoney(info.entry) }) : t('kein Eintritt'), nightCost: formatMoney(info.nightCost + info.levelCost * c.level) })),
           el('div', 'choice-desc', info.text),
         );
         cBox.append(b);
       }
-      cBox.append(el('div', 'section-title', 'Club-Nächte'));
+      cBox.append(el('div', 'section-title', t('Club-Nächte')));
       const nights = el('div', 'select-actions');
       for (const n of Object.keys(CLUB_NIGHTS) as ClubNights[]) {
         nights.append(button(`btn small ${c.nights === n ? 'active' : ''}`, CLUB_NIGHTS[n].label, () => set({ nights: n })));
       }
       cBox.append(
         nights,
-        el('div', 'choice-desc', `Samstag ist die große Nacht. Jede offene Nacht kostet ${formatMoney(clubNightCosts(s))} plus Getränke-Einkauf, geschlossene ${formatMoney(CLUB_CLOSED_COST)}.`),
+        el('div', 'choice-desc', t('Samstag ist die große Nacht. Jede offene Nacht kostet {v} plus Getränke-Einkauf, geschlossene {cLUB_CLOSED_COST}.', { v: formatMoney(clubNightCosts(s)), cLUB_CLOSED_COST: formatMoney(CLUB_CLOSED_COST) })),
       );
       if (c.level < MAX_CLUB_LEVEL) {
-        const b = button('btn good', `Club vergrößern ${formatMoney(clubUpgradeCost(s))}`, () => run({ type: 'buildClub' }, 'Club vergrößert'));
+        const b = button('btn good', t('Club vergrößern {v}', { v: formatMoney(clubUpgradeCost(s)) }), () => run({ type: 'buildClub' }, t('Club vergrößert')));
         b.disabled = s.cash < clubUpgradeCost(s);
         cBox.append(b);
       }
     }
     content.append(
       card(
-        '🪩 Keller-Club',
-        'Nach Feierabend wird unten gefeiert. Wähle ein Konzept – Social Media und Radio füllen den Club zusätzlich.',
+        t('🪩 Keller-Club'),
+        t('Nach Feierabend wird unten gefeiert. Wähle ein Konzept – Social Media und Radio füllen den Club zusätzlich.'),
         cBox,
       ),
     );
@@ -339,14 +340,14 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
   let armedSwitch = 0;
   const renderBranches = (s: SimState) => {
     content.append(
-      el('div', 'choice-desc', `🏢 Firmenkasse gesamt: ${formatMoney(companyCash(s))} · Du führst gerade ${LOCATIONS[s.setup.location].icon} ${s.setup.name}.`),
+      el('div', 'choice-desc', t('🏢 Firmenkasse gesamt: {v} · Du führst gerade {icon} {name}.', { v: formatMoney(companyCash(s)), icon: LOCATIONS[s.setup.location].icon, name: s.setup.name })),
     );
     if (s.career.level < BRANCH.minLevel) {
       content.append(
         card(
-          '🏬 Filialen',
-          `🔒 Ab Stufe ${BRANCH.minLevel} (${LEVELS[BRANCH.minLevel - 1]!.name})`,
-          el('div', 'choice-desc', 'Eröffne weitere Lokale in anderen Vierteln. Eine Filialleitung führt sie, während du woanders bist – du kannst jederzeit selbst übernehmen.'),
+          t('🏬 Filialen'),
+          t('🔒 Ab Stufe {minLevel} ({name})', { minLevel: BRANCH.minLevel, name: LEVELS[BRANCH.minLevel - 1]!.name }),
+          el('div', 'choice-desc', t('Eröffne weitere Lokale in anderen Vierteln. Eine Filialleitung führt sie, während du woanders bist – du kannst jederzeit selbst übernehmen.')),
         ),
       );
       return;
@@ -355,27 +356,27 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
       const st = b.state;
       const box = el('div', 'tab-content');
       box.append(
-        el('div', 'choice-desc', `Tag ${st.day} · Kasse ${formatMoney(st.cash)} · ${st.rating.toFixed(1).replace('.', ',')} ★ · Stufe ${st.career.level}`),
-        el('div', 'choice-desc', `Letzter Tag: ${b.lastServed} Gäste, ${b.lastProfit >= 0 ? 'Gewinn' : 'Verlust'} ${formatMoney(Math.abs(b.lastProfit))} (inkl. Filialleitung)`),
+        el('div', 'choice-desc', t('Tag {day} · Kasse {cash} · {n} ★ · Stufe {level}', { day: st.day, cash: formatMoney(st.cash), n: num(st.rating, 1), level: st.career.level })),
+        el('div', 'choice-desc', t('Letzter Tag: {lastServed} Gäste, {n} {lastProfit} (inkl. Filialleitung)', { lastServed: b.lastServed, n: b.lastProfit >= 0 ? t('Gewinn') : t('Verlust'), lastProfit: formatMoney(Math.abs(b.lastProfit)) })),
       );
       const mgr = el('div', 'select-actions');
       for (const level of ['basic', 'pro'] as ManagerLevel[]) {
         const m = MANAGERS[level];
         const on = managerOf(b) === level;
-        const mb = button(`btn small ${on ? 'good' : ''}`, `${m.icon} ${m.name} · ${formatMoney(m.wage)}/Tag`, () =>
-          run({ type: 'setManager', id: b.id, level }, `${m.icon} ${m.name} übernimmt ${b.name}`),
+        const mb = button(`btn small ${on ? 'good' : ''}`, t('{icon} {name} · {wage}/Tag', { icon: m.icon, name: m.name, wage: formatMoney(m.wage) }), () =>
+          run({ type: 'setManager', id: b.id, level }, t('{icon} {name} übernimmt {name2}', { icon: m.icon, name: m.name, name2: b.name })),
         );
         mb.setAttribute('aria-pressed', String(on));
         mgr.append(mb);
       }
       box.append(mgr, el('div', 'choice-desc', `${MANAGERS[managerOf(b)].icon} ${MANAGERS[managerOf(b)].desc}`));
       const money = el('div', 'select-actions');
-      const give = button('btn small', '➡️ 1.000 € hin', () => run({ type: 'branchTransfer', id: b.id, amount: 1000 }, `1.000 € an ${b.name}`));
+      const give = button('btn small', t('➡️ 1.000 € hin'), () => run({ type: 'branchTransfer', id: b.id, amount: 1000 }, t('1.000 € an {name}', { name: b.name })));
       give.disabled = s.cash < 1000;
-      const take = button('btn small', '⬅️ 1.000 € zurück', () => run({ type: 'branchTransfer', id: b.id, amount: -1000 }, `1.000 € von ${b.name}`));
+      const take = button('btn small', t('⬅️ 1.000 € zurück'), () => run({ type: 'branchTransfer', id: b.id, amount: -1000 }, t('1.000 € von {name}', { name: b.name })));
       take.disabled = st.cash < 1000;
       money.append(give, take);
-      const sw = button('btn good wide', armedSwitch === b.id ? 'Wirklich wechseln? Hier übernimmt die Filialleitung' : '👉 Selbst übernehmen', () => {
+      const sw = button('btn good wide', armedSwitch === b.id ? t('Wirklich wechseln? Hier übernimmt die Filialleitung') : t('👉 Selbst übernehmen'), () => {
         if (armedSwitch !== b.id) {
           armedSwitch = b.id;
           lastKey = '';
@@ -394,17 +395,17 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
       el(
         'div',
         'choice-desc',
-        `Einmalig ${formatMoney(BRANCH.cost)} (davon ${formatMoney(BRANCH.startCash)} Startkasse der Filiale). Eine Filialleitung führt den Laden: solide für ${formatMoney(MANAGERS.basic.wage)} oder erfahren für ${formatMoney(MANAGERS.pro.wage)} pro Tag – jederzeit wechselbar.`,
+        t('Einmalig {cost} (davon {startCash} Startkasse der Filiale). Eine Filialleitung führt den Laden: solide für {wage} oder erfahren für {wage2} pro Tag – jederzeit wechselbar.', { cost: formatMoney(BRANCH.cost), startCash: formatMoney(BRANCH.startCash), wage: formatMoney(MANAGERS.basic.wage), wage2: formatMoney(MANAGERS.pro.wage) }),
       ),
     );
     for (const loc of freeLocations(s)) {
       const d = LOCATIONS[loc];
-      const b = button('choice', '', () => run({ type: 'openBranch', location: loc }, `🏬 Filiale ${d.name} eröffnet`));
+      const b = button('choice', '', () => run({ type: 'openBranch', location: loc }, t('🏬 Filiale {name} eröffnet', { name: d.name })));
       b.disabled = s.cash < BRANCH.cost;
       b.append(el('div', 'choice-title', `${d.icon} ${d.name}`), el('div', 'choice-desc', d.description));
       nBox.append(b);
     }
-    content.append(card('🏬 Neue Filiale', `${s.branches.length} von ${BRANCH.max} Filialen`, nBox));
+    content.append(card(t('🏬 Neue Filiale'), t('{branches} von {max} Filialen', { branches: s.branches.length, max: BRANCH.max }), nBox));
   };
 
   const render = (s: SimState) => {
@@ -439,8 +440,8 @@ export function mountOperationsPanel(root: HTMLElement, run: (cmd: Command, ok?:
 }
 
 const OUTDOOR_TEXT: Record<OutdoorZone, { icon: string; name: string; intro: string }> = {
-  terrace: { icon: '⛱️', name: 'Terrasse', intro: 'Tische vor der Tür auf dem Gehweg. Die Stadtgebühr läuft an offenen Tagen automatisch mit.' },
-  garden: { icon: '🍺', name: 'Biergarten', intro: 'Der Hof rechts neben dem Lokal, Zugang durch die Seitentür. Viele Plätze, keine Gebühr.' },
+  terrace: { icon: '⛱️', name: t('Terrasse'), intro: t('Tische vor der Tür auf dem Gehweg. Die Stadtgebühr läuft an offenen Tagen automatisch mit.') },
+  garden: { icon: '🍺', name: t('Biergarten'), intro: t('Der Hof rechts neben dem Lokal, Zugang durch die Seitentür. Viele Plätze, keine Gebühr.') },
 };
 
 /** One card per outdoor area: today's status, the stage ladder and the next step. */
@@ -452,7 +453,7 @@ function outdoorCard(s: SimState, zone: OutdoorZone, run: (cmd: Command, ok: str
   const open = outdoorOpen(s, zone);
   const status = !info
     ? txt.intro
-    : `${open ? '✅ Heute offen' : '⛔ Heute zu (Wetter)'} · ${seats} Plätze${outdoorDayCost(s, zone) > 0 ? ` · ${formatMoney(outdoorDayCost(s, zone))} pro offenem Tag` : ''}`;
+    : t('{wetter} · {seats} Plätze{zone}', { wetter: open ? t('✅ Heute offen') : t('⛔ Heute zu (Wetter)'), seats, zone: outdoorDayCost(s, zone) > 0 ? t(' · {zone} pro offenem Tag', { zone: formatMoney(outdoorDayCost(s, zone)) }) : '' });
   const box = el('div', 'tab-content');
   const ladder = el('div', 'stage-ladder');
   for (const st of OUTDOOR_STAGES) {
@@ -469,16 +470,16 @@ function outdoorCard(s: SimState, zone: OutdoorZone, run: (cmd: Command, ok: str
   const need = nextStageLevel(s, zone);
   if (cost !== null && need !== null) {
     const next = OUTDOOR_STAGES[stage]!;
-    const b = button('btn good', `${stage === 0 ? `${txt.name} einrichten` : `Ausbauen: ${next.name}`} ${formatMoney(cost)}`, () =>
+    const b = button('btn good', `${stage === 0 ? `${txt.name} einrichten` : t('Ausbauen: {name}', { name: next.name })} ${formatMoney(cost)}`, () =>
       run({ type: zone === 'terrace' ? 'buildTerrace' : 'buildGarden' }, `${txt.icon} ${txt.name}: ${next.name}`),
     );
     b.disabled = s.cash < cost;
     if (zone === 'garden' && s.premises === 'small') {
       b.disabled = true;
-      b.textContent = s.career.level >= MOVE_LEVEL ? '🚚 Erst umziehen (★ → Umzug)' : `🚚 Nach dem Umzug (ab Stufe ${MOVE_LEVEL})`;
+      b.textContent = s.career.level >= MOVE_LEVEL ? t('🚚 Erst umziehen (★ → Umzug)') : t('🚚 Nach dem Umzug (ab Stufe {mOVE_LEVEL})', { mOVE_LEVEL: MOVE_LEVEL });
     } else if (s.career.level < need) {
       b.disabled = true;
-      b.textContent = `🔒 ${next.name} ab Stufe ${need} (${LEVELS[need - 1]!.name})`;
+      b.textContent = t('🔒 {name} ab Stufe {need} ({name2})', { name: next.name, need, name2: LEVELS[need - 1]!.name });
     }
     box.append(b);
   }
@@ -491,11 +492,11 @@ function outdoorCard(s: SimState, zone: OutdoorZone, run: (cmd: Command, ok: str
 function gate(s: SimState, b: HTMLButtonElement, feature: Feature): void {
   if (s.premises === 'small' && (feature === 'garden' || feature === 'cellar')) {
     b.disabled = true;
-    b.textContent = s.career.level >= MOVE_LEVEL ? '🚚 Erst umziehen (★ → Umzug)' : `🚚 Nach dem Umzug (ab Stufe ${MOVE_LEVEL})`;
+    b.textContent = s.career.level >= MOVE_LEVEL ? t('🚚 Erst umziehen (★ → Umzug)') : t('🚚 Nach dem Umzug (ab Stufe {mOVE_LEVEL})', { mOVE_LEVEL: MOVE_LEVEL });
     return;
   }
   if (isUnlocked(s, feature)) return;
   const lvl = unlockLevel(feature);
   b.disabled = true;
-  b.textContent = `🔒 Ab Stufe ${lvl} (${LEVELS[lvl - 1]!.name})`;
+  b.textContent = t('🔒 Ab Stufe {lvl} ({name})', { lvl, name: LEVELS[lvl - 1]!.name });
 }

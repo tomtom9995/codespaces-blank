@@ -1,3 +1,4 @@
+import { num, t } from '../i18n';
 import { CAMPAIGNS, LOCATIONS, PROMOTIONS, SEGMENTS, SEGMENT_IDS, type CampaignId, type PromotionId } from '../sim/content';
 import { campaignTraffic, dailyMarketingCost, guestMix, marketingTraffic, promotionRunning } from '../sim/marketing';
 import type { SimState } from '../sim/state';
@@ -17,15 +18,15 @@ const pct = (v: number) => `${Math.round(v * 100)} %`;
 
 /** 📣 Marketing: advertising channels, special offers and their combined effect. */
 export function mountMarketingPanel(root: HTMLElement, h: MarketingHandlers) {
-  const sheet = mountSheet(root, '📣 Marketing');
+  const sheet = mountSheet(root, t('📣 Marketing'));
   let tab: Tab = 'ads';
   let sim: SimState | null = null;
   let lastKey = '';
   const bar = tabs<Tab>(
     [
-      ['ads', 'Werbung'],
-      ['offers', 'Aktionen'],
-      ['effect', 'Wirkung'],
+      ['ads', t('Werbung')],
+      ['offers', t('Aktionen')],
+      ['effect', t('Wirkung')],
     ],
     (t) => {
       tab = t;
@@ -42,12 +43,12 @@ export function mountMarketingPanel(root: HTMLElement, h: MarketingHandlers) {
     const head = el('div', 'toggle-head');
     head.append(el('div', 'choice-title', title), el('span', `switch ${on ? 'on' : ''}`));
     b.append(head, el('div', 'choice-sub', sub), el('div', 'choice-desc', desc));
-    if (live) b.append(el('div', 'live', '● läuft gerade'));
+    if (live) b.append(el('div', 'live', t('● läuft gerade')));
     return b;
   };
 
   const renderAds = (s: SimState) => {
-    content.append(el('div', 'panel-foot', 'Kanäle lassen sich kombinieren. Jeder weitere bringt etwas weniger dazu. Kosten fallen jeden Abend an.'));
+    content.append(el('div', 'panel-foot', t('Kanäle lassen sich kombinieren. Jeder weitere bringt etwas weniger dazu. Kosten fallen jeden Abend an.')));
     const y = s.reports.at(-1);
     if (y?.ads && y.ads.guests >= 0.5) {
       const net = y.ads.revenue - y.marketing;
@@ -55,7 +56,7 @@ export function mountMarketingPanel(root: HTMLElement, h: MarketingHandlers) {
         el(
           'div',
           `need-advice ${net >= 0 ? '' : 'warn'}`,
-          `📊 Gestern: ca. ${Math.round(y.ads.guests)} Gäste und ${formatMoney(y.ads.revenue)} Umsatz durch Werbung, Kosten ${formatMoney(y.marketing)}.${y.ads.lost >= 1 ? ` ${Math.round(y.ads.lost)} davon fanden keinen Platz.` : ''}`,
+          t('📊 Gestern: ca. {guests} Gäste und {revenue} Umsatz durch Werbung, Kosten {marketing}.{lost}', { guests: Math.round(y.ads.guests), revenue: formatMoney(y.ads.revenue), marketing: formatMoney(y.marketing), lost: y.ads.lost >= 1 ? t(' {lost} davon fanden keinen Platz.', { lost: Math.round(y.ads.lost) }) : '' }),
         ),
       );
     }
@@ -68,7 +69,7 @@ export function mountMarketingPanel(root: HTMLElement, h: MarketingHandlers) {
         toggle(
           on,
           `${c.icon} ${c.name}`,
-          `+${Math.round(c.traffic * 100)} % Andrang · ${formatMoney(c.costPerDay)}/Tag${target ? ` · zieht ${target}` : ''}`,
+          t('+{n} % Andrang · {costPerDay}/Tag{n2}', { n: Math.round(c.traffic * 100), costPerDay: formatMoney(c.costPerDay), n2: target ? ` · zieht ${target}` : '' }),
           c.description,
           () => h.onCampaign(c.id),
         ),
@@ -77,15 +78,15 @@ export function mountMarketingPanel(root: HTMLElement, h: MarketingHandlers) {
   };
 
   const renderOffers = (s: SimState) => {
-    content.append(el('div', 'panel-foot', 'Aktionen senken Preise zu bestimmten Zeiten und locken dafür mehr Gäste an.'));
+    content.append(el('div', 'panel-foot', t('Aktionen senken Preise zu bestimmten Zeiten und locken dafür mehr Gäste an.')));
     for (const p of PROMOTIONS) {
       const on = s.promotions.includes(p.id);
-      const when = p.hours ? `${p.hours[0]}–${p.hours[1]} Uhr` : 'ganztägig';
+      const when = p.hours ? t('{n}–{n2} Uhr', { n: p.hours[0], n2: p.hours[1] }) : t('ganztägig');
       content.append(
         toggle(
           on,
           `${p.icon} ${p.name}`,
-          `${when} · −${Math.round((1 - p.discount) * 100)} % · Andrang ×${p.traffic.toLocaleString('de-DE')}`,
+          t('{when} · −{discount} % · Andrang ×{n}', { when, discount: Math.round((1 - p.discount) * 100), n: num(p.traffic) }),
           p.description,
           () => h.onPromotion(p.id),
           on && promotionRunning(s, p),
@@ -98,7 +99,7 @@ export function mountMarketingPanel(root: HTMLElement, h: MarketingHandlers) {
     const mix = guestMix(s);
     const base = LOCATIONS[s.setup.location].mix;
     const box = el('div', 'panel-section');
-    box.append(el('div', 'row-title', 'Gästemix jetzt'), el('div', 'row-sub', `Ohne Marketing in ${LOCATIONS[s.setup.location].name} in Klammern`));
+    box.append(el('div', 'row-title', t('Gästemix jetzt')), el('div', 'row-sub', t('Ohne Marketing in {name} in Klammern', { name: LOCATIONS[s.setup.location].name })));
     for (const id of SEGMENT_IDS) {
       const line = el('div', 'mix-line');
       line.append(el('span', '', `${SEGMENTS[id].icon} ${SEGMENTS[id].name}`), el('span', 'mix-val', `${pct(mix[id])} (${pct(base[id])})`));
@@ -107,18 +108,18 @@ export function mountMarketingPanel(root: HTMLElement, h: MarketingHandlers) {
     content.append(box);
     const eff = el('div', 'panel-section');
     eff.append(
-      el('div', 'row-title', 'Andrang'),
+      el('div', 'row-title', t('Andrang')),
       el('div', 'mix-line', ''),
     );
     const l1 = el('div', 'mix-line');
-    l1.append(el('span', '', 'durch Werbung'), el('span', 'mix-val', `×${campaignTraffic(s).toFixed(2).replace('.', ',')}`));
+    l1.append(el('span', '', t('durch Werbung')), el('span', 'mix-val', `×${num(campaignTraffic(s), 2)}`));
     const l2 = el('div', 'mix-line');
-    l2.append(el('span', '', 'gerade insgesamt (inkl. Aktionen)'), el('span', 'mix-val', `×${marketingTraffic(s).toFixed(2).replace('.', ',')}`));
+    l2.append(el('span', '', t('gerade insgesamt (inkl. Aktionen)')), el('span', 'mix-val', `×${num(marketingTraffic(s), 2)}`));
     const l3 = el('div', 'mix-line');
-    l3.append(el('span', '', 'Werbekosten pro Tag'), el('span', 'mix-val', formatMoney(dailyMarketingCost(s))));
+    l3.append(el('span', '', t('Werbekosten pro Tag')), el('span', 'mix-val', formatMoney(dailyMarketingCost(s))));
     eff.append(l1, l2, l3);
     content.append(eff);
-    content.append(el('div', 'panel-foot', 'Achtung: Mehr Gäste brauchen mehr Plätze und Personal – sonst wird die Schlange vor der Tür lang.'));
+    content.append(el('div', 'panel-foot', t('Achtung: Mehr Gäste brauchen mehr Plätze und Personal – sonst wird die Schlange vor der Tür lang.')));
   };
 
   const render = (s: SimState) => {
@@ -128,7 +129,7 @@ export function mountMarketingPanel(root: HTMLElement, h: MarketingHandlers) {
     if (key === lastKey) return;
     lastKey = key;
     bar.set(tab);
-    summary.textContent = `Andrang ×${marketingTraffic(s).toFixed(2).replace('.', ',')} · Werbung ${formatMoney(dailyMarketingCost(s))}/Tag`;
+    summary.textContent = t('Andrang ×{v} · Werbung {v2}/Tag', { v: num(marketingTraffic(s), 2), v2: formatMoney(dailyMarketingCost(s)) });
     content.replaceChildren();
     if (tab === 'ads') renderAds(s);
     else if (tab === 'offers') renderOffers(s);

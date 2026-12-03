@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { onDuty } from './shifts';
 import { CATALOG } from './catalog';
 import { SEGMENTS } from './content';
@@ -33,24 +34,24 @@ export function recordAdmission(state: SimState, admitted: boolean): void {
 
 /** Complaint texts per weakest component. */
 const COMPLAINTS: Record<keyof SatisfactionScores, string[]> = {
-  service: ['Wir haben ewig gewartet!', 'Der Service war viel zu langsam.', 'Niemand hat sich um uns gekümmert.'],
-  food: ['Das Essen war enttäuschend.', 'Geschmacklich eher mau.', 'Für ein Restaurant zu wenig Qualität.'],
-  price: ['Viel zu teuer für das Gebotene!', 'Die Preise sind gesalzen.', 'Das war uns zu teuer.'],
-  ambience: ['Ziemlich kahl hier drin.', 'Ungemütlich – etwas Deko fehlt.', 'Das Ambiente passt nicht.'],
-  variety: ['Kaum Auswahl auf der Karte.', 'Wir hätten gern ein Dessert gehabt.', 'Die Karte ist sehr dünn.'],
+  service: [t('Wir haben ewig gewartet!'), t('Der Service war viel zu langsam.'), t('Niemand hat sich um uns gekümmert.')],
+  food: [t('Das Essen war enttäuschend.'), t('Geschmacklich eher mau.'), t('Für ein Restaurant zu wenig Qualität.')],
+  price: [t('Viel zu teuer für das Gebotene!'), t('Die Preise sind gesalzen.'), t('Das war uns zu teuer.')],
+  ambience: [t('Ziemlich kahl hier drin.'), t('Ungemütlich – etwas Deko fehlt.'), t('Das Ambiente passt nicht.')],
+  variety: [t('Kaum Auswahl auf der Karte.'), t('Wir hätten gern ein Dessert gehabt.'), t('Die Karte ist sehr dünn.')],
 };
-const PRAISE = ['Fantastisch, wir kommen wieder!', 'Bestes Essen seit Langem!', 'Toller Service, sehr gemütlich.', 'Preis-Leistung top!'];
+const PRAISE = [t('Fantastisch, wir kommen wieder!'), t('Bestes Essen seit Langem!'), t('Toller Service, sehr gemütlich.'), t('Preis-Leistung top!')];
 export const COMPLAINT_LABELS: Record<keyof SatisfactionScores | 'angry' | 'seats' | 'kitchen' | 'payment' | 'delivery', string> = {
-  service: 'Service zu langsam',
-  kitchen: 'Küche zu langsam',
-  payment: 'Keine Kartenzahlung',
-  food: 'Essensqualität',
-  price: 'Preise',
-  ambience: 'Ambiente',
-  variety: 'Auswahl',
-  angry: 'Verärgert gegangen',
-  seats: 'Kein Platz frei',
-  delivery: 'Lieferung zu spät',
+  service: t('Service zu langsam'),
+  kitchen: t('Küche zu langsam'),
+  payment: t('Keine Kartenzahlung'),
+  food: t('Essensqualität'),
+  price: t('Preise'),
+  ambience: t('Ambiente'),
+  variety: t('Auswahl'),
+  angry: t('Verärgert gegangen'),
+  seats: t('Kein Platz frei'),
+  delivery: t('Lieferung zu spät'),
 };
 
 function pick<T>(list: readonly T[], seed: number): T {
@@ -67,16 +68,16 @@ export function recordFeedback(state: SimState, group: Group): void {
     const p = group.lostIn;
     if (p === 'waiting' || p === 'arriving') {
       category = 'seats';
-      text = 'Kein freier Tisch – wir gehen woanders hin.';
+      text = t('Kein freier Tisch – wir gehen woanders hin.');
     } else if (p === 'waitingFood') {
       category = 'kitchen';
-      text = 'Das Essen kommt und kommt nicht!';
+      text = t('Das Essen kommt und kommt nicht!');
     } else if (p === 'paying') {
       category = 'service';
-      text = 'Niemand bringt die Rechnung – dann eben nicht!';
+      text = t('Niemand bringt die Rechnung – dann eben nicht!');
     } else {
       category = 'service';
-      text = 'Keiner nimmt unsere Bestellung auf. Tschüss!';
+      text = t('Keiner nimmt unsere Bestellung auf. Tschüss!');
     }
   } else if (group.scores && group.satisfaction >= 0.82) {
     good = true;
@@ -95,7 +96,7 @@ export function recordFeedback(state: SimState, group: Group): void {
     }
     category = worst;
     if (worstLoss < 0.04) {
-      text = 'Ganz ordentlich.';
+      text = t('Ganz ordentlich.');
       good = true;
       category = 'praise';
     } else {

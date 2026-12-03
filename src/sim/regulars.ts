@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Regular guests with names. Now and then one wishes for a dish on the menu or
  * a cosier room. Fulfilled wishes make them more loyal; loyal regulars bring
@@ -46,8 +47,8 @@ const WISH_DAYS = 7;
 export function createRegulars(state: SimState): Regular[] {
   const out: Regular[] = [];
   for (let i = 0; i < 3; i++) {
-    const first = FIRST_NAMES[Math.floor(rand(state, 100 + i) * FIRST_NAMES.length)] ?? 'Erika';
-    const last = LAST_NAMES[Math.floor(rand(state, 200 + i) * LAST_NAMES.length)] ?? 'Krause';
+    const first = FIRST_NAMES[Math.floor(rand(state, 100 + i) * FIRST_NAMES.length)] ?? t('Erika');
+    const last = LAST_NAMES[Math.floor(rand(state, 200 + i) * LAST_NAMES.length)] ?? t('Krause');
     out.push({ id: 900000 + i, name: `${first} ${last}`, icon: ICONS[(i * 2 + state.seed) % ICONS.length]!, loyalty: 1, wish: null });
   }
   return out;
@@ -66,15 +67,15 @@ function specialCandidates(state: SimState): string[] {
 }
 
 export function wishText(state: SimState, r: Regular): string {
-  if (!r.wish) return 'Zufrieden – kommt gern wieder';
+  if (!r.wish) return t('Zufrieden – kommt gern wieder');
   const w = r.wish;
-  if (w.kind === 'ambience') return 'Wünscht sich ein gemütlicheres Lokal (Ambiente 60 %)';
+  if (w.kind === 'ambience') return t('Wünscht sich ein gemütlicheres Lokal (Ambiente 60 %)');
   if (w.kind === 'special') {
     const sp = recipeOf(state, w.recipe);
-    return `Hätte gern ${sp ? `${sp.icon} ${sp.name}` : 'ein bestimmtes Gericht'} als ⭐ Tagesgericht`;
+    return t('Hätte gern {n} als ⭐ Tagesgericht', { n: sp ? `${sp.icon} ${sp.name}` : t('ein bestimmtes Gericht') });
   }
   const rec = recipeOf(state, w.recipe) ?? CUISINES[state.setup.cuisine].recipes.find((x) => x.id === w.recipe);
-  return `Wünscht sich ${rec ? `${rec.icon} ${rec.name}` : 'ein neues Gericht'} auf der Karte`;
+  return t('Wünscht sich {n} auf der Karte', { n: rec ? `${rec.icon} ${rec.name}` : t('ein neues Gericht') });
 }
 
 function fulfilled(state: SimState, w: Wish): boolean {
@@ -112,18 +113,18 @@ export function regularsEvening(state: SimState): void {
     if (fulfilled(state, r.wish)) {
       r.loyalty = Math.min(5, r.loyalty + 1);
       state.story.reputation = Math.min(100, state.story.reputation + 2);
-      note(state, r.icon, `${r.name} ist begeistert – Wunsch erfüllt (Treue ${r.loyalty}/5)`);
+      note(state, r.icon, t('{name} ist begeistert – Wunsch erfüllt (Treue {loyalty}/5)', { name: r.name, loyalty: r.loyalty }));
       r.wish = null;
     } else if (state.day - r.wish.since >= WISH_DAYS) {
       r.loyalty = Math.max(0, r.loyalty - 1);
-      note(state, '😕', `${r.name} ist enttäuscht – der Wunsch blieb offen`);
+      note(state, '😕', t('{name} ist enttäuscht – der Wunsch blieb offen', { name: r.name }));
       r.wish = null;
     }
   }
   const total = state.regulars.reduce((a, r) => a + r.loyalty, 0);
   // Only loyalty above the starting level brings extra guests.
   const extra = Math.max(0, total - state.regulars.length);
-  if (extra > 0) addStoryModifier(state, { id: 'regulars', label: `Stammgäste bringen Freunde (Treue +${extra})`, icon: '🫶', traffic: 1 + extra * 0.015 }, 99999);
+  if (extra > 0) addStoryModifier(state, { id: 'regulars', label: t('Stammgäste bringen Freunde (Treue +{extra})', { extra }), icon: '🫶', traffic: 1 + extra * 0.015 }, 99999);
   updateImage(state);
 }
 

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Moving: from the small starter shop to a bigger place. Two offers – a
  * medium vaulted restaurant in the old town or a big warehouse at the harbour
@@ -29,18 +30,18 @@ export const MOVES: Record<MoveId, MoveOffer> = {
   city: {
     id: 'city',
     icon: '🏛️',
-    title: 'Gewölbe am Marktplatz',
+    title: t('Gewölbe am Marktplatz'),
     location: 'altstadt',
-    text: 'Mittelgroß, mitten in der Altstadt: Touristen, Feinschmecker, Stadtfeste. Höhere Miete, gehobenes Publikum.',
+    text: t('Mittelgroß, mitten in der Altstadt: Touristen, Feinschmecker, Stadtfeste. Höhere Miete, gehobenes Publikum.'),
     cost: 6000,
     garden: false,
   },
   harbor: {
     id: 'harbor',
     icon: '⚓',
-    title: 'Alte Lagerhalle am Hafen',
+    title: t('Alte Lagerhalle am Hafen'),
     location: 'hafen',
-    text: 'Groß, mit Säulen und eigenem Hof (Biergarten inklusive): Hafenarbeiter, Kreuzfahrtgäste, Fischmarkt. Viel Platz, viel Miete.',
+    text: t('Groß, mit Säulen und eigenem Hof (Biergarten inklusive): Hafenarbeiter, Kreuzfahrtgäste, Fischmarkt. Viel Platz, viel Miete.'),
     cost: 10000,
     garden: true,
   },
@@ -48,15 +49,22 @@ export const MOVES: Record<MoveId, MoveOffer> = {
 
 export const MOVE_LEVEL = 3;
 
-/** Why moving is not possible right now (German), or null. */
+/** Why moving is not possible right now (text for the player), or null. */
 export function moveBlocked(state: SimState, id: MoveId): string | null {
-  if (state.premises !== 'small') return 'Schon umgezogen';
-  if (state.career.level < MOVE_LEVEL) return `Ab Stufe ${MOVE_LEVEL} (Stadtgespräch)`;
-  if (state.cash < MOVES[id].cost) return 'Zu wenig Geld – Kredit?';
+  if (state.premises !== 'small') return t('Schon umgezogen');
+  if (state.career.level < MOVE_LEVEL) return t('Ab Stufe {mOVE_LEVEL} (Stadtgespräch)', { mOVE_LEVEL: MOVE_LEVEL });
+  if (state.cash < MOVES[id].cost) return t('Zu wenig Geld – Kredit?');
   return null;
 }
 
 export type MoveError = 'invalid' | 'noCash' | 'levelLocked';
+
+function moveError(state: SimState, id: MoveId): MoveError | null {
+  if (state.premises !== 'small') return 'invalid';
+  if (state.career.level < MOVE_LEVEL) return 'levelLocked';
+  if (state.cash < MOVES[id].cost) return 'noCash';
+  return null;
+}
 
 /** Plan the move for tonight (or cancel with null). It happens before the next day starts. */
 export function planMove(state: SimState, id: MoveId | null): true | MoveError {
@@ -64,8 +72,8 @@ export function planMove(state: SimState, id: MoveId | null): true | MoveError {
     state.plannedMove = null;
     return true;
   }
-  const why = moveBlocked(state, id);
-  if (why) return why.startsWith('Zu wenig') ? 'noCash' : why.startsWith('Ab Stufe') ? 'levelLocked' : 'invalid';
+  const err = moveError(state, id);
+  if (err) return err;
   state.plannedMove = id;
   return true;
 }
@@ -76,13 +84,13 @@ export function runPlannedMove(state: SimState): void {
   if (!id) return;
   state.plannedMove = null;
   if (moveRestaurant(state, id) !== true) {
-    state.story.log.unshift({ day: state.day, icon: '🚚', text: 'Umzug abgesagt – nicht genug Geld' });
+    state.story.log.unshift({ day: state.day, icon: '🚚', text: t('Umzug abgesagt – nicht genug Geld') });
   }
 }
 
 export function moveRestaurant(state: SimState, id: MoveId): true | MoveError {
-  const why = moveBlocked(state, id);
-  if (why) return why.startsWith('Zu wenig') ? 'noCash' : why.startsWith('Ab Stufe') ? 'levelLocked' : 'invalid';
+  const err = moveError(state, id);
+  if (err) return err;
   const offer = MOVES[id];
   // What comes along: number of stoves/counters/tables and unlocked fixtures.
   const count = (t: ObjectType) => state.objects.filter((o) => o.type === t && !o.locked && !o.auto).length;
@@ -142,7 +150,7 @@ export function moveRestaurant(state: SimState, id: MoveId): true | MoveError {
   // New neighbourhood: part of the reputation has to be earned again.
   state.story.reputation = Math.round(state.story.reputation * 0.8);
   state.story.flags.push(`moved_${offer.location}`);
-  state.story.log.unshift({ day: state.day, icon: '🚚', text: `Umzug: ${offer.title}` });
+  state.story.log.unshift({ day: state.day, icon: '🚚', text: t('Umzug: {title}', { title: offer.title }) });
   state.events.push({ type: 'moved', title: offer.title });
   return true;
 }

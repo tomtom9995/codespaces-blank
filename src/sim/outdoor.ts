@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Terrace and beer garden in four stages instead of loose outdoor furniture and
  * a weekly permit to remember. Each stage furnishes itself and decides on which
@@ -26,10 +27,10 @@ export interface OutdoorStage {
 }
 
 export const OUTDOOR_STAGES: readonly OutdoorStage[] = [
-  { stage: 1, name: 'Einfach', icon: '🪑', text: 'Tische und Stühle. Offen bei schönem Wetter: ab 10 °C, kein Regen, nicht im Winter.', satisfaction: 0, energy: 0 },
-  { stage: 2, name: 'Gemütlich', icon: '♨️', text: 'Mehr Plätze, Sonnenschirme und Heizpilze: auch an kühlen, trockenen Tagen ab 3 °C offen.', satisfaction: 0.03, energy: 12 },
-  { stage: 3, name: 'Wetterfest', icon: '⛱️', text: 'Markise und Windschutz: auch bei Regen offen (nicht im Winter).', satisfaction: 0.04, energy: 18 },
-  { stage: 4, name: 'Premium', icon: '✨', text: 'Lounge-Möbel, Lichterketten und beheizte Überdachung: das ganze Jahr offen, außer bei Schnee.', satisfaction: 0.08, energy: 30 },
+  { stage: 1, name: t('Einfach'), icon: '🪑', text: t('Tische und Stühle. Offen bei schönem Wetter: ab 10 °C, kein Regen, nicht im Winter.'), satisfaction: 0, energy: 0 },
+  { stage: 2, name: t('Gemütlich'), icon: '♨️', text: t('Mehr Plätze, Sonnenschirme und Heizpilze: auch an kühlen, trockenen Tagen ab 3 °C offen.'), satisfaction: 0.03, energy: 12 },
+  { stage: 3, name: t('Wetterfest'), icon: '⛱️', text: t('Markise und Windschutz: auch bei Regen offen (nicht im Winter).'), satisfaction: 0.04, energy: 18 },
+  { stage: 4, name: t('Premium'), icon: '✨', text: t('Lounge-Möbel, Lichterketten und beheizte Überdachung: das ganze Jahr offen, außer bei Schnee.'), satisfaction: 0.08, energy: 30 },
 ];
 export const MAX_OUTDOOR_STAGE = OUTDOOR_STAGES.length;
 

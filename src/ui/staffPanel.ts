@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { LOAD_ICON, LOAD_TEXT, loadLevel } from '../sim/load';
 import {
   HALF_TEXT,
@@ -25,11 +26,11 @@ import { mountSheet } from './sheet';
 import { meter, skillStars, tabs } from './tabs';
 
 const ROLE: Record<StaffRole, { plural: string; icon: string; job: string }> = {
-  waiter: { plural: 'Kellner', icon: '🤵', job: 'Bestellen, Servieren, Kassieren, Abräumen' },
-  cook: { plural: 'Köche', icon: '👨‍🍳', job: 'Kocht am Herd – Können = Qualität & Tempo' },
-  host: { plural: 'Empfang', icon: '💁', job: 'Begrüßt Gäste – sie warten geduldiger' },
-  bartender: { plural: 'Bar', icon: '🍸', job: 'Steht an der Bar – Wartende trinken etwas und bleiben länger' },
-  delivery: { plural: 'Lieferdienst', icon: '🛵', job: 'Nimmt Online-Bestellungen an und packt sie – Können = mehr Bestellungen' },
+  waiter: { plural: t('Kellner'), icon: '🤵', job: t('Bestellen, Servieren, Kassieren, Abräumen') },
+  cook: { plural: t('Köche'), icon: '👨‍🍳', job: t('Kocht am Herd – Können = Qualität & Tempo') },
+  host: { plural: t('Empfang'), icon: '💁', job: t('Begrüßt Gäste – sie warten geduldiger') },
+  bartender: { plural: t('Bar'), icon: '🍸', job: t('Steht an der Bar – Wartende trinken etwas und bleiben länger') },
+  delivery: { plural: t('Lieferdienst'), icon: '🛵', job: t('Nimmt Online-Bestellungen an und packt sie – Können = mehr Bestellungen') },
 };
 
 export interface StaffHandlers {
@@ -46,19 +47,19 @@ export interface StaffHandlers {
 type Tab = 'team' | 'plan' | 'applicants';
 
 function moodText(m: number): string {
-  return m >= 0.75 ? '😄 Super' : m >= 0.5 ? '🙂 Gut' : m >= 0.3 ? '😐 Mäßig' : '😠 Kurz vor der Kündigung';
+  return m >= 0.75 ? t('😄 Super') : m >= 0.5 ? t('🙂 Gut') : m >= 0.3 ? t('😐 Mäßig') : t('😠 Kurz vor der Kündigung');
 }
 
 export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
-  const sheet = mountSheet(root, '👥 Personal');
+  const sheet = mountSheet(root, t('👥 Personal'));
   let tab: Tab = 'team';
   let lastKey = '';
   let sim: SimState | null = null;
   const bar = tabs<Tab>(
     [
-      ['team', 'Team'],
-      ['plan', 'Wochenplan'],
-      ['applicants', 'Bewerber'],
+      ['team', t('Team')],
+      ['plan', t('Wochenplan')],
+      ['applicants', t('Bewerber')],
     ],
     (t) => {
       tab = t;
@@ -81,19 +82,19 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
     if (warn) row.classList.add('quit-warn');
     main.append(
       el('div', 'row-title', `${warn ? '⚠️ ' : ''}${m.name} ›`),
-      el('div', 'row-sub', `${skillStars(m.skill)} · ${formatMoney(m.wage)}/Tag${m.wage < fair ? ' (unter fair)' : ''}`),
+      el('div', 'row-sub', t('{skill} · {wage}/Tag{fair}', { skill: skillStars(m.skill), wage: formatMoney(m.wage), fair: m.wage < fair ? ' (unter fair)' : '' })),
     );
     // Firing (with severance) and talks live in the detail card.
-    head.append(main, warn ? button('btn small bad', '💬 Reden', () => h.onDetails(m.id)) : button('btn small', '+12 % Lohn', () => h.onRaise(m.id)));
+    head.append(main, warn ? button('btn small bad', t('💬 Reden'), () => h.onDetails(m.id)) : button('btn small', t('+12 % Lohn'), () => h.onRaise(m.id)));
     const mood = el('div', 'mood-line');
     const left = nightsLeft(m);
     mood.append(
-      el('span', 'mood-text', warn ? (left !== null ? `Will kündigen – noch ${left} ${left === 1 ? 'Nacht' : 'Nächte'}` : 'Denkt an Kündigung') : moodText(m.morale)),
+      el('span', 'mood-text', warn ? (left !== null ? t('Will kündigen – noch {left} {n}', { left, n: left === 1 ? t('Nacht') : t('Nächte') }) : t('Denkt an Kündigung')) : moodText(m.morale)),
       meter(m.morale),
     );
     const load = m.load ?? 0;
     const lvl = loadLevel(load);
-    const loadLine = el('div', `load-line load-${lvl}`, onDuty(sim!, m) ? `${LOAD_ICON[lvl]} Auslastung ${Math.round(load * 100)} % – ${LOAD_TEXT[lvl]}` : '⚪ Gerade nicht im Dienst');
+    const loadLine = el('div', `load-line load-${lvl}`, onDuty(sim!, m) ? t('{n} Auslastung {n2} % – {n3}', { n: LOAD_ICON[lvl], n2: Math.round(load * 100), n3: LOAD_TEXT[lvl] }) : t('⚪ Gerade nicht im Dienst'));
     row.append(head, mood, loadLine);
     return row;
   };
@@ -104,12 +105,12 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
       const members = s.staff.filter((m) => m.role === role);
       const section = el('div', 'panel-section');
       section.append(el('div', 'row-title', `${r.icon} ${r.plural} (${members.length})`), el('div', 'row-sub', r.job));
-      if (members.length === 0) section.append(el('div', 'empty-hint', 'Niemand – unter „Bewerber“ einstellen.'));
+      if (members.length === 0) section.append(el('div', 'empty-hint', t('Niemand – unter „Bewerber“ einstellen.')));
       for (const m of members) section.append(staffRow(m));
       content.append(section);
     }
     const total = s.staff.reduce((a, m) => a + m.wage, 0);
-    content.append(el('div', 'panel-foot', `Löhne gesamt ${formatMoney(total)} pro Tag. Faire Löhne und nicht zu viel Arbeit halten die Stimmung hoch.`));
+    content.append(el('div', 'panel-foot', t('Löhne gesamt {total} pro Tag. Faire Löhne und nicht zu viel Arbeit halten die Stimmung hoch.', { total: formatMoney(total) })));
   };
 
   const renderPlan = (s: SimState) => {
@@ -135,7 +136,7 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
     }
     // Coverage of the busier half against the expected rush.
     for (const role of PLAN_ROLES) {
-      grid.append(el('div', 'plan-name plan-need', `${ROLE[role].icon}\nBedarf`));
+      grid.append(el('div', 'plan-name plan-need', t('{icon}\nBedarf', { icon: ROLE[role].icon })));
       WEEKDAYS.forEach((_, wd) => {
         const halves = (['early', 'late'] as const).map((half) => ({ have: planCoverage(s, role, wd, half), need: staffNeed(s, role, wd, half, tables) }));
         const worst = halves.reduce((a, b) => (b.have - b.need < a.have - a.need ? b : a));
@@ -143,7 +144,7 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
       });
     }
     content.append(
-      el('div', 'panel-foot', 'Tippe ein Feld: 🕘 ganztags → 🌅 früh → 🌙 spät → 🏠 frei. Der Plan gilt jede Woche, bis du ihn änderst. Freie Tage kosten keinen Lohn.'),
+      el('div', 'panel-foot', t('Tippe ein Feld: 🕘 ganztags → 🌅 früh → 🌙 spät → 🏠 frei. Der Plan gilt jede Woche, bis du ihn änderst. Freie Tage kosten keinen Lohn.')),
       grid,
     );
     const gaps = planGaps(s, tables);
@@ -163,45 +164,45 @@ export function mountStaffPanel(root: HTMLElement, h: StaffHandlers) {
         el(
           'div',
           'report-sub bad',
-          `⚠️ ${none ? 'Keine' : 'Zu wenig'} ${ROLE[role].plural}: ${days.join(', ')}${none ? '' : ` (bis zu ${missing} fehlen)`} – Gäste warten länger. Mehr Leute einplanen oder einstellen.`,
+          t('⚠️ {n} {plural}: {n2}{fehlen} – Gäste warten länger. Mehr Leute einplanen oder einstellen.', { n: none ? t('Keine') : t('Zu wenig'), plural: ROLE[role].plural, n2: days.join(', '), fehlen: none ? '' : t(' (bis zu {missing} fehlen)', { missing }) }),
         ),
       );
     }
     const tired = s.staff.filter((m) => m.id !== cafe && workDays(m) === 7).map((m) => m.name.split(' ')[0]);
     if (tired.length > 0) {
-      notes.append(el('div', 'report-sub', `😓 Ohne freien Tag: ${tired.join(', ')}. Nach ${MAX_STREAK} Tagen am Stück sinkt die Stimmung, ein freier Tag hebt sie.`));
+      notes.append(el('div', 'report-sub', t('😓 Ohne freien Tag: {n}. Nach {mAX_STREAK} Tagen am Stück sinkt die Stimmung, ein freier Tag hebt sie.', { n: tired.join(', '), mAX_STREAK: MAX_STREAK })));
     }
-    if (gaps.length === 0 && tired.length === 0) notes.append(el('div', 'report-sub good', '✅ Alle Schichten besetzt, jeder hat frei.'));
+    if (gaps.length === 0 && tired.length === 0) notes.append(el('div', 'report-sub good', t('✅ Alle Schichten besetzt, jeder hat frei.')));
     const weekly = s.staff.reduce((a, m) => a + WEEKDAYS.reduce((b, _, wd) => b + m.wage * planInfo(planFor(m, wd)).wage, 0), 0) * hoursFactor(s);
-    notes.append(el('div', 'row-sub', `Löhne laut Plan: ${formatMoney(weekly)} pro Woche.`));
+    notes.append(el('div', 'row-sub', t('Löhne laut Plan: {weekly} pro Woche.', { weekly: formatMoney(weekly) })));
     const actions = el('div', 'select-actions');
-    actions.append(button('btn good', '✨ Plan vorschlagen', () => h.onSuggestPlan()), button('btn', '↺ Alle ganztags', () => h.onPlanReset()));
+    actions.append(button('btn good', t('✨ Plan vorschlagen'), () => h.onSuggestPlan()), button('btn', t('↺ Alle ganztags'), () => h.onPlanReset()));
     content.append(notes, actions);
   };
 
   const renderApplicants = (s: SimState) => {
-    content.append(el('div', 'panel-foot', 'Jeden Morgen kommen neue Bewerbungen. Mehr Können = schneller und bessere Qualität.'));
+    content.append(el('div', 'panel-foot', t('Jeden Morgen kommen neue Bewerbungen. Mehr Können = schneller und bessere Qualität.')));
     for (const role of ['waiter', 'cook', 'host', 'bartender', 'delivery'] as const) {
       const r = ROLE[role];
       content.append(el('div', 'section-title', `${r.icon} ${ROLE_NAMES[role]}`));
       const list = s.candidates.filter((c) => c.role === role);
-      if (list.length === 0) content.append(el('div', 'empty-hint', 'Heute keine Bewerbungen mehr.'));
+      if (list.length === 0) content.append(el('div', 'empty-hint', t('Heute keine Bewerbungen mehr.')));
       const full = s.staff.filter((m) => m.role === role).length >= CONFIG.maxStaffPerRole;
       // A new cook needs a stove of their own: offer it right here.
       const needsStove = role === 'cook' && s.objects.filter((o) => o.type === 'stove').length <= s.staff.filter((m) => m.role === 'cook').length;
       if (needsStove && list.length > 0) {
-        content.append(el('div', 'row-sub', `🔥 Alle Herde sind belegt – ein neuer Koch braucht einen eigenen Herd (${formatMoney(CATALOG.stove.cost)}).`));
+        content.append(el('div', 'row-sub', t('🔥 Alle Herde sind belegt – ein neuer Koch braucht einen eigenen Herd ({cost}).', { cost: formatMoney(CATALOG.stove.cost) })));
       }
       for (const c of list) {
         const row = el('div', 'row dish-row');
         const main = el('div', 'row-main');
-        main.append(el('div', 'row-title', c.name), el('div', 'row-sub', `${skillStars(c.skill)} · möchte ${formatMoney(c.wage)}/Tag`));
-        const hire = button(`btn small ${needsStove ? '' : 'good'}`, needsStove ? 'Nur einstellen' : 'Einstellen', () => h.onHire(c.id));
+        main.append(el('div', 'row-title', c.name), el('div', 'row-sub', t('{skill} · möchte {wage}/Tag', { skill: skillStars(c.skill), wage: formatMoney(c.wage) })));
+        const hire = button(`btn small ${needsStove ? '' : 'good'}`, needsStove ? t('Nur einstellen') : t('Einstellen'), () => h.onHire(c.id));
         hire.disabled = full;
         row.append(main, hire);
         content.append(row);
         if (needsStove) {
-          const both = button('btn small good wide', `Einstellen + Herd (${formatMoney(CATALOG.stove.cost)})`, () => h.onHire(c.id, true));
+          const both = button('btn small good wide', t('Einstellen + Herd ({cost})', { cost: formatMoney(CATALOG.stove.cost) }), () => h.onHire(c.id, true));
           both.disabled = full || s.cash < CATALOG.stove.cost + c.wage;
           content.append(both);
         }

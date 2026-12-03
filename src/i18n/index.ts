@@ -42,11 +42,33 @@ export function pickLang(wanted: readonly string[]): Lang {
   return 'de';
 }
 
-export type Params = Record<string, string | number>;
+export type Params = Record<string, string | number | null | undefined>;
 
 /** Translates a German text into the current language and fills in `{placeholders}`. */
 export function t(text: string, params?: Params): string {
   const out = DICTS[current][text] ?? text;
   if (!params) return out;
-  return out.replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? String(params[k]) : m));
+  return out.replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? String(params[k] ?? '') : m));
+}
+
+const numCache = new Map<string, Intl.NumberFormat>();
+function numFormat(key: string, make: () => Intl.NumberFormat): Intl.NumberFormat {
+  const k = `${locale()}|${key}`;
+  let f = numCache.get(k);
+  if (!f) numCache.set(k, (f = make()));
+  return f;
+}
+
+/** Number in the current language ("3,5" / "3.5"); `digits` fixes the decimals, otherwise up to 2. */
+export function num(value: number, digits?: number): string {
+  return numFormat(`n${digits ?? ''}`, () =>
+    new Intl.NumberFormat(locale(), digits === undefined ? { maximumFractionDigits: 2 } : { minimumFractionDigits: digits, maximumFractionDigits: digits }),
+  ).format(value);
+}
+
+/** Euro amount in the current language ("1.200 €" / "€1,200"); `digits` decimals (default 0). */
+export function euro(value: number, digits = 0): string {
+  return numFormat(`e${digits}`, () =>
+    new Intl.NumberFormat(locale(), { style: 'currency', currency: 'EUR', minimumFractionDigits: digits, maximumFractionDigits: digits }),
+  ).format(digits === 0 ? Math.round(value) : value);
 }

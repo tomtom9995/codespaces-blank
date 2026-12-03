@@ -1,3 +1,4 @@
+import { euro, t } from '../i18n';
 import { PAYMENT } from './payment';
 import { runBranches } from './branches';
 import { BACKROOM_RENT, runAnnex, runClub } from './business';
@@ -77,11 +78,11 @@ function updateMorale(state: SimState, report: DayReport): void {
     if (s.unhappyNights >= QUIT.nights) {
       // The biggest minus is the reason they give.
       const worst = [...reasons].sort((a, b) => a.delta - b.delta)[0];
-      const reason = worst && worst.delta < 0 ? worst.label : 'fühlt sich nicht wertgeschätzt';
+      const reason = worst && worst.delta < 0 ? worst.label : t('fühlt sich nicht wertgeschätzt');
       fireStaff(state, s.id, false);
       quit.push({ name: s.name, role: s.role, reason });
       state.events.push({ type: 'staffQuit', name: s.name, role: s.role, reason });
-      state.story.log.unshift({ day: state.day, icon: '🚪', text: `${s.name} (${ROLE_NAMES[s.role]}) hat gekündigt – ${reason}` });
+      state.story.log.unshift({ day: state.day, icon: '🚪', text: t('{name} ({n}) hat gekündigt – {reason}', { name: s.name, n: ROLE_NAMES[s.role], reason }) });
     }
   }
   report.team = {
@@ -114,26 +115,26 @@ export const REST = { offDay: 0.04, perDay: 0.01, maxPenalty: 0.05 } as const;
 export function moraleForecast(state: SimState, s: SimState['staff'][number]): MoraleReason[] {
   const util = s.role === 'host' ? 0.5 : s.busyTicks / dayLengthTicks(state);
   const pay = s.wage / fairWage(s.role, s.skill) - 1;
-  const out: MoraleReason[] = [{ label: 'Gute Arbeit im Team', delta: 0.06 }];
+  const out: MoraleReason[] = [{ label: t('Gute Arbeit im Team'), delta: 0.06 }];
   const payPct = Math.round(Math.abs(pay) * 100);
   out.push({
-    label: Math.abs(pay) < 0.01 ? 'Lohn ist fair' : `Lohn ${payPct} % ${pay > 0 ? 'über' : 'unter'} fair`,
+    label: Math.abs(pay) < 0.01 ? t('Lohn ist fair') : pay > 0 ? t('Lohn {payPct} % über fair', { payPct }) : t('Lohn {payPct} % unter fair', { payPct }),
     delta: pay * 0.6,
   });
   const over = Math.max(0, util - 0.75);
   out.push({
-    label: over > 0 ? `Viel zu tun (${Math.round(util * 100)} % ausgelastet)` : `Auslastung ok (${Math.round(util * 100)} %)`,
+    label: over > 0 ? t('Viel zu tun ({n} % ausgelastet)', { n: Math.round(util * 100) }) : t('Auslastung ok ({n} %)', { n: Math.round(util * 100) }),
     delta: -over * 0.5,
   });
   // Days off: a rest lifts the mood, too many days in a row wear people down.
-  if (!s.sick && (todayPlan(state, s) === 'off' || s.offDay === state.day)) out.push({ label: 'Freier Tag – gut erholt', delta: REST.offDay });
+  if (!s.sick && (todayPlan(state, s) === 'off' || s.offDay === state.day)) out.push({ label: t('Freier Tag – gut erholt'), delta: REST.offDay });
   const streak = worksToday(state, s) ? (s.streak ?? 0) + 1 : 0;
   if (streak > MAX_STREAK) {
-    out.push({ label: `${streak} Tage am Stück ohne freien Tag`, delta: -Math.min(REST.maxPenalty, REST.perDay * (streak - MAX_STREAK)) });
+    out.push({ label: t('{streak} Tage am Stück ohne freien Tag', { streak }), delta: -Math.min(REST.maxPenalty, REST.perDay * (streak - MAX_STREAK)) });
   }
   const tip = tipMood(state, s);
   if (tip !== 0 || state.tipPolicy === 'house') {
-    out.push({ label: tip < 0 ? 'Trinkgeld behält das Haus' : 'Trinkgeld heute', delta: tip });
+    out.push({ label: tip < 0 ? t('Trinkgeld behält das Haus') : t('Trinkgeld heute'), delta: tip });
   }
   return out;
 }
@@ -189,7 +190,7 @@ export function endDay(state: SimState): DayReport {
   if (od > 0) {
     state.cash -= od;
     ds.loanInterest += od;
-    note(state, '🏦', `Konto im Minus: ${od.toFixed(2).replace('.', ',')} € Dispozinsen`);
+    note(state, '🏦', t('Konto im Minus: {n} Dispozinsen', { n: euro(od, 2) }));
   }
   ds.loanInterest = round2(ds.loanInterest);
   ds.loanRepay = round2(ds.loanRepay);
@@ -218,12 +219,12 @@ export function endDay(state: SimState): DayReport {
     state.cash -= payout;
     ds.story = round2(ds.story - payout);
     profit = round2(profit - payout);
-    note(state, '💼', `Investor: ${Math.round(share * 100)} % vom Gewinn = ${payout.toFixed(2).replace('.', ',')} €`);
+    note(state, '💼', t('Investor: {n} % vom Gewinn = {n2}', { n: Math.round(share * 100), n2: euro(payout, 2) }));
   }
   // Far below the overdraft limit two nights running: the bank cancels the account.
   const limit = overdraftLimit(state);
   state.finance.overdraftNights = state.cash < -limit ? state.finance.overdraftNights + 1 : 0;
-  if (state.finance.overdraftNights === 1) note(state, '⚠️', `Über dem Dispo-Limit (−${limit} €)! Noch eine Nacht, dann kündigt die Bank.`);
+  if (state.finance.overdraftNights === 1) note(state, '⚠️', t('Über dem Dispo-Limit (−{limit} €)! Noch eine Nacht, dann kündigt die Bank.', { limit }));
   const dayRating = ds.satisfactionCount > 0 ? (ds.satisfactionSum / ds.satisfactionCount) * 5 : state.rating;
   state.rating = Math.round((state.rating * 0.5 + dayRating * 0.5) * 10) / 10;
   state.lossStreak = profit < 0 ? state.lossStreak + 1 : 0;
@@ -250,14 +251,14 @@ export function endDay(state: SimState): DayReport {
     report.branches = state.branches.map((b) => ({ name: b.name, profit: b.lastProfit, served: b.lastServed, cash: Math.round(b.state.cash) }));
   }
   state.reports.push(report);
-  const t = state.totals;
-  t.days += 1;
-  t.revenue = round2(t.revenue + report.revenue);
-  t.profit = round2(t.profit + profit);
-  t.served += report.served;
-  t.lost += report.lost;
-  t.tips = round2(t.tips + report.tips);
-  t.interest = round2(t.interest + report.loanInterest);
+  const tv = state.totals;
+  tv.days += 1;
+  tv.revenue = round2(tv.revenue + report.revenue);
+  tv.profit = round2(tv.profit + profit);
+  tv.served += report.served;
+  tv.lost += report.lost;
+  tv.tips = round2(tv.tips + report.tips);
+  tv.interest = round2(tv.interest + report.loanInterest);
   if (state.reports.length > 30) state.reports.shift();
   updateMorale(state, report);
   // Overnight the staff tidies up and goes back to the door.

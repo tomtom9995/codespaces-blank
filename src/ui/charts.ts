@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { el } from './dom';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -145,7 +146,7 @@ export function chart(spec: ChartSpec): HTMLElement {
     cursor.setAttribute('x2', String(cx(i)));
     cursor.setAttribute('visibility', 'visible');
     const lines = spec.series.map((s) => `${spec.series.length > 1 ? `${s.name}: ` : ''}${spec.format(s.values[i] ?? 0)}`);
-    tip.textContent = `${spec.tipLabel ? spec.tipLabel(i) : `Tag ${spec.days[i]} · ${spec.weekdays[i] ?? ''}`}: ${lines.join(' · ')}`;
+    tip.textContent = `${spec.tipLabel ? spec.tipLabel(i) : t('Tag {n} · {n2}', { n: spec.days[i] ?? '', n2: spec.weekdays[i] ?? '' })}: ${lines.join(' · ')}`;
     tip.hidden = false;
     const f = cx(i) / W;
     tip.style.left = `${f * 100}%`;

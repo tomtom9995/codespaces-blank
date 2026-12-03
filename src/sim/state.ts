@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { createRegulars, type Regular } from './regulars';
 import { createDelivery, type DeliveryState } from './delivery';
 import type { Branch } from './branches';
@@ -575,7 +576,7 @@ export function emptyTotals(): Totals {
 }
 
 export const DEFAULT_SETUP: RestaurantSetup = {
-  name: 'Mein Restaurant',
+  name: t('Mein Restaurant'),
   location: 'hafen',
   cuisine: 'italian',
   theme: 'landhaus',

@@ -1,3 +1,4 @@
+import { euro, num, t } from '../i18n';
 import { LOAN_PRODUCTS, creditLimit, loanOffers, outstanding, payoffAmount } from '../sim/bank';
 import { DEALS, OVERDRAFT_RATE, drinksToday, exitCost, overdraftLimit } from '../sim/deals';
 import { COMPLAINT_LABELS } from '../sim/feedback';
@@ -22,28 +23,28 @@ export interface FinanceHandlers {
 
 /** Cost structure colours (validated order: profit, food, wages, rent, marketing, interest). */
 const SPLIT = [
-  { key: 'profit', label: 'Gewinn', color: '#2f8a4c' },
-  { key: 'food', label: 'Wareneinsatz', color: '#8a6bb8' },
-  { key: 'wages', label: 'Löhne', color: '#d0654f' },
-  { key: 'rent', label: 'Miete', color: '#4a7fb5' },
-  { key: 'marketing', label: 'Werbung', color: '#b8861f' },
-  { key: 'other', label: 'Zinsen, Verträge, Gebühren', color: '#109c9e' },
+  { key: 'profit', label: t('Gewinn'), color: '#2f8a4c' },
+  { key: 'food', label: t('Wareneinsatz'), color: '#8a6bb8' },
+  { key: 'wages', label: t('Löhne'), color: '#d0654f' },
+  { key: 'rent', label: t('Miete'), color: '#4a7fb5' },
+  { key: 'marketing', label: t('Werbung'), color: '#b8861f' },
+  { key: 'other', label: t('Zinsen, Verträge, Gebühren'), color: '#109c9e' },
 ] as const;
 
 const pct = (v: number) => `${Math.round(v * 100)} %`;
 
 /** Small stat tile with an optional trend against the week before. */
 function tile(label: string, value: string, trend: { now: number; before: number | null; lowerIsBetter?: boolean } | null = null): HTMLElement {
-  const t = el('div', 'stat-tile');
-  t.append(el('div', 'stat-label', label), el('div', 'stat-value', value));
+  const tv = el('div', 'stat-tile');
+  tv.append(el('div', 'stat-label', label), el('div', 'stat-value', value));
   if (trend && trend.before !== null) {
     const c = compare(trend.now, trend.before);
     const good = c.dir === 'flat' ? '' : (c.dir === 'up') !== !!trend.lowerIsBetter ? 'good' : 'bad';
     const arrow = c.dir === 'up' ? '▲' : c.dir === 'down' ? '▼' : '▶';
     const amount = c.pct !== null && Math.abs(c.pct) < 10 ? pct(Math.abs(c.pct)) : '';
-    t.append(el('span', `trend ${good}`, c.dir === 'flat' ? '▶ gleich' : `${arrow} ${amount} zur Vorwoche`));
+    tv.append(el('span', `trend ${good}`, c.dir === 'flat' ? '▶ gleich' : t('{arrow} {amount} zur Vorwoche', { arrow, amount })));
   }
-  return t;
+  return tv;
 }
 
 function section(title: string, ...children: HTMLElement[]): HTMLElement {
@@ -67,30 +68,30 @@ function overview(s: SimState): HTMLElement[] {
     return g ? sumOf(rs, (r) => r.revenue) / g : 0;
   };
   const served = (rs: readonly DayReport[]) => {
-    const t = sumOf(rs, (r) => r.served + r.lost);
-    return t ? sumOf(rs, (r) => r.served) / t : 0;
+    const tv = sumOf(rs, (r) => r.served + r.lost);
+    return tv ? sumOf(rs, (r) => r.served) / tv : 0;
   };
   const debt = outstanding(s) + s.finance.contracts.reduce((a, c) => a + c.owed, 0);
   const out: HTMLElement[] = [];
 
   const tiles = el('div', 'stat-grid');
   tiles.append(
-    tile('Kasse', formatMoney(s.cash)),
-    tile('Schulden', formatMoney(debt)),
-    tile('Ø Gewinn / Tag', n ? formatSigned(average(all, 'profit', n - 7, n) ?? 0) : '–', {
+    tile(t('Kasse'), formatMoney(s.cash)),
+    tile(t('Schulden'), formatMoney(debt)),
+    tile(t('Ø Gewinn / Tag'), n ? formatSigned(average(all, 'profit', n - 7, n) ?? 0) : '–', {
       now: average(all, 'profit', n - 7, n) ?? 0,
       before: avgPrev((r) => r.profit),
     }),
-    tile('Ø Umsatz pro Gast', n ? formatMoney(perGuest(week)) : '–', { now: perGuest(week), before: prev.length ? perGuest(prev) : null }),
-    tile('Bedienquote', n ? pct(served(week)) : '–', { now: served(week), before: prev.length ? served(prev) : null }),
-    tile('Ø Tagesbewertung', n ? `${(average(all, 'dayRating', n - 7, n) ?? 0).toFixed(1)} ★` : '–', {
+    tile(t('Ø Umsatz pro Gast'), n ? formatMoney(perGuest(week)) : '–', { now: perGuest(week), before: prev.length ? perGuest(prev) : null }),
+    tile(t('Bedienquote'), n ? pct(served(week)) : '–', { now: served(week), before: prev.length ? served(prev) : null }),
+    tile(t('Ø Tagesbewertung'), n ? `${(average(all, 'dayRating', n - 7, n) ?? 0).toFixed(1)} ★` : '–', {
       now: average(all, 'dayRating', n - 7, n) ?? 0,
       before: avgPrev((r) => r.dayRating),
     }),
   );
   out.push(tiles);
   if (n === 0) {
-    out.push(el('p', 'modal-text', 'Nach dem ersten Tag erscheinen hier Kennzahlen, Bestseller und Kosten.'));
+    out.push(el('p', 'modal-text', t('Nach dem ersten Tag erscheinen hier Kennzahlen, Bestseller und Kosten.')));
     return out;
   }
 
@@ -123,10 +124,10 @@ function overview(s: SimState): HTMLElement[] {
   }
   out.push(
     section(
-      `Wohin der Umsatz geht (${week.length} Tage, ${formatMoney(rev)})`,
+      t('Wohin der Umsatz geht ({week} Tage, {rev})', { week: week.length, rev: formatMoney(rev) }),
       bar,
       legend,
-      el('div', 'row-sub', `Von 100 € Umsatz bleiben ${Math.max(0, Math.round((parts.profit / rev) * 100))} € als Gewinn.`),
+      el('div', 'row-sub', t('Von 100 € Umsatz bleiben {rev} € als Gewinn.', { rev: Math.max(0, Math.round((parts.profit / rev) * 100)) })),
     ),
   );
 
@@ -161,15 +162,15 @@ function overview(s: SimState): HTMLElement[] {
     const neverSold = menuIds.filter((id) => !count.has(id)).map((id) => recipeOf(s, id)?.name ?? id);
     out.push(
       section(
-        'Bestseller (nach Umsatz)',
+        t('Bestseller (nach Umsatz)'),
         list,
         el(
           'div',
           'row-sub',
           neverSold.length
-            ? `Gar nicht bestellt: ${neverSold.join(', ')} – von der Karte nehmen?`
+            ? t('Gar nicht bestellt: {n} – von der Karte nehmen?', { n: neverSold.join(', ') })
             : flop
-              ? `Ladenhüter: ${recipeOf(s, flop[0])?.name ?? flop[0]} (${flop[1].n}×)`
+              ? t('Ladenhüter: {n} ({n2}×)', { n: recipeOf(s, flop[0])?.name ?? flop[0], n2: flop[1].n })
               : '',
         ),
       ),
@@ -189,13 +190,13 @@ function overview(s: SimState): HTMLElement[] {
   if (order.length >= 3) {
     out.push(
       chart({
-        title: 'Ø Umsatz nach Wochentag',
+        title: t('Ø Umsatz nach Wochentag'),
         days: order.map((_, i) => i + 1),
         weekdays: order,
         kind: 'bars',
-        series: [{ name: 'Umsatz', color: '#4a7fb5', values: order.map((w) => byDay.get(w)!.s / byDay.get(w)!.c) }],
-        format: (v) => `${Math.round(v)} €`,
-        tipLabel: (i) => `${order[i]} (${byDay.get(order[i]!)!.c} Tage)`,
+        series: [{ name: t('Umsatz'), color: '#4a7fb5', values: order.map((w) => byDay.get(w)!.s / byDay.get(w)!.c) }],
+        format: (v) => euro(v),
+        tipLabel: (i) => t('{n} ({c} Tage)', { n: order[i], c: byDay.get(order[i]!)!.c }),
       }),
     );
   }
@@ -211,26 +212,26 @@ function overview(s: SimState): HTMLElement[] {
       li.append(el('span', '', COMPLAINT_LABELS[k as keyof typeof COMPLAINT_LABELS] ?? k), el('span', 'reason-delta', `${v}×`));
       list.append(li);
     }
-    out.push(section('Häufigste Beschwerden (7 Tage)', list));
+    out.push(section(t('Häufigste Beschwerden (7 Tage)'), list));
   }
 
   // Since opening.
-  const t = s.totals;
+  const tv = s.totals;
   const since = el('div', 'stat-grid');
   since.append(
-    tile('Geöffnet', `${t.days} Tage`),
-    tile('Umsatz gesamt', formatMoney(t.revenue)),
-    tile('Gewinn gesamt', formatSigned(t.profit)),
-    tile('Gäste bedient', `${t.served}`),
-    tile('Gäste verloren', `${t.lost} (${t.served + t.lost ? pct(t.lost / (t.served + t.lost)) : '0 %'})`),
-    tile('Trinkgeld gesamt', formatMoney(t.tips)),
-    tile('Zinsen bezahlt', formatMoney(t.interest)),
-    tile('Bester Tag', (() => {
+    tile(t('Geöffnet'), t('{days} Tage', { days: tv.days })),
+    tile(t('Umsatz gesamt'), formatMoney(tv.revenue)),
+    tile(t('Gewinn gesamt'), formatSigned(tv.profit)),
+    tile(t('Gäste bedient'), `${tv.served}`),
+    tile(t('Gäste verloren'), `${tv.lost} (${tv.served + tv.lost ? pct(tv.lost / (tv.served + tv.lost)) : '0 %'})`),
+    tile(t('Trinkgeld gesamt'), formatMoney(tv.tips)),
+    tile(t('Zinsen bezahlt'), formatMoney(tv.interest)),
+    tile(t('Bester Tag'), (() => {
       const b = all.reduce<DayReport | null>((a, r) => (!a || r.profit > a.profit ? r : a), null);
-      return b ? `Tag ${b.day}: ${formatSigned(b.profit)}` : '–';
+      return b ? t('Tag {day}: {profit}', { day: b.day, profit: formatSigned(b.profit) }) : '–';
     })()),
   );
-  out.push(section('Seit Eröffnung', since));
+  out.push(section(t('Seit Eröffnung'), since));
   return out;
 }
 
@@ -241,16 +242,16 @@ function bank(s: SimState, h: FinanceHandlers, armed: Set<string>, rerender: () 
   const od = overdraftLimit(s);
   const frame = el('div', 'card-block');
   const line = el('div', 'mood-line');
-  line.append(el('span', 'mood-text', `${formatMoney(used)} von ${formatMoney(limit)}`), meter(1 - used / Math.max(1, limit)));
+  line.append(el('span', 'mood-text', t('{used} von {limit}', { used: formatMoney(used), limit: formatMoney(limit) })), meter(1 - used / Math.max(1, limit)));
   frame.append(
-    el('div', 'row-title', '🏦 Hausbank – Kreditrahmen'),
+    el('div', 'row-title', t('🏦 Hausbank – Kreditrahmen')),
     line,
-    el('div', 'row-sub', 'Der Rahmen wächst mit deiner Bewertung und deinen Gewinnen.'),
+    el('div', 'row-sub', t('Der Rahmen wächst mit deiner Bewertung und deinen Gewinnen.')),
     el(
       'div',
       `row-sub${s.cash < 0 ? ' bad-text' : ''}`,
-      `Dispo bis −${formatMoney(od)} · ${(OVERDRAFT_RATE * 100).toFixed(1).replace('.', ',')} % Zinsen pro Tag im Minus.` +
-        (s.cash < -od ? ' ⚠️ Über dem Limit – noch eine Nacht, dann kündigt die Bank!' : ''),
+      t('Dispo bis −{od} · {n} % Zinsen pro Tag im Minus.', { od: formatMoney(od), n: num(OVERDRAFT_RATE * 100, 1) }) +
+        (s.cash < -od ? t(' ⚠️ Über dem Limit – noch eine Nacht, dann kündigt die Bank!') : ''),
     ),
   );
   out.push(frame);
@@ -261,14 +262,14 @@ function bank(s: SimState, h: FinanceHandlers, armed: Set<string>, rerender: () 
       const p = LOAN_PRODUCTS[l.product];
       const row = el('div', 'loan-row');
       const bar = el('div', 'mood-line');
-      bar.append(el('span', 'mood-text', `Rest ${formatMoney(l.balance)}`), meter(1 - l.balance / l.principal));
+      bar.append(el('span', 'mood-text', t('Rest {balance}', { balance: formatMoney(l.balance) })), meter(1 - l.balance / l.principal));
       const key = `repay${l.id}`;
       const cost = payoffAmount(l);
       row.append(
         el('div', 'row-title', `${p.icon} ${p.name} · ${formatMoney(l.principal)}`),
         bar,
-        el('div', 'row-sub', `Rate ${formatMoney(l.payment)}/Tag · noch ${l.daysLeft} Tage · ${(l.rate * 100).toFixed(2).replace('.', ',')} % Zinsen/Tag`),
-        button(`btn small${armed.has(key) ? ' bad' : ''}`, armed.has(key) ? `Sicher? ${formatMoney(cost)} zahlen` : `Vorzeitig ablösen (${formatMoney(cost)})`, () => {
+        el('div', 'row-sub', t('Rate {payment}/Tag · noch {daysLeft} Tage · {n} % Zinsen/Tag', { payment: formatMoney(l.payment), daysLeft: l.daysLeft, n: num(l.rate * 100, 2) })),
+        button(`btn small${armed.has(key) ? ' bad' : ''}`, armed.has(key) ? t('Sicher? {cost} zahlen', { cost: formatMoney(cost) }) : t('Vorzeitig ablösen ({cost})', { cost: formatMoney(cost) }), () => {
           if (!armed.has(key)) {
             armed.add(key);
             rerender();
@@ -280,14 +281,14 @@ function bank(s: SimState, h: FinanceHandlers, armed: Set<string>, rerender: () 
       );
       list.push(row);
     }
-    out.push(section('Laufende Kredite', ...list));
+    out.push(section(t('Laufende Kredite'), ...list));
   }
 
   const offers = loanOffers(s).map((o) => {
     const p = LOAN_PRODUCTS[o.product];
     const card = el('div', 'offer-card');
     const key = `loan${o.product}`;
-    const take = button(`btn small ${armed.has(key) ? 'good' : ''}`, armed.has(key) ? 'Unterschreiben ✍️' : 'Kredit aufnehmen', () => {
+    const take = button(`btn small ${armed.has(key) ? 'good' : ''}`, armed.has(key) ? t('Unterschreiben ✍️') : t('Kredit aufnehmen'), () => {
       if (!armed.has(key)) {
         armed.add(key);
         rerender();
@@ -300,14 +301,14 @@ function bank(s: SimState, h: FinanceHandlers, armed: Set<string>, rerender: () 
     card.append(
       el('div', 'row-title', `${p.icon} ${p.name}: ${formatMoney(o.amount)}`),
       el('div', 'row-sub', p.hint),
-      el('div', 'offer-terms', `${o.days} Tage · Rate ${formatMoney(o.payment)}/Tag · Zinsen gesamt ${formatMoney(o.totalInterest)} (${pct(o.totalInterest / o.amount)})`),
+      el('div', 'offer-terms', t('{days} Tage · Rate {payment}/Tag · Zinsen gesamt {totalInterest} ({totalInterest2})', { days: o.days, payment: formatMoney(o.payment), totalInterest: formatMoney(o.totalInterest), totalInterest2: pct(o.totalInterest / o.amount) })),
       ...(o.blocked ? [el('div', 'row-sub bad-text', o.blocked)] : []),
       take,
     );
     return card;
   });
-  out.push(section('Angebote der Bank', ...offers));
-  out.push(el('div', 'panel-foot', 'Zinsen zählen als Kosten, die Tilgung nicht. Pleite: drei Verlusttage in Folge oder zwei Nächte über dem Dispo-Limit.'));
+  out.push(section(t('Angebote der Bank'), ...offers));
+  out.push(el('div', 'panel-foot', t('Zinsen zählen als Kosten, die Tilgung nicht. Pleite: drei Verlusttage in Folge oder zwei Nächte über dem Dispo-Limit.')));
   return out;
 }
 
@@ -316,23 +317,23 @@ function deals(s: SimState, h: FinanceHandlers, armed: Set<string>, rerender: ()
   const f = s.finance;
   if (f.contracts.length) {
     const rows = f.contracts.map((c) => {
-      const t = DEALS[c.deal];
-      const row = el('div', `loan-row${t.shady ? ' shady' : ''}`);
+      const tv = DEALS[c.deal];
+      const row = el('div', `loan-row${tv.shady ? ' shady' : ''}`);
       const parts: string[] = [];
-      if (t.repay > 0) parts.push(`noch ${formatMoney(c.owed)} offen · Rate ${formatMoney(t.repay / t.days)}/Tag`);
-      else parts.push(`noch ${c.daysLeft} Tage gebunden`);
-      if (c.missed) parts.push(`⚠️ ${c.missed}× Rate verpasst`);
-      row.append(el('div', 'row-title', `${t.icon} ${t.partner} – ${t.title}`), el('div', 'row-sub', parts.join(' · ')));
-      if (t.minDrinks > 0) {
+      if (tv.repay > 0) parts.push(t('noch {owed} offen · Rate {repay}/Tag', { owed: formatMoney(c.owed), repay: formatMoney(tv.repay / tv.days) }));
+      else parts.push(t('noch {daysLeft} Tage gebunden', { daysLeft: c.daysLeft }));
+      if (c.missed) parts.push(t('⚠️ {missed}× Rate verpasst', { missed: c.missed }));
+      row.append(el('div', 'row-title', `${tv.icon} ${tv.partner} – ${tv.title}`), el('div', 'row-sub', parts.join(' · ')));
+      if (tv.minDrinks > 0) {
         const today = drinksToday(s);
         const line = el('div', 'mood-line');
-        line.append(el('span', 'mood-text', `Getränke heute ${today}/${t.minDrinks}`), meter(today / t.minDrinks));
+        line.append(el('span', 'mood-text', t('Getränke heute {today}/{minDrinks}', { today, minDrinks: tv.minDrinks })), meter(today / tv.minDrinks));
         row.append(line);
       }
       const key = `exit${c.id}`;
       const cost = exitCost(c);
       row.append(
-        button(`btn small${armed.has(key) ? ' bad' : ''}`, armed.has(key) ? `Sicher? ${formatMoney(cost)} zahlen` : t.repay > 0 ? `Komplett zurückzahlen (${formatMoney(cost)})` : `Aussteigen (${formatMoney(cost)})`, () => {
+        button(`btn small${armed.has(key) ? ' bad' : ''}`, armed.has(key) ? t('Sicher? {cost} zahlen', { cost: formatMoney(cost) }) : tv.repay > 0 ? t('Komplett zurückzahlen ({cost})', { cost: formatMoney(cost) }) : t('Aussteigen ({cost})', { cost: formatMoney(cost) }), () => {
           if (!armed.has(key)) {
             armed.add(key);
             rerender();
@@ -344,19 +345,19 @@ function deals(s: SimState, h: FinanceHandlers, armed: Set<string>, rerender: ()
       );
       return row;
     });
-    out.push(section('Laufende Verträge', ...rows));
+    out.push(section(t('Laufende Verträge'), ...rows));
   }
 
   if (!f.offers.length) {
-    out.push(el('div', 'empty-hint', 'Gerade liegt kein Angebot auf dem Tisch. Vertreter kommen alle paar Tage vorbei.'));
+    out.push(el('div', 'empty-hint', t('Gerade liegt kein Angebot auf dem Tisch. Vertreter kommen alle paar Tage vorbei.')));
   }
   for (const o of f.offers) {
-    const t = DEALS[o.deal];
-    const card = el('div', `offer-card${t.shady ? ' shady' : ''}`);
+    const tv = DEALS[o.deal];
+    const card = el('div', `offer-card${tv.shady ? ' shady' : ''}`);
     const terms = el('ul', 'small-print');
-    for (const line of t.terms) terms.append(el('li', '', line));
+    for (const line of tv.terms) terms.append(el('li', '', line));
     const key = `deal${o.id}`;
-    const yes = button(`btn small ${armed.has(key) ? 'good' : ''}`, armed.has(key) ? (t.shady ? 'Handschlag 🤝' : 'Unterschreiben ✍️') : 'Annehmen', () => {
+    const yes = button(`btn small ${armed.has(key) ? 'good' : ''}`, armed.has(key) ? (tv.shady ? t('Handschlag 🤝') : t('Unterschreiben ✍️')) : t('Annehmen'), () => {
       if (!armed.has(key)) {
         armed.add(key);
         rerender();
@@ -365,25 +366,25 @@ function deals(s: SimState, h: FinanceHandlers, armed: Set<string>, rerender: ()
       armed.delete(key);
       h.onAcceptDeal(o.id);
     });
-    const gets = [t.cash ? `${formatMoney(t.cash)} sofort` : '', t.gear ?? ''].filter(Boolean).join(' + ');
+    const gets = [tv.cash ? `${formatMoney(tv.cash)} sofort` : '', tv.gear ?? ''].filter(Boolean).join(' + ');
     card.append(
-      el('div', 'row-title', `${t.icon} ${t.partner}`),
-      el('div', 'offer-kicker', `${t.title}${gets ? ` – ${gets}` : ''}`),
-      el('div', 'offer-pitch', t.pitch),
-      el('div', 'section-title', 'Das Kleingedruckte'),
+      el('div', 'row-title', `${tv.icon} ${tv.partner}`),
+      el('div', 'offer-kicker', `${tv.title}${gets ? ` – ${gets}` : ''}`),
+      el('div', 'offer-pitch', tv.pitch),
+      el('div', 'section-title', t('Das Kleingedruckte')),
       terms,
-      el('div', 'row-sub', `Angebot gilt bis Tag ${o.until}`),
+      el('div', 'row-sub', t('Angebot gilt bis Tag {until}', { until: o.until })),
       yes,
     );
     out.push(card);
   }
-  out.push(el('div', 'panel-foot', 'So läuft es auch in echt: Brauereien und Getränkehändler finanzieren Lokale gegen Bezugsbindung. Lies das Kleingedruckte – Mindestabnahme und Vertragsstrafen können teuer werden.'));
+  out.push(el('div', 'panel-foot', t('So läuft es auch in echt: Brauereien und Getränkehändler finanzieren Lokale gegen Bezugsbindung. Lies das Kleingedruckte – Mindestabnahme und Vertragsstrafen können teuer werden.')));
   return out;
 }
 
 /** Finances & statistics: key figures, history, bank, supplier deals. */
 export function mountFinancePanel(root: HTMLElement, h: FinanceHandlers) {
-  const sheet = mountSheet(root, '💰 Finanzen & Statistik');
+  const sheet = mountSheet(root, t('💰 Finanzen & Statistik'));
   let tab: Tab = 'overview';
   let range = 7;
   let sim: SimState | null = null;
@@ -391,13 +392,13 @@ export function mountFinancePanel(root: HTMLElement, h: FinanceHandlers) {
   const armed = new Set<string>();
   const bar = tabs<Tab>(
     [
-      ['overview', 'Zahlen'],
-      ['history', 'Verlauf'],
-      ['bank', 'Bank'],
-      ['deals', 'Deals'],
+      ['overview', t('Zahlen')],
+      ['history', t('Verlauf')],
+      ['bank', t('Bank')],
+      ['deals', t('Deals')],
     ],
-    (t) => {
-      tab = t;
+    (tv) => {
+      tab = tv;
       armed.clear();
       force();
     },

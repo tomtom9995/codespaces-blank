@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import './app/lang';
 import './style.css';
 import { GameController } from './app/game';
@@ -77,7 +78,7 @@ async function initialState(root: HTMLElement): Promise<SimState> {
 async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLElement): Promise<void> {
   applyTheme(sim.setup.theme);
   document.body.style.background = themeBackground(sim.setup.theme);
-  document.title = `${sim.setup.name} – Restaurant-Simulator`;
+  document.title = t('{name} – Restaurant-Simulator', { name: sim.setup.name });
 
   /** Saving is disabled for the demo so it never overwrites a real game. */
   let leaving = false;
@@ -94,10 +95,10 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   // ?webgl=1 forces the WebGL2 backend (for comparisons / troubleshooting).
   // A device where WebGPU failed before keeps using WebGL2 (see the render loop).
   const forceWebGL = new URLSearchParams(location.search).get('webgl') === '1' || getPref('webglFallback') === '1';
-  loading.show(`${sim.setup.name} öffnet`);
-  loading.step('Grafik wird gestartet …', 0.15);
+  loading.show(t('{name} öffnet', { name: sim.setup.name }));
+  loading.step(t('Grafik wird gestartet …'), 0.15);
   const view = await createView(canvas, sim.grid.width, sim.grid.depth, cellOf(sim.grid, sim.entrance), quality, forceWebGL);
-  loading.step('Restaurant wird eingerichtet …', 0.35);
+  loading.step(t('Restaurant wird eingerichtet …'), 0.35);
   view.objects.sync(sim.objects);
   view.lot.update(sim);
   await view.prepare(sim.phase === 'running' ? hourOfDay(sim) : 23.5, (label, p) => loading.step(label, p));
@@ -140,7 +141,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   /** Runs a command, refreshes open panels. */
   const run = (cmd: Parameters<GameController['command']>[0], okText?: string) => {
     if (isDemo && cmd.type === 'switchBranch') {
-      toast('Im Demo kann nicht gewechselt werden');
+      toast(t('Im Demo kann nicht gewechselt werden'));
       return { ok: false as const, error: 'invalid' as const };
     }
     const r = game.command(cmd);
@@ -171,7 +172,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onClock: () => {
       const se = SEASON_INFO[season(sim)];
       const w = WEATHER_INFO[sim.calendar.weather];
-      toast(`Tag ${sim.day} · ${weekdayName(sim)} · ${se.icon} ${se.name} (noch ${daysLeftInSeason(sim)} Tage) · ${w.icon} ${w.name}, ${sim.calendar.temperature} °C`);
+      toast(t('Tag {day} · {weekday} · {icon} {season} (noch {days} Tage) · {wIcon} {weather}, {temperature} °C', { day: sim.day, weekday: weekdayName(sim), icon: se.icon, season: se.name, days: daysLeftInSeason(sim), wIcon: w.icon, weather: w.name, temperature: sim.calendar.temperature }));
     },
     onMarketing: () => marketingPanel.open(sim),
     onQueue: () => {
@@ -195,10 +196,10 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
         view.objects.sync(sim.objects);
         const gain = r.id ?? 0;
         if (gain < 0) {
-          toast('🧹 Gerade sitzen Gäste – wird heute Nacht aufgeräumt');
+          toast(t('🧹 Gerade sitzen Gäste – wird heute Nacht aufgeräumt'));
           return;
         }
-        toast(gain > 0 ? `🧹 Aufgeräumt – Platz für ${gain} Tisch${gain === 1 ? '' : 'e'} mehr` : '🧹 Aufgeräumt – alles ordentlich');
+        toast(gain > 0 ? gain === 1 ? t('🧹 Aufgeräumt – Platz für 1 Tisch mehr') : t('🧹 Aufgeräumt – Platz für {gain} Tische mehr', { gain }) : t('🧹 Aufgeräumt – alles ordentlich'));
         sound.play('place');
         persist();
       }
@@ -214,10 +215,10 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   const staffPanel = mountStaffPanel(uiRoot, {
     onHire: (id, withStove) => {
       const c = sim.candidates.find((x) => x.id === id);
-      run({ type: 'hireCandidate', id, ...(withStove ? { withStove } : {}) }, c ? `${c.name} ist jetzt im Team${withStove ? ' – der neue Herd steht in der Küche 🔥' : ''}` : undefined);
+      run({ type: 'hireCandidate', id, ...(withStove ? { withStove } : {}) }, c ? t('{name} ist jetzt im Team{n}', { name: c.name, n: withStove ? t(' – der neue Herd steht in der Küche 🔥') : '' }) : undefined);
     },
     onFire: (id) => run({ type: 'fire', id }),
-    onRaise: (id) => run({ type: 'raise', id }, 'Gehalt erhöht – die Stimmung steigt'),
+    onRaise: (id) => run({ type: 'raise', id }, t('Gehalt erhöht – die Stimmung steigt')),
     onDetails: (id) => staffCard.open(sim, id),
     onPlanDay: (id, weekday, plan) => {
       run({ type: 'setPlanDay', id, weekday, plan });
@@ -227,69 +228,69 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
       const r = run({ type: 'suggestPlan' });
       if (r.ok) {
         const left = (r.ids ?? []).map((id) => sim.staff.find((m) => m.id === id)?.name.split(' ')[0]).filter(Boolean);
-        toast(left.length > 0 ? `✨ Plan steht – für ${left.join(', ')} reicht das Team nicht für einen freien Tag` : '✨ Plan steht – jeder hat frei, die Stoßzeiten sind besetzt');
+        toast(left.length > 0 ? t('✨ Plan steht – für {n} reicht das Team nicht für einen freien Tag', { n: left.join(', ') }) : t('✨ Plan steht – jeder hat frei, die Stoßzeiten sind besetzt'));
       }
       staffPanel.refresh(sim);
     },
     onPlanReset: () => {
       for (const m of sim.staff) run({ type: 'setShift', id: m.id, shift: 'full' });
-      toast('↺ Alle arbeiten wieder ganztags');
+      toast(t('↺ Alle arbeiten wieder ganztags'));
       staffPanel.refresh(sim);
     },
   });
   const staffCard = mountStaffCard(uiRoot, {
     onRaise: (id) => {
-      run({ type: 'raise', id }, 'Gehalt erhöht – die Stimmung steigt');
+      run({ type: 'raise', id }, t('Gehalt erhöht – die Stimmung steigt'));
       staffCard.refresh(sim);
     },
     onBreak: (id) => {
-      run({ type: 'sendBreak', id }, '☕ Ab in die Pause');
+      run({ type: 'sendBreak', id }, t('☕ Ab in die Pause'));
       staffCard.refresh(sim);
     },
     onFire: (id) => run({ type: 'fire', id }),
     onTalk: (id, action) => {
       const name = sim.staff.find((m) => m.id === id)?.name ?? '';
       const r = run({ type: 'talkTo', id, action });
-      if (r.ok) toast(r.id === 1 ? (action === 'dayOff' ? `🌴 ${name} freut sich auf den freien Tag` : `💬 ${name} fühlt sich ernst genommen 🙂`) : `💬 Das Gespräch mit ${name} brachte nichts 😕`);
+      if (r.ok) toast(r.id === 1 ? (action === 'dayOff' ? t('🌴 {name} freut sich auf den freien Tag', { name }) : t('💬 {name} fühlt sich ernst genommen 🙂', { name })) : t('💬 Das Gespräch mit {name} brachte nichts 😕', { name }));
       staffCard.refresh(sim);
     },
     onShift: (id, shift) => {
-      run({ type: 'setShift', id, shift }, 'Schicht geändert');
+      run({ type: 'setShift', id, shift }, t('Schicht geändert'));
       staffCard.refresh(sim);
     },
     onCourse: (id, course) => {
-      run({ type: 'bookCourse', staffId: id, course }, '🎓 Kurs gebucht');
+      run({ type: 'bookCourse', staffId: id, course }, t('🎓 Kurs gebucht'));
       staffCard.refresh(sim);
     },
     onFollow: (id) => {
       view.rig.follow(() => view.people.positionOf(id));
-      toast('🎥 Kamera folgt – zum Beenden wischen');
+      toast(t('🎥 Kamera folgt – zum Beenden wischen'));
     },
   });
   const helpPanel = mountHelpPanel(uiRoot);
   const careerPanel = mountCareerPanel(uiRoot, {
     onHelp: () => helpPanel.open(0),
     onMove: (id) => {
-      run({ type: 'relocate', to: id }, id ? '🚚 Umzug geplant – heute Nacht geht es los' : 'Umzug abgesagt');
+      run({ type: 'relocate', to: id }, id ? t('🚚 Umzug geplant – heute Nacht geht es los') : t('Umzug abgesagt'));
       careerPanel.refresh(sim);
     },
   });
   const financePanel = mountFinancePanel(uiRoot, {
     onTakeLoan: (product) => {
-      run({ type: 'takeLoan', product }, '🏦 Kredit ausgezahlt');
+      run({ type: 'takeLoan', product }, t('🏦 Kredit ausgezahlt'));
       financePanel.refresh(sim);
       careerPanel.refresh(sim);
     },
     onRepayLoan: (id) => {
-      run({ type: 'repayLoan', id }, 'Kredit abgelöst');
+      run({ type: 'repayLoan', id }, t('Kredit abgelöst'));
       financePanel.refresh(sim);
     },
     onAcceptDeal: (id) => {
-      run({ type: 'acceptDeal', id }, '🤝 Deal steht');
+      run({ type: 'acceptDeal', id }, t('🤝 Deal steht'));
       financePanel.refresh(sim);
     },
     onCancelDeal: (id) => {
-      run({ type: 'cancelDeal', id }, 'Vertrag beendet');
+      run({ type: 'cancelDeal', id }, t('Vertrag beendet'));
       financePanel.refresh(sim);
     },
   });
@@ -297,10 +298,10 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onPrice: (dish, price) => run({ type: 'setPrice', dish, price }),
     onRemove: (id) => run({ type: 'removeFromMenu', id }),
     onAdd: (id) => run({ type: 'addToMenu', id }),
-    onLearn: (id) => run({ type: 'learnRecipe', id }, 'Neues Rezept gelernt 📖'),
+    onLearn: (id) => run({ type: 'learnRecipe', id }, t('Neues Rezept gelernt 📖')),
     onIngredients: (level) => run({ type: 'setIngredients', level }),
     onSpecial: (id) => {
-      run({ type: 'setSpecial', recipeId: id }, id ? '⭐ Neues Tagesgericht' : 'Kein Tagesgericht mehr');
+      run({ type: 'setSpecial', recipeId: id }, id ? t('⭐ Neues Tagesgericht') : t('Kein Tagesgericht mehr'));
       menuPanel.refresh(sim);
     },
   });
@@ -335,12 +336,12 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onImport: async (code) => {
       try {
         const loaded = await decodeSave(code);
-        if (loaded.phase === 'gameOver') return 'Dieser Spielstand ist schon pleite.';
+        if (loaded.phase === 'gameOver') return t('Dieser Spielstand ist schon pleite.');
         // Same as a new game: the old state must not be saved over the loaded one.
         leaving = true;
         if (!saveGame(loaded)) {
           leaving = false;
-          return 'Speichern nicht möglich (privater Modus?).';
+          return t('Speichern nicht möglich (privater Modus?).');
         }
         location.href = location.pathname + (params.debug ? '?debug=1' : '');
         return null;
@@ -386,11 +387,11 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   mountBuildInfo(uiRoot);
   const debug = params.debug ? mountDebug(uiRoot) : null;
   debug?.addToggles([
-    { label: 'GTAO (Umgebungsverdeckung)', get: () => view.postFlags.ao, set: (on) => view.setPost({ ao: on }) },
-    { label: 'Bloom', get: () => view.postFlags.bloom, set: (on) => view.setPost({ bloom: on }) },
-    { label: 'Tilt-Shift', get: () => view.postFlags.tiltShift, set: (on) => view.setPost({ tiltShift: on }) },
-    { label: 'Farbkorrektur', get: () => view.postFlags.grade, set: (on) => view.setPost({ grade: on }) },
-    { label: 'Vignette', get: () => view.postFlags.vignette, set: (on) => view.setPost({ vignette: on }) },
+    { label: t('GTAO (Umgebungsverdeckung)'), get: () => view.postFlags.ao, set: (on) => view.setPost({ ao: on }) },
+    { label: t('Bloom'), get: () => view.postFlags.bloom, set: (on) => view.setPost({ bloom: on }) },
+    { label: t('Tilt-Shift'), get: () => view.postFlags.tiltShift, set: (on) => view.setPost({ tiltShift: on }) },
+    { label: t('Farbkorrektur'), get: () => view.postFlags.grade, set: (on) => view.setPost({ grade: on }) },
+    { label: t('Vignette'), get: () => view.postFlags.vignette, set: (on) => view.setPost({ vignette: on }) },
     { label: 'FXAA', get: () => view.postFlags.aa, set: (on) => view.setPost({ aa: on }) },
   ]);
   setSpeed(1);
@@ -399,7 +400,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   if (sim.phase === 'report' && sim.reports.length > 0) report.showDay(sim.reports.at(-1)!, sim.reports, sim.calendar.startWeekday);
   if (sim.phase === 'gameOver') report.showGameOver(sim.reports.at(-1), sim.day, sim.gameOverReason);
   story.sync(sim);
-  if (sim.day === 1 && sim.dayTick === 0 && !isDemo) toast(`Willkommen im ${sim.setup.name}! 🎉`);
+  if (sim.day === 1 && sim.dayTick === 0 && !isDemo) toast(t('Willkommen im {name}! 🎉', { name: sim.setup.name }));
 
   bindTouchInput(canvas, {
     onPan: (a, b) => view.rig.pan(a.x, a.y, b.x, b.y),
@@ -449,7 +450,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           view.passersby.turnIntoGuest(door.x + 3);
           break;
         case 'groupTurnedAway':
-          view.floating.spawn('🚫 Voll', door.x + 2, door.z + 3, '#c4473a');
+          view.floating.spawn(t('🚫 Voll'), door.x + 2, door.z + 3, '#c4473a');
           break;
         case 'groupLeft':
           if (e.angry) {
@@ -461,15 +462,15 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           if (e.good) view.floating.spawn('😊', door.x, door.z - 1, '#2f8a4c');
           break;
         case 'staffQuit':
-          toast(`🚪 ${e.name}${e.role ? ` (${ROLE_NAMES[e.role]})` : ''} hat gekündigt${e.reason ? ` – ${e.reason}` : ''}`);
+          toast(t('🚪 {name}{role} hat gekündigt{reason}', { name: e.name, role: e.role ? ` (${ROLE_NAMES[e.role]})` : '', reason: e.reason ? ` – ${e.reason}` : '' }));
           sound.play('angry');
           break;
         case 'skillUp':
           toast(`${e.name} ist besser geworden: ${'★'.repeat(e.skill)}`);
           break;
         case 'regularWish':
-          toast(`💭 Stammgast ${e.name}: ${e.text}`);
-          voice.say(`${e.text.replace(/^Wünscht sich/, 'Ich wünsche mir')}, bitte!`, 'guest');
+          toast(t('💭 Stammgast {name}: {text}', { name: e.name, text: e.text }));
+          voice.say(`${e.text.replace(/^Wünscht sich/, t('Ich wünsche mir'))}, bitte!`, 'guest');
           break;
         case 'staffSick':
           toast(`🤒 ${e.name} hat sich heute krankgemeldet`);
@@ -479,7 +480,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           view.lot.update(sim);
           view.objects.sync(sim.objects);
           applyTheme(sim.setup.theme);
-          toast(`🚚 Willkommen im neuen Lokal: ${e.title}`);
+          toast(t('🚚 Willkommen im neuen Lokal: {title}', { title: e.title }));
           sound.play('day');
           break;
         case 'trainingDone':
@@ -488,15 +489,15 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           break;
         case 'levelUp': {
           const l = levelInfo(sim);
-          const perks = [Number.isFinite(l.maxTables) ? `bis ${l.maxTables} Tische` : 'unbegrenzt Tische', ...l.unlocks.map((f) => FEATURE_NAMES[f])];
-          toast(`🎉 Neue Stufe: ${l.icon} ${l.name} – ${perks.join(', ')}`);
+          const perks = [Number.isFinite(l.maxTables) ? t('bis {maxTables} Tische', { maxTables: l.maxTables }) : t('unbegrenzt Tische'), ...l.unlocks.map((f) => FEATURE_NAMES[f])];
+          toast(t('🎉 Neue Stufe: {icon} {name} – {n}', { icon: l.icon, name: l.name, n: perks.join(', ') }));
           music.stinger('up');
-          voice.say(`Neue Stufe: ${l.name}.`, 'narrator');
+          voice.say(t('Neue Stufe: {name}.', { name: l.name }), 'narrator');
           sound.play('day');
           break;
         }
         case 'goalReached':
-          toast(`🏅 Ziel erreicht: ${e.goal}`);
+          toast(t('🏅 Ziel erreicht: {goal}', { goal: e.goal }));
           sound.play('day');
           break;
         case 'dayEnded':
@@ -522,7 +523,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   // Auto quality: measure the first seconds and step down if the device struggles.
   const autoQuality = new AutoQuality(view.quality, (q) => {
     view.setQuality(q);
-    toast(`🎨 Grafik auf „${QUALITY_LABEL[q]}“ gestellt, damit es flüssig bleibt`);
+    toast(t('🎨 Grafik auf „{n}“ gestellt, damit es flüssig bleibt', { n: QUALITY_LABEL[q] }));
   });
   if (qualityPref !== 'auto' || params.bench) autoQuality.stop();
 
@@ -545,10 +546,10 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     (window as unknown as { __bench: unknown }).__bench = r;
     const modal = mountModal(uiRoot);
     modal.card.replaceChildren(
-      el('div', 'modal-title', '⏱️ Leistungstest'),
-      el('div', 'report-sub', `${r.backend} · ${r.quality} · DPR ${r.dpr} · ${r.frames} Frames in ${r.seconds.toFixed(1)} s`),
+      el('div', 'modal-title', t('⏱️ Leistungstest')),
+      el('div', 'report-sub', t('{backend} · {quality} · DPR {dpr} · {frames} Frames in {n} s', { backend: r.backend, quality: r.quality, dpr: r.dpr, frames: r.frames, n: r.seconds.toFixed(1) })),
       ...budgetLines(r).map((l) => el('div', `report-line ${l.ok ? 'good' : 'bad'}`, `${l.ok ? '✅' : '⚠️'} ${l.text}`)),
-      button('btn big good wide', 'Weiterspielen', () => modal.close()),
+      button('btn big good wide', t('Weiterspielen'), () => modal.close()),
     );
     modal.open();
   };
@@ -564,7 +565,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   let okFrames = 0;
   /** Rendering keeps failing: retry once on WebGL2, otherwise show the error on screen. */
   const onRenderError = (err: unknown) => {
-    if (!renderFailed) console.error('Render-Fehler', err);
+    if (!renderFailed) console.error('render failed:', err);
     renderFailed = true;
     failStreak++;
     if (failStreak !== 20) return;
@@ -572,16 +573,16 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     if (view.backend === 'WebGPU' && getPref('webglFallback') !== '1') {
       setPref('webglFallback', '1');
       persist();
-      loading.show('Grafik wird umgestellt');
-      loading.step('WebGPU klappt hier nicht – starte mit WebGL …', 0.3);
+      loading.show(t('Grafik wird umgestellt'));
+      loading.step(t('WebGPU klappt hier nicht – starte mit WebGL …'), 0.3);
       setTimeout(() => location.reload(), 600);
       return;
     }
     const box = el('div', 'render-error');
     box.append(
-      el('div', 'row-title', '⚠️ Die 3D-Ansicht kann nicht gezeichnet werden'),
+      el('div', 'row-title', t('⚠️ Die 3D-Ansicht kann nicht gezeichnet werden')),
       el('div', 'row-sub', `${view.backend} · ${QUALITY_LABEL[view.quality]} · ${text}`),
-      button('btn small', 'Grafik auf Niedrig & neu laden', () => {
+      button('btn small', t('Grafik auf Niedrig & neu laden'), () => {
         setPref('quality', 'low');
         persist();
         location.reload();
@@ -638,7 +639,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
       marketingPanel.refresh(sim);
       operationsPanel.refresh(sim);
       const need = sim.dayTick > 200 || sim.day > 1 ? topNeed(sim) : null;
-      hud.setNeed(need ? `${need.icon} ${need.label}: ${need.value < 0.35 ? 'dringend' : 'ausbaufähig'}` : null, !!need && need.value < 0.35);
+      hud.setNeed(need ? `${need.icon} ${need.label}: ${need.value < 0.35 ? t('dringend') : t('ausbaufähig')}` : null, !!need && need.value < 0.35);
     }
 
     view.people.update(toPersonViews(sim), clockAlpha(clock), now / 1000);
@@ -727,23 +728,23 @@ function loadView(sim: SimState): { text: string; level: 'ok' | 'warn' | 'bad'; 
   const team = (['waiter', 'cook'] as const)
     .map((role) => {
       const on = sim.staff.filter((m) => m.role === role && onDuty(sim, m));
-      if (on.length === 0) return `${role === 'waiter' ? 'Kellner' : 'Küche'}: niemand im Dienst`;
+      if (on.length === 0) return t('{n}: niemand im Dienst', { n: role === 'waiter' ? t('Kellner') : t('Küche') });
       const avg = on.reduce((a, m) => a + (m.load ?? 0), 0) / on.length;
-      return `${role === 'waiter' ? 'Kellner' : 'Küche'} ${Math.round(avg * 100)} % ${LOAD_ICON[loadLevel(avg)]}`;
+      return `${role === 'waiter' ? t('Kellner') : t('Küche')} ${Math.round(avg * 100)} % ${LOAD_ICON[loadLevel(avg)]}`;
     })
     .join(' · ');
   const lines = [
-    `🍽 Tische: ${l.tablesUsed} von ${l.tablesTotal} belegt`,
-    `🚶 Am Eingang: ${l.queueGroups > 0 ? `${l.queueGroups} Gruppen (${l.queueGuests} Gäste)` : 'niemand'}`,
-    `🧾 Bestellungen: ${orders === 0 ? 'keine offen' : `${l.ordersQueued} warten auf die Küche, ${l.ordersCooking} am Herd, ${l.ordersReady} fertig am Pass`}`,
-    `🙋 Tische warten auf Kellner: ${l.tablesCalling}`,
+    t('🍽 Tische: {tablesUsed} von {tablesTotal} belegt', { tablesUsed: l.tablesUsed, tablesTotal: l.tablesTotal }),
+    t('🚶 Am Eingang: {queue}', { queue: l.queueGroups > 0 ? t('{queueGroups} Gruppen ({queueGuests} Gäste)', { queueGroups: l.queueGroups, queueGuests: l.queueGuests }) : t('niemand') }),
+    t('🧾 Bestellungen: {n}', { n: orders === 0 ? t('keine offen') : t('{ordersQueued} warten auf die Küche, {ordersCooking} am Herd, {ordersReady} fertig am Pass', { ordersQueued: l.ordersQueued, ordersCooking: l.ordersCooking, ordersReady: l.ordersReady }) }),
+    t('🙋 Tische warten auf Kellner: {tablesCalling}', { tablesCalling: l.tablesCalling }),
     `👥 ${team}`,
   ];
   const b = l.bottleneck;
   return {
     text: `🍽 ${l.tablesUsed}/${l.tablesTotal} · 🧾 ${orders}${b ? ` · ${b.icon}` : ''}`,
     level: b ? (b.kind === 'seats' ? 'warn' : 'bad') : 'ok',
-    title: b ? `${b.icon} ${b.text}` : '✅ Läuft rund – kein Engpass.',
+    title: b ? `${b.icon} ${b.text}` : t('✅ Läuft rund – kein Engpass.'),
     lines,
   };
 }

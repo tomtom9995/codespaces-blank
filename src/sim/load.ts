@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Live utilisation: how full the room is, what waits where, how busy each
  * person is right now – and the bottleneck in plain words. Everything here is
@@ -18,7 +19,7 @@ export function loadLevel(load: number): LoadLevel {
   return load >= LOAD.high ? 'busy' : load < LOAD.low ? 'idle' : 'ok';
 }
 
-export const LOAD_TEXT: Record<LoadLevel, string> = { idle: 'unterfordert', ok: 'gut ausgelastet', busy: 'überlastet' };
+export const LOAD_TEXT: Record<LoadLevel, string> = { idle: t('unterfordert'), ok: t('gut ausgelastet'), busy: t('überlastet') };
 export const LOAD_ICON: Record<LoadLevel, string> = { idle: '🔵', ok: '🟢', busy: '🔴' };
 
 /** Called once per tick for everyone on duty. */
@@ -93,8 +94,8 @@ function findBottleneck(state: SimState, l: LiveLoad): LiveLoad['bottleneck'] {
       icon: '🔥',
       text:
         cooks.n === 0
-          ? `Kein Koch im Dienst – ${l.ordersQueued} Bestellungen warten.`
-          : `Die Küche ist der Engpass – ${l.ordersQueued} Bestellungen warten${l.foodWaitMin > 0 ? `, Gäste warten im Schnitt ${l.foodWaitMin} Min aufs Essen` : ''}. Ein weiterer Koch (und Herd) hilft.`,
+          ? t('Kein Koch im Dienst – {ordersQueued} Bestellungen warten.', { ordersQueued: l.ordersQueued })
+          : t('Die Küche ist der Engpass – {ordersQueued} Bestellungen warten{n}. Ein weiterer Koch (und Herd) hilft.', { ordersQueued: l.ordersQueued, n: l.foodWaitMin > 0 ? t(', Gäste warten im Schnitt {foodWaitMin} Min aufs Essen', { foodWaitMin: l.foodWaitMin }) : '' }),
     });
   }
   const serviceWait = l.ordersReady + l.tablesCalling;
@@ -105,8 +106,8 @@ function findBottleneck(state: SimState, l: LiveLoad): LiveLoad['bottleneck'] {
       icon: '🏃',
       text:
         waiters.n === 0
-          ? `Kein Kellner im Dienst – ${serviceWait} Tische warten.`
-          : `Der Service ist der Engpass – ${l.tablesCalling} Tische warten auf Kellner${l.ordersReady > 0 ? `, ${l.ordersReady} Teller stehen am Pass` : ''}. Ein weiterer Kellner hilft.`,
+          ? t('Kein Kellner im Dienst – {serviceWait} Tische warten.', { serviceWait })
+          : t('Der Service ist der Engpass – {tablesCalling} Tische warten auf Kellner{n}. Ein weiterer Kellner hilft.', { tablesCalling: l.tablesCalling, n: l.ordersReady > 0 ? t(', {ordersReady} Teller stehen am Pass', { ordersReady: l.ordersReady }) : '' }),
     });
   }
   if (l.queueGroups >= 2 && l.tablesTotal > 0 && l.tablesUsed >= l.tablesTotal) {
@@ -114,7 +115,7 @@ function findBottleneck(state: SimState, l: LiveLoad): LiveLoad['bottleneck'] {
       kind: 'seats',
       score: l.queueGroups * 1.5,
       icon: '🪑',
-      text: `Alle Tische belegt – ${l.queueGuests} Gäste warten am Eingang. Mehr Tische helfen (oder schnellerer Service).`,
+      text: t('Alle Tische belegt – {queueGuests} Gäste warten am Eingang. Mehr Tische helfen (oder schnellerer Service).', { queueGuests: l.queueGuests }),
     });
   }
   candidates.sort((a, b) => b.score - a.score);

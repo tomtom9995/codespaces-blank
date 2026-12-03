@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { TICKS_PER_SECOND } from './clock';
 import { nextFloat } from './rng';
 import type { SimState } from './state';
@@ -11,18 +12,18 @@ export const MAX_CLOSE = 26; // 02:00 next morning
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 export const SEASONS: Season[] = ['spring', 'summer', 'autumn', 'winter'];
 export const SEASON_INFO: Record<Season, { name: string; icon: string; traffic: number; outdoorShare: number }> = {
-  spring: { name: 'Frühling', icon: '🌷', traffic: 1.0, outdoorShare: 0.45 },
-  summer: { name: 'Sommer', icon: '☀️', traffic: 1.05, outdoorShare: 0.7 },
-  autumn: { name: 'Herbst', icon: '🍂', traffic: 0.97, outdoorShare: 0.3 },
-  winter: { name: 'Winter', icon: '❄️', traffic: 0.92, outdoorShare: 0 },
+  spring: { name: t('Frühling'), icon: '🌷', traffic: 1.0, outdoorShare: 0.45 },
+  summer: { name: t('Sommer'), icon: '☀️', traffic: 1.05, outdoorShare: 0.7 },
+  autumn: { name: t('Herbst'), icon: '🍂', traffic: 0.97, outdoorShare: 0.3 },
+  winter: { name: t('Winter'), icon: '❄️', traffic: 0.92, outdoorShare: 0 },
 };
 
 export type Weather = 'sun' | 'clouds' | 'rain' | 'snow';
 export const WEATHER_INFO: Record<Weather, { name: string; icon: string; traffic: number }> = {
-  sun: { name: 'Sonnig', icon: '☀️', traffic: 1.05 },
-  clouds: { name: 'Bewölkt', icon: '⛅', traffic: 1.0 },
-  rain: { name: 'Regen', icon: '🌧️', traffic: 0.85 },
-  snow: { name: 'Schnee', icon: '🌨️', traffic: 0.8 },
+  sun: { name: t('Sonnig'), icon: '☀️', traffic: 1.05 },
+  clouds: { name: t('Bewölkt'), icon: '⛅', traffic: 1.0 },
+  rain: { name: t('Regen'), icon: '🌧️', traffic: 0.85 },
+  snow: { name: t('Schnee'), icon: '🌨️', traffic: 0.8 },
 };
 
 /** Chances per season: [sun, clouds, rain, snow] and temperature range. */
@@ -33,7 +34,7 @@ const WEATHER_ODDS: Record<Season, { odds: [number, number, number, number]; tem
   winter: { odds: [0.15, 0.4, 0.2, 0.25], temp: [-4, 6] },
 };
 
-export const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] as const;
+export const WEEKDAYS: readonly string[] = [t('Mo'), t('Di'), t('Mi'), t('Do'), t('Fr'), t('Sa'), t('So')];
 export const WEEKDAY_TRAFFIC = [0.8, 0.85, 0.9, 1.0, 1.25, 1.35, 1.1];
 
 /**

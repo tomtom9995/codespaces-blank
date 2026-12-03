@@ -1,10 +1,11 @@
+import { t } from '../i18n';
 import { getPref, setPref } from '../app/save';
 
 export type SoundName = 'coin' | 'door' | 'angry' | 'click' | 'place' | 'sell' | 'day' | 'error';
 export type SoundLevel = 'on' | 'quiet' | 'off';
 
 const LEVEL_GAIN: Record<SoundLevel, number> = { on: 0.5, quiet: 0.18, off: 0 };
-export const SOUND_LABEL: Record<SoundLevel, string> = { on: '🔊 Ton: an', quiet: '🔉 Ton: leise', off: '🔇 Ton: aus' };
+export const SOUND_LABEL: Record<SoundLevel, string> = { on: t('🔊 Ton: an'), quiet: t('🔉 Ton: leise'), off: t('🔇 Ton: aus') };
 
 /** Minimum seconds between two plays of the same sound (busy evenings stay pleasant). */
 const MIN_GAP: Record<SoundName, number> = {

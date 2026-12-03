@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { EVENTS, pendingText } from '../sim/story';
 import type { SimState } from '../sim/state';
 import { button, el } from './dom';
@@ -19,10 +20,10 @@ export function mountStoryModal(root: HTMLElement, onDecide: (option: number) =>
     }
     speak(`${o.title}. ${o.text}`);
     modal.card.replaceChildren(
-      el('div', 'story-kicker', 'Ergebnis'),
+      el('div', 'story-kicker', t('Ergebnis')),
       el('div', 'story-title', o.title),
       el('p', 'story-text', o.text),
-      button('btn big good wide', 'Weiter', () => modal.close()),
+      button('btn big good wide', t('Weiter'), () => modal.close()),
     );
   };
 
@@ -54,7 +55,7 @@ export function mountStoryModal(root: HTMLElement, onDecide: (option: number) =>
         if (o.hint) b.append(el('div', 'story-option-hint', o.hint));
         if (o.cost && sim.cash < o.cost) {
           b.disabled = true;
-          b.append(el('div', 'story-option-hint bad', `Dafür fehlen ${formatMoney(o.cost - sim.cash)}`));
+          b.append(el('div', 'story-option-hint bad', t('Dafür fehlen {cost}', { cost: formatMoney(o.cost - sim.cash) })));
         }
         list.append(b);
       });

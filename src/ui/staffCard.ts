@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { planFor, planInfo, SHIFT_INFO, shiftHours, todayPlan, type Shift } from '../sim/shifts';
 import { WEEKDAYS } from '../sim/calendar';
 import { formatHour } from '../sim/calendar';
@@ -24,12 +25,12 @@ export interface StaffCardHandlers {
 const ROLE_ICON = { waiter: '🤵', cook: '👨‍🍳', host: '💁', bartender: '🍸', delivery: '🛵' } as const;
 
 function moodText(m: number): string {
-  return m >= 0.75 ? '😄 Super' : m >= 0.5 ? '🙂 Gut' : m >= 0.3 ? '😐 Mäßig' : '😠 Kurz vor der Kündigung';
+  return m >= 0.75 ? t('😄 Super') : m >= 0.5 ? t('🙂 Gut') : m >= 0.3 ? t('😐 Mäßig') : t('😠 Kurz vor der Kündigung');
 }
 
 /** Detail card for one staff member: skill, mood with reasons, current task, actions. */
 export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
-  const sheet = mountSheet(root, '👤 Personal', () => (id = 0));
+  const sheet = mountSheet(root, t('👤 Personal'), () => (id = 0));
   let id = 0;
   let lastKey = '';
   let fireArmed = false;
@@ -58,28 +59,28 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
     const head = el('div', 'staff-head');
     const info = el('div', 'staff-head-info');
     info.append(el('div', 'row-title', `${ROLE_NAMES[m.role]} · ${skillStars(m.skill)}`));
-    if (m.sick) info.append(el('div', 'row-sub bad-text', '🤒 Heute krankgemeldet (Lohn läuft weiter)'));
-    if (s.expansions.annex.kind === 'cafe' && s.expansions.annex.staffId === m.id) info.append(el('div', 'row-sub', '☕ Arbeitet im Café nebenan (🏢 Ausbau)'));
+    if (m.sick) info.append(el('div', 'row-sub bad-text', t('🤒 Heute krankgemeldet (Lohn läuft weiter)')));
+    if (s.expansions.annex.kind === 'cafe' && s.expansions.annex.staffId === m.id) info.append(el('div', 'row-sub', t('☕ Arbeitet im Café nebenan (🏢 Ausbau)')));
     head.append(portrait(m), info);
     skill.append(head);
     if (m.skill < 5) {
       const xp = el('div', 'mood-line');
-      xp.append(el('span', 'mood-text', `Erfahrung ${m.xp}/${need}`), meter(m.xp / need));
-      skill.append(xp, el('div', 'row-sub', `Noch ${need - m.xp} Handgriffe bis ${'★'.repeat(m.skill + 1)}`));
-    } else skill.append(el('div', 'row-sub', 'Meisterklasse – höchstes Können'));
+      xp.append(el('span', 'mood-text', t('Erfahrung {xp}/{need}', { xp: m.xp, need })), meter(m.xp / need));
+      skill.append(xp, el('div', 'row-sub', t('Noch {xp} Handgriffe bis {n}', { xp: need - m.xp, n: '★'.repeat(m.skill + 1) })));
+    } else skill.append(el('div', 'row-sub', t('Meisterklasse – höchstes Können')));
     out.push(skill);
 
     // What they do right now.
     const now = el('div', 'card-block');
-    now.append(el('div', 'section-title', 'Gerade'), el('div', 'card-task', taskText(s, m)));
-    now.append(el('div', 'row-sub', `Heute ${m.doneToday} Aufgaben erledigt`));
+    now.append(el('div', 'section-title', t('Gerade')), el('div', 'card-task', taskText(s, m)));
+    now.append(el('div', 'row-sub', t('Heute {doneToday} Aufgaben erledigt', { doneToday: m.doneToday })));
     out.push(now);
 
     // Mood and why.
     const mood = el('div', 'card-block');
     const line = el('div', 'mood-line');
     line.append(el('span', 'mood-text', moodText(m.morale)), meter(m.morale));
-    mood.append(el('div', 'section-title', 'Stimmung'), line);
+    mood.append(el('div', 'section-title', t('Stimmung')), line);
     const list = el('ul', 'reasons');
     for (const r of reasons) {
       const li = el('li', r.delta > 0.005 ? 'good' : r.delta < -0.005 ? 'bad' : '');
@@ -90,19 +91,19 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
     const left = nightsLeft(m);
     mood.append(
       list,
-      el('div', 'row-sub', `Über Nacht: Stimmung ${total >= 0 ? 'steigt' : 'sinkt'}${m.morale + total < QUIT.critical ? ` – kündigt nach ${left ?? QUIT.nights} schlechten ${(left ?? QUIT.nights) === 1 ? 'Nacht' : 'Nächten'}!` : ''}`),
+      el('div', 'row-sub', (total >= 0 ? t('Über Nacht: Stimmung steigt') : t('Über Nacht: Stimmung sinkt')) + (m.morale + total < QUIT.critical ? ((left ?? QUIT.nights) === 1 ? t(' – kündigt nach 1 schlechten Nacht!') : t(' – kündigt nach {n} schlechten Nächten!', { n: left ?? QUIT.nights })) : '')),
     );
     // Talk: the reaction before someone hands in their notice.
     const talk = el('div', `talk-box${wantsToQuit(m) ? ' warn' : ''}`);
-    if (wantsToQuit(m)) talk.append(el('div', 'row-title', `⚠️ ${m.name} denkt an Kündigung`));
-    const talkBtn = button('btn', `💬 Gespräch (Chance ${Math.round(talkChance(m) * 100)} %)`, () => h.onTalk(m.id, 'talk'));
+    if (wantsToQuit(m)) talk.append(el('div', 'row-title', t('⚠️ {name} denkt an Kündigung', { name: m.name })));
+    const talkBtn = button('btn', t('💬 Gespräch (Chance {m} %)', { m: Math.round(talkChance(m) * 100) }), () => h.onTalk(m.id, 'talk'));
     talkBtn.disabled = m.talkedDay === s.day;
-    if (talkBtn.disabled) talkBtn.textContent = '💬 Heute schon gesprochen';
-    const offBtn = button('btn', '🌴 Morgen frei geben', () => h.onTalk(m.id, 'dayOff'));
+    if (talkBtn.disabled) talkBtn.textContent = t('💬 Heute schon gesprochen');
+    const offBtn = button('btn', t('🌴 Morgen frei geben'), () => h.onTalk(m.id, 'dayOff'));
     offBtn.disabled = (m.offDay ?? -1) >= s.day;
-    if (offBtn.disabled) offBtn.textContent = '🌴 Freier Tag ist vergeben';
+    if (offBtn.disabled) offBtn.textContent = t('🌴 Freier Tag ist vergeben');
     talk.append(talkBtn, offBtn);
-    mood.append(talk, el('div', 'row-sub', 'Ein freier Tag hilft sicher – die Person fehlt dann aber einen Tag.'));
+    mood.append(talk, el('div', 'row-sub', t('Ein freier Tag hilft sicher – die Person fehlt dann aber einen Tag.')));
     out.push(mood);
 
     // Pay.
@@ -110,13 +111,13 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
       el(
         'div',
         'report-line',
-        `Lohn ${formatMoney(m.wage)}/Tag · fair ${formatMoney(fair)} (${formatSigned(m.wage - fair)})`,
+        t('Lohn {wage}/Tag · fair {fair} ({wage2})', { wage: formatMoney(m.wage), fair: formatMoney(fair), wage2: formatSigned(m.wage - fair) }),
       ),
     );
 
     // Shift plan.
     const shiftBlock = el('div', 'card-block');
-    shiftBlock.append(el('div', 'section-title', '🗓️ Schicht'));
+    shiftBlock.append(el('div', 'section-title', t('🗓️ Schicht')));
     const week = WEEKDAYS.map((_, wd) => planFor(m, wd));
     const uniform = week.every((p) => p === week[0]) ? week[0] : null;
     if (!uniform) {
@@ -130,20 +131,20 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
       shifts.append(b);
     }
     const today = todayPlan(s, m);
-    const hours = today === 'off' ? 'Heute frei' : (([a, b]) => `Heute ${formatHour(a)}–${formatHour(Math.min(b, s.hours.close))} Uhr`)(shiftHours(s, today));
+    const hours = today === 'off' ? t('Heute frei') : (([a, b]) => t('Heute {a}–{close} Uhr', { a: formatHour(a), close: formatHour(Math.min(b, s.hours.close)) }))(shiftHours(s, today));
     shiftBlock.append(
       shifts,
       el(
         'div',
         'row-sub',
-        `${hours} · Antippen setzt die Schicht für alle Tage. Einzelne Tage und freie Tage: Personal › Wochenplan. Halbe Schichten kosten 60 % Lohn.`,
+        t('{hours} · Antippen setzt die Schicht für alle Tage. Einzelne Tage und freie Tage: Personal › Wochenplan. Halbe Schichten kosten 60 % Lohn.', { hours }),
       ),
     );
     out.push(shiftBlock);
 
     // Training pyramid: top tier first, like a pyramid.
     const edu = el('div', 'card-block');
-    edu.append(el('div', 'section-title', '🎓 Weiterbildung'));
+    edu.append(el('div', 'section-title', t('🎓 Weiterbildung')));
     const pyramid = el('div', 'pyramid');
     for (const c of [...coursesFor(m.role)].reverse()) {
       const done = m.trainings.includes(c.id);
@@ -157,38 +158,38 @@ export function mountStaffCard(root: HTMLElement, h: StaffCardHandlers) {
       );
       tier.append(label);
       if (running) {
-        tier.append(el('span', 'tier-state', m.trainingPending ? 'ab morgen' : `noch ${m.trainingDays} T.`));
+        tier.append(el('span', 'tier-state', m.trainingPending ? t('ab morgen') : t('noch {n} T.', { n: m.trainingDays })));
       } else if (!done) {
         const b = button('btn small', `${formatMoney(c.cost)}${c.days ? ` · ${c.days} T.` : ''}`, () => h.onCourse(m.id, c.id));
         b.disabled = why !== null;
         if (why) b.title = why;
         tier.append(b);
-        if (why && why !== 'Abgeschlossen') tier.append(el('span', 'tier-why', why));
+        if (why && why !== t('Abgeschlossen')) tier.append(el('span', 'tier-why', why));
       }
       pyramid.append(tier);
     }
-    edu.append(pyramid, el('div', 'row-sub', 'Mehrtägige Kurse beginnen am nächsten Morgen – so lange fehlt die Person im Lokal.'));
+    edu.append(pyramid, el('div', 'row-sub', t('Mehrtägige Kurse beginnen am nächsten Morgen – so lange fehlt die Person im Lokal.')));
     out.push(edu);
 
     // Actions.
     const actions = el('div', 'card-actions');
     actions.append(
-      button('btn good', `💶 +12 % Lohn (${formatMoney(Math.round(m.wage * 1.12))})`, () => h.onRaise(m.id)),
+      button('btn good', t('💶 +12 % Lohn ({n})', { n: formatMoney(Math.round(m.wage * 1.12)) }), () => h.onRaise(m.id)),
     );
     const pause = button(
       'btn',
-      m.breakTicks > 0 ? '☕ Macht gerade Pause' : m.breakUsed ? '☕ Pause schon gemacht' : '☕ In die Pause schicken',
+      m.breakTicks > 0 ? t('☕ Macht gerade Pause') : m.breakUsed ? t('☕ Pause schon gemacht') : t('☕ In die Pause schicken'),
       () => h.onBreak(m.id),
     );
     pause.disabled = m.breakTicks > 0 || m.breakUsed;
-    pause.title = `Eine Pause pro Tag, hebt die Stimmung (+${Math.round(CONFIG.breakMorale * 100)} %)`;
+    pause.title = t('Eine Pause pro Tag, hebt die Stimmung (+{n} %)', { n: Math.round(CONFIG.breakMorale * 100) });
     actions.append(
       pause,
-      button('btn', '🎥 Kamera folgt', () => {
+      button('btn', t('🎥 Kamera folgt'), () => {
         h.onFollow(m.id);
         sheet.close();
       }),
-      button('btn bad', fireArmed ? `Wirklich? Abfindung ${formatMoney(severance(m))}` : 'Entlassen', () => {
+      button('btn bad', fireArmed ? t('Wirklich? Abfindung {m}', { m: formatMoney(severance(m)) }) : t('Entlassen'), () => {
         if (!fireArmed) {
           fireArmed = true;
           lastKey = '';

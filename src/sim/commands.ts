@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { setPayment } from './payment';
 import { CATALOG, type ObjectType, type Rotation } from './catalog';
 import type { StaffRole } from './config';
@@ -303,49 +304,49 @@ export function applyCommand(state: SimState, cmd: Command): CommandResult {
 
 /** German messages for command errors. */
 export const ERROR_TEXT: Record<CommandError, string> = {
-  outOfBounds: 'Passt nicht in den Raum',
-  noStoveSpot: 'Kein Platz für einen weiteren Herd in der Küche',
-  occupied: 'Platz ist belegt',
-  reserved: 'Eingang muss frei bleiben',
-  noCash: 'Nicht genug Geld',
-  notOnMenu: 'Das Gericht steht nicht auf der Karte',
-  noDrinkSpecial: 'Ein Getränk kann kein Tagesgericht sein',
-  talkedToday: 'Heute habt ihr schon gesprochen',
-  dayOffTaken: 'Der freie Tag ist schon vergeben',
-  branchLevel: 'Filialen gibt es ab Stufe 3 (Stadtgespräch)',
-  branchMax: 'Mehr Filialen schaffst du nicht gleichzeitig',
-  branchPlace: 'In diesem Viertel hast du schon ein Lokal',
-  branchUnknown: 'Filiale nicht gefunden',
-  branchClosed: 'Diese Filiale ist geschlossen',
-  notFound: 'Nicht gefunden',
-  inUse: 'Wird gerade benutzt',
-  staffLimit: 'Mehr Personal dieser Art passt nicht',
-  breakUsed: 'Heute schon Pause gemacht',
-  creditLimit: 'Die Bank gibt dir gerade nicht mehr Kredit',
-  maxLoans: 'Erst einen Kredit abbezahlen',
-  dealRunning: 'Du hast schon einen Bezugsvertrag bei diesem Partner',
-  fixtureLocked: 'Erst freischalten – Einbauten bleiben an ihrem Platz',
-  arrangeBusy: 'Aufräumen geht nur, wenn gerade keine Gäste an Tischen sitzen (z. B. morgens oder nach Feierabend)',
-  arrangeNoGain: 'Besser geht es nicht – deine Anordnung ist schon gut',
-  blocksPath: 'Versperrt den Weg – Kellner und Gäste kämen nicht mehr durch',
-  tableLimit: 'Mehr Tische passen in dieser Stufe nicht – steig auf (Ziele unter ★)',
-  levelLocked: 'Noch gesperrt – erst in einer höheren Stufe (Ziele unter ★)',
-  needsMove: 'Dafür ist das Ladenlokal zu klein – erst umziehen (★ → Umzug)',
-  backroomInUse: 'Erst das Hinterzimmer leer räumen',
-  outdoorBusy: 'Draußen sitzen gerade Gäste – nach Feierabend umbauen',
-  outdoorAuto: 'Draußen richtet sich alles mit der Ausbaustufe ein (🏢 Ausbau)',
-  passFixed: 'Der Küchenpass gehört fest zur Küche – verschieben geht, verkaufen nicht',
-  invalid: 'Gerade nicht möglich',
-  menuFull: 'Die Karte ist voll (max. 8 Gerichte)',
-  known: 'Rezept schon bekannt',
-  lastMain: 'Mindestens ein Hauptgericht muss bleiben',
-  locked: 'Diese Fläche gehört dir noch nicht (🏢 Ausbau)',
-  storage: 'Das ist noch Lager, nicht dein Gastraum',
-  maxLevel: 'Schon voll ausgebaut',
-  winter: 'Im Winter gibt es keine Terrassen-Genehmigung',
-  needsTerrace: 'Erst die Terrasse einrichten',
-  needsCellar: 'Erst den Keller ausbauen',
-  hours: 'Öffnungszeiten ungültig (mind. 6 Stunden)',
+  outOfBounds: t('Passt nicht in den Raum'),
+  noStoveSpot: t('Kein Platz für einen weiteren Herd in der Küche'),
+  occupied: t('Platz ist belegt'),
+  reserved: t('Eingang muss frei bleiben'),
+  noCash: t('Nicht genug Geld'),
+  notOnMenu: t('Das Gericht steht nicht auf der Karte'),
+  noDrinkSpecial: t('Ein Getränk kann kein Tagesgericht sein'),
+  talkedToday: t('Heute habt ihr schon gesprochen'),
+  dayOffTaken: t('Der freie Tag ist schon vergeben'),
+  branchLevel: t('Filialen gibt es ab Stufe 3 (Stadtgespräch)'),
+  branchMax: t('Mehr Filialen schaffst du nicht gleichzeitig'),
+  branchPlace: t('In diesem Viertel hast du schon ein Lokal'),
+  branchUnknown: t('Filiale nicht gefunden'),
+  branchClosed: t('Diese Filiale ist geschlossen'),
+  notFound: t('Nicht gefunden'),
+  inUse: t('Wird gerade benutzt'),
+  staffLimit: t('Mehr Personal dieser Art passt nicht'),
+  breakUsed: t('Heute schon Pause gemacht'),
+  creditLimit: t('Die Bank gibt dir gerade nicht mehr Kredit'),
+  maxLoans: t('Erst einen Kredit abbezahlen'),
+  dealRunning: t('Du hast schon einen Bezugsvertrag bei diesem Partner'),
+  fixtureLocked: t('Erst freischalten – Einbauten bleiben an ihrem Platz'),
+  arrangeBusy: t('Aufräumen geht nur, wenn gerade keine Gäste an Tischen sitzen (z. B. morgens oder nach Feierabend)'),
+  arrangeNoGain: t('Besser geht es nicht – deine Anordnung ist schon gut'),
+  blocksPath: t('Versperrt den Weg – Kellner und Gäste kämen nicht mehr durch'),
+  tableLimit: t('Mehr Tische passen in dieser Stufe nicht – steig auf (Ziele unter ★)'),
+  levelLocked: t('Noch gesperrt – erst in einer höheren Stufe (Ziele unter ★)'),
+  needsMove: t('Dafür ist das Ladenlokal zu klein – erst umziehen (★ → Umzug)'),
+  backroomInUse: t('Erst das Hinterzimmer leer räumen'),
+  outdoorBusy: t('Draußen sitzen gerade Gäste – nach Feierabend umbauen'),
+  outdoorAuto: t('Draußen richtet sich alles mit der Ausbaustufe ein (🏢 Ausbau)'),
+  passFixed: t('Der Küchenpass gehört fest zur Küche – verschieben geht, verkaufen nicht'),
+  invalid: t('Gerade nicht möglich'),
+  menuFull: t('Die Karte ist voll (max. 8 Gerichte)'),
+  known: t('Rezept schon bekannt'),
+  lastMain: t('Mindestens ein Hauptgericht muss bleiben'),
+  locked: t('Diese Fläche gehört dir noch nicht (🏢 Ausbau)'),
+  storage: t('Das ist noch Lager, nicht dein Gastraum'),
+  maxLevel: t('Schon voll ausgebaut'),
+  winter: t('Im Winter gibt es keine Terrassen-Genehmigung'),
+  needsTerrace: t('Erst die Terrasse einrichten'),
+  needsCellar: t('Erst den Keller ausbauen'),
+  hours: t('Öffnungszeiten ungültig (mind. 6 Stunden)'),
 };
 
 /**
@@ -360,17 +361,17 @@ export function errorText(state: SimState, err: CommandError): string {
       const max = levelInfo(state).maxTables;
       const next = LEVELS[level];
       if (!next) return ERROR_TEXT.tableLimit;
-      return `Auf Stufe ${level} sind ${max} Tische erlaubt. Mehr ab ${pathToLevel(state, level + 1)}`;
+      return t('Auf Stufe {level} sind {max} Tische erlaubt. Mehr ab {state}', { level, max, state: pathToLevel(state, level + 1) });
     }
     case 'storage':
       if (state.premises !== 'small') return ERROR_TEXT.storage;
-      if (hasBackroom(state)) return `Das ist Lager. Mehr Platz gibt es mit dem Umzug${level >= MOVE_LEVEL ? ' (★ → Umzug)' : ` ab ${pathToLevel(state, MOVE_LEVEL)}`}`;
-      if (level >= backroomLevel) return 'Das ist Lager – mit dem Hinterzimmer wird es dein Raum (🏢 Ausbau → Ladenlokal nebenan)';
-      return `Das ist Lager. Ein Hinterzimmer gibt es ab ${pathToLevel(state, backroomLevel)}`;
+      if (hasBackroom(state)) return t('Das ist Lager. Mehr Platz gibt es mit dem Umzug{umzug}', { umzug: level >= MOVE_LEVEL ? t(' (★ → Umzug)') : t(' ab {level}', { level: pathToLevel(state, MOVE_LEVEL) }) });
+      if (level >= backroomLevel) return t('Das ist Lager – mit dem Hinterzimmer wird es dein Raum (🏢 Ausbau → Ladenlokal nebenan)');
+      return t('Das ist Lager. Ein Hinterzimmer gibt es ab {state}', { state: pathToLevel(state, backroomLevel) });
     case 'needsMove':
-      return level >= MOVE_LEVEL ? 'Dafür ist das Ladenlokal zu klein – erst umziehen (★ → Umzug)' : `Dafür ist das Ladenlokal zu klein. Umziehen kannst du ab ${pathToLevel(state, MOVE_LEVEL)}`;
+      return level >= MOVE_LEVEL ? t('Dafür ist das Ladenlokal zu klein – erst umziehen (★ → Umzug)') : t('Dafür ist das Ladenlokal zu klein. Umziehen kannst du ab {state}', { state: pathToLevel(state, MOVE_LEVEL) });
     case 'levelLocked':
-      return `${ERROR_TEXT.levelLocked.split(' (')[0]} – ${remainingPath(state) || 'Ziele unter ★'}`;
+      return `${ERROR_TEXT.levelLocked.split(' (')[0]} – ${remainingPath(state) || t('Ziele unter ★')}`;
     default:
       return ERROR_TEXT[err];
   }
