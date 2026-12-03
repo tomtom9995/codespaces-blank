@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 import { FEATURE_NAMES, LEVELS, breakEvenGuests, fixedCosts, goalProgress, levelInfo, pathToLevel, tableCount, unlockLevel } from '../sim/career';
 import type { SimState } from '../sim/state';
+import { CHAPTERS, campaignDone, chapter, personalGoal } from '../sim/campaign';
 import { button, el } from './dom';
 import { LOCATIONS } from '../sim/content';
 import { MOVES, MOVE_LEVEL, moveBlocked, type MoveId } from '../sim/relocation';
@@ -16,7 +17,7 @@ export function mountCareerPanel(root: HTMLElement, h: { onMove(id: MoveId | nul
   const render = (s: SimState) => {
     const info = levelInfo(s);
     const progress = goalProgress(s);
-    const key = `${s.premises}|${s.plannedMove}|${s.career.level}|${progress.map((p) => Math.round(p.share * 100)).join()}|${tableCount(s)}|${Math.round(s.cash / 50)}|${s.reports.length}`;
+    const key = `${chapter(s)}|${personalGoal(s).map((g) => +g.done).join('')}|${s.premises}|${s.plannedMove}|${s.career.level}|${progress.map((p) => Math.round(p.share * 100)).join()}|${tableCount(s)}|${Math.round(s.cash / 50)}|${s.reports.length}`;
     if (key === lastKey) return;
     lastKey = key;
     const out: HTMLElement[] = [];
@@ -29,6 +30,19 @@ export function mountCareerPanel(root: HTMLElement, h: { onMove(id: MoveId | nul
       ladder.append(step);
     }
     out.push(ladder);
+
+    // Campaign (P4b): chapter and Erna's dream as the personal goal.
+    const ch = CHAPTERS[chapter(s) - 1];
+    if (ch) {
+      const story = el('div', 'card-block');
+      story.append(
+        el('div', 'row-title', campaignDone(s) ? t('🌟 Ernas Traum ist wahr geworden') : t('📖 Kapitel {n}: {title}', { n: ch.n, title: ch.title })),
+        el('div', 'row-sub', campaignDone(s) ? t('Dein Lokal ist die erste Adresse der Stadt.') : ch.aim),
+        el('div', 'section-title', t('Dein Ziel: die erste Adresse der Stadt')),
+      );
+      for (const g of personalGoal(s)) story.append(el('div', 'row-sub', `${g.done ? '✅' : '⬜'} ${g.label}`));
+      out.push(story);
+    }
 
     const now = el('div', 'card-block');
     now.append(

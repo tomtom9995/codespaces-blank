@@ -22,6 +22,9 @@ describe('story layer', () => {
     const s = game();
     endDay(s);
     startNextDay(s);
+    // Day 2 opens the campaign (P4b): answer Erna's postcard first.
+    expect(s.story.pending).toBe('ch1_postcard');
+    expect(applyCommand(s, { type: 'decide', option: 0 }).ok).toBe(true);
     endDay(s);
     startNextDay(s);
     expect(s.day).toBe(3);

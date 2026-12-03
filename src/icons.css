@@ -15,7 +15,7 @@
   font-weight: 600;
   font-display: block;
   src: url('/fonts/icons-3.woff2') format('woff2');
-  unicode-range: U+23f1,U+23f3,U+2696,U+2699,U+1f393,U+1f3a9,U+1f3f7,U+1f451,U+1f454,U+1f48d,U+1f4a1,U+1f4b0,U+1f4b3,U+1f4b6,U+1f4bc,U+1f4be,U+1f4c4-1f4c5,U+1f4c8-1f4cb,U+1f4d6,U+1f4da,U+1f4dc-1f4de,U+1f4e3-1f4e6,U+1f4f0-1f4f1,U+1f509-1f50a,U+1f50d,U+1f511-1f512,U+1f528,U+1f558,U+1f55b,U+1f576,U+1f58b,U+1f5a5,U+1f5b1,U+1f5d1,U+1f5d3,U+1f5dd-1f5de,U+1f6aa,U+1f9f1,U+1f9f9,U+1f9fd-1f9fe,U+1fa91,U+1fa99,U+1faa6,U+200d;
+  unicode-range: U+23f1,U+23f3,U+2696,U+2699,U+2709,U+1f393,U+1f3a9,U+1f3f7,U+1f451,U+1f454,U+1f48d,U+1f4a1,U+1f4b0,U+1f4b3,U+1f4b6,U+1f4bc,U+1f4be,U+1f4c4-1f4c5,U+1f4c8-1f4cb,U+1f4d6,U+1f4da,U+1f4dc-1f4de,U+1f4e3-1f4e6,U+1f4f0-1f4f1,U+1f509-1f50a,U+1f50d,U+1f511-1f512,U+1f528,U+1f558,U+1f55b,U+1f576,U+1f58b,U+1f5a5,U+1f5b1,U+1f5d1,U+1f5d3,U+1f5dd-1f5de,U+1f6aa,U+1f9f1,U+1f9f9,U+1f9fd-1f9fe,U+1fa91,U+1fa99,U+1faa6,U+200d;
 }
 
 @font-face {
@@ -60,7 +60,7 @@
   font-weight: 600;
   font-display: block;
   src: url('/fonts/icons-8.woff2') format('woff2');
-  unicode-range: U+1f3c3,U+1f468,U+1f481,U+1f574,U+1f64b,U+1f6b6,U+1f91d,U+1f935,U+1f9b0-1f9b1,U+1f9cd,U+1f9d3,U+1f9d8,U+200d;
+  unicode-range: U+1f3c3,U+1f468,U+1f475,U+1f481,U+1f574,U+1f64b,U+1f6b6,U+1f91d,U+1f935,U+1f9b0-1f9b1,U+1f9cd,U+1f9d3,U+1f9d8,U+200d;
 }
 
 @font-face {

@@ -37,7 +37,8 @@ describe('small start and moving', () => {
     expect(s.cash).toBeGreaterThan(cash - MOVES.harbor.cost - 1);
     expect(blockedObjects(s)).toEqual([]);
     expect(s.objects.some((o) => o.type === 'stove')).toBe(true);
-    // The day runs normally and guests get served.
+    // The day runs normally and guests get served (after the chapter decision that level 3 brings).
+    for (let i = 0; i < 5 && s.story.pending; i++) applyCommand(s, { type: 'decide', option: 0 });
     runTicks(s, 1500);
     expect(s.dayStats.served).toBeGreaterThan(0);
   });

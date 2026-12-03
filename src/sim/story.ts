@@ -15,6 +15,7 @@ import { ambienceScore } from './feedback';
 import { nextFloat } from './rng';
 import { CONTEST_TIERS, bestEntry, contestPossible, contestTier, deliUnlocked, enterContest, judgeContest, prizeFor, settleContest } from './contests';
 import { dishRating, stars } from './dishes';
+import { chapterDue } from './campaign';
 import { CHAIN_NAME, chainArrives, chainBeaten, chainMoveDue, chainMoved, chainTraffic, poachCook, successScore } from './chain';
 import type { SimState } from './state';
 import { raiseSuppliers, setAllSuppliers, supplyTier } from './supply';
@@ -630,6 +631,121 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
     ],
   },
 
+  // ---------------------------------------------------- Campaign: Erna's dream (P4b)
+  ch1_postcard: {
+    id: 'ch1_postcard',
+    icon: '✉',
+    kicker: t('Kapitel 1'),
+    title: t('Ernas Postkarte'),
+    text: () =>
+      t('Eine Postkarte mit Möwen drauf, die Schrift etwas zittrig: „Du hast dich getraut! Ich wollte mein Leben lang ein eigenes Lokal und habe es nie gewagt. Mach eins draus, von dem die ganze Stadt redet. Deine Großtante Erna.“'),
+    options: () => [
+      {
+        label: t('Zurückschreiben: Versprochen!'),
+        hint: t('Dein Ziel: die erste Adresse der Stadt'),
+        apply: (s) => result(s, t('Ein Versprechen an Erna'), t('Unter 🎯 Dein Weg siehst du, wie weit du bist.'), '✉'),
+      },
+    ],
+  },
+  ch2_visit: {
+    id: 'ch2_visit',
+    icon: '👵',
+    kicker: t('Kapitel 2'),
+    title: t('Erna kommt zum Essen'),
+    text: (s) => {
+      const e = bestEntry(s);
+      const r = e ? recipeOf(s, e.recipeId) : undefined;
+      return t('Erna steht in der Tür, im guten Mantel, und sieht sich lange um. „Hier hätte mein Klavier gestanden“, sagt sie und zeigt in eine Ecke. Dein bestes Gericht ist gerade {dish}.', { dish: r ? `${r.icon} ${r.name}` : t('noch keins') });
+    },
+    options: (s) => {
+      const e = bestEntry(s);
+      const good = !!e && stars(dishRating(s, e.recipeId)) >= 4;
+      return [
+        {
+          label: t('Ihr dein bestes Gericht servieren'),
+          hint: good ? t('Ruf +3 · Team motiviert') : t('Ruf +1'),
+          apply: (st) => {
+            rep(st, good ? 3 : 1);
+            if (good) for (const m of st.staff) m.morale = Math.min(1, m.morale + 0.1);
+            result(
+              st,
+              good ? t('Erna isst auf und schweigt lange') : t('Erna lächelt tapfer'),
+              good ? t('„Genau so“, sagt sie dann. Das Team hat zugesehen und strahlt.') : t('„Das wird schon“, sagt sie. Bessere Zutaten und Übung machen aus einem Gericht ein Erlebnis.'),
+              '👵',
+            );
+          },
+        },
+        {
+          label: t('Nach Feierabend mit ihr reden'),
+          hint: t('Erna erzählt von früher'),
+          apply: (st) => {
+            flag(st, 'ernaTold');
+            result(st, t('Ernas Geschichte'), t('Sie wollte mit ihrem Verlobten Viktor ein Café eröffnen. Dann bekam er ein Angebot von einer großen Firma – und ging. „Er hat das Rechnen dem Träumen vorgezogen“, sagt sie.'), '👵');
+          },
+        },
+      ];
+    },
+  },
+  ch3_viktor: {
+    id: 'ch3_viktor',
+    icon: '📰',
+    kicker: t('Kapitel 3'),
+    title: t('Ein alter Bekannter'),
+    text: (s) =>
+      s.chain.stage === 0
+        ? t('In der Zeitung: „{chain} will in unsere Stadt – Expansionschef Viktor Hahn: ‚Wir übernehmen das Viertel.‘“ Erna ruft an. „Das ist er“, sagt sie nur. „Das ist mein Viktor.“', { chain: CHAIN_NAME })
+        : t('Erna hat das Foto in der Zeitung gesehen: Der Expansionschef von „{chain}“ heißt Viktor Hahn. „Das ist er“, sagt sie. „Er hat das Café nie gewollt – und jetzt will er deins.“', { chain: CHAIN_NAME }),
+    options: (s) => [
+      {
+        label: t('Jetzt erst recht'),
+        hint: s.chain.stage === 0 ? t('Ruf +2 · die Kette kommt') : t('Ruf +2 · Kette −5'),
+        apply: (st) => {
+          rep(st, 2);
+          if (st.chain.stage === 0) schedule(st, 'chain_arrives', 1);
+          else if (st.chain.stage === 1) st.chain.strength = Math.max(0, st.chain.strength - 5);
+          result(st, t('Es wird persönlich'), t('Das ist nicht mehr nur Geschäft. Das ist Ernas Geschichte – und jetzt deine.'), '📰');
+        },
+      },
+    ],
+  },
+  ch4_wish: {
+    id: 'ch4_wish',
+    icon: '📖',
+    kicker: t('Kapitel 4'),
+    title: t('Ernas Wunsch'),
+    text: () =>
+      t('Ein Päckchen von Erna: ihr Rezeptbuch, abgegriffen und voller Fettflecken. Auf der letzten Seite steht in großer Schrift: „Gewinn die Goldene Kochmütze. Und zeig Viktor, dass man keine Kette braucht, um die Beste zu sein.“'),
+    options: () => [
+      {
+        label: t('Für Erna'),
+        hint: t('dauerhaft Qualität + durch Ernas Rezepte'),
+        apply: (s) => {
+          addModifier(s, { id: 'ernaBook', label: t('Ernas Rezeptbuch'), icon: '📖', quality: 0.03 }, PERMANENT);
+          result(s, t('Das letzte Kapitel beginnt'), t('Unter 🎯 Dein Weg steht, was noch fehlt.'), '📖');
+        },
+      },
+    ],
+  },
+  ch_finale: {
+    id: 'ch_finale',
+    icon: '🌟',
+    kicker: t('Finale'),
+    title: t('Die erste Adresse der Stadt'),
+    text: () =>
+      t('Die Zeitung widmet dir die Titelseite. Am Fenstertisch sitzt Erna, vor sich ein Glas Sekt, in der Ecke steht ein Klavier, das du heimlich gekauft hast. „Das Lokal, das ich nie hatte“, sagt sie. „Jetzt hab ich es doch.“'),
+    options: () => [
+      {
+        label: t('Auf Erna!'),
+        hint: t('dauerhaft mehr Gäste · Ruf +10'),
+        apply: (s) => {
+          rep(s, 10);
+          addModifier(s, { id: 'ernaDream', label: t('Ernas Traum'), icon: '🌟', traffic: 1.05, satisfaction: 0.02 }, PERMANENT);
+          result(s, t('Geschafft'), t('Die Geschichte ist erzählt – dein Lokal läuft weiter. Spiel so lange, wie du willst.'), '🌟');
+        },
+      },
+    ],
+  },
+
   // ---------------------------------------------------- Competitor & health office storyline
   competitor_opens: {
     id: 'competitor_opens',
@@ -1071,9 +1187,9 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
   inheritance: {
     id: 'inheritance',
     icon: '📜',
-    kicker: t('Notar'),
-    title: t('Großtante Erna hat dir etwas vererbt'),
-    text: () => t('4.000 € und ihr handgeschriebenes Rezeptbuch. „Für das Lokal, das ich nie hatte“, steht auf der ersten Seite.'),
+    kicker: t('Post'),
+    title: t('Ein Umschlag von Großtante Erna'),
+    text: () => t('Darin: 4.000 € und ein Stapel Karteikarten mit Rezepten. „Ich hab mein Leben lang für ein Lokal gespart, das ich nie hatte. Jetzt soll das Geld in deins.“'),
     when: (s) => s.day >= 5,
     once: true,
     weight: 1,
@@ -1095,7 +1211,7 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
           s.dayStats.story += 1500;
           addModifier(s, { id: 'erna', label: t('Ernas Rezepte'), icon: '📜', quality: 0.06, satisfaction: 0.02 }, 14);
           rep(s, 4);
-          result(s, t('Omas Küche'), t('Die Gäste fragen nach dem Geheimnis.'), '🥧');
+          result(s, t('Ernas Küche'), t('Die Gäste fragen nach dem Geheimnis.'), '🥧');
         },
       },
     ],
@@ -1802,6 +1918,9 @@ export function storyMorning(state: SimState): void {
   st.modifiers = st.modifiers.filter((m) => m.until >= state.day);
   if (st.pending) return;
   if (state.day === 3 && !st.seen.includes('unesco_start')) return trigger(state, 'unesco_start');
+  // The campaign's turning points come first (P4b).
+  const ch = chapterDue(state);
+  if (ch) return trigger(state, ch);
   if (tryScheduled(state)) return;
   if (state.day < 3 || state.day - st.lastEventDay < 2 || !chance(state, 0.4)) return;
   const pool = RANDOM_EVENTS.filter((e) => (!e.once || !st.seen.includes(e.id)) && e.when?.(state));
