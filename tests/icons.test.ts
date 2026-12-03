@@ -11,7 +11,7 @@ import ICONS from '../src/ui/iconSet.json';
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
     const p = join(dir, f);
-    return statSync(p).isDirectory() ? files(p) : p.endsWith('.ts') ? [p] : [];
+    return statSync(p).isDirectory() ? files(p) : p.endsWith('.ts') || (p.includes('content') && p.endsWith('.json')) ? [p] : [];
   });
 }
 

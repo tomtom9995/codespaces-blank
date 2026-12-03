@@ -51,27 +51,5 @@
     "Wolf",
     "Yilmaz",
     "Ziegler"
-  ],
-  "restaurantSuggestions": {
-    "italian": [
-      "Trattoria Sole",
-      "Da Lina",
-      "Pasta Pronto"
-    ],
-    "german": [
-      "Zum Goldenen Löffel",
-      "Wirtshaus Linde",
-      "Brotzeit"
-    ],
-    "asian": [
-      "Wok & Roll",
-      "Nudelhaus Mei",
-      "Bambusgarten"
-    ],
-    "french": [
-      "Bistro Lumière",
-      "Chez Margot",
-      "Le Petit Coin"
-    ]
-  }
+  ]
 }

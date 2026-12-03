@@ -1,4 +1,5 @@
-import { euro, num, t } from '../i18n';
+import { CRITICS, type Critic } from '../content';
+import { euro, loc, num, t } from '../i18n';
 import { PAYMENT, setPayment } from './payment';
 import { recipeOf } from './menu';
 import { ROLE_NAMES, fireStaff, raiseWage } from './staff';
@@ -1718,7 +1719,10 @@ export const EVENTS: Readonly<Record<string, StoryEvent>> = {
     icon: '🖋',
     kicker: t('Gerücht'),
     title: t('Ein Restaurantkritiker ist in der Stadt'),
-    text: () => t('Die gefürchtete Kritikerin der Sonntagszeitung isst heute angeblich bei dir. Ihr Urteil hängt davon ab, wie zufrieden deine Gäste heute sind.'),
+    text: (s) => {
+      const c = criticOf(s);
+      return t('{name} von {outlet} isst heute angeblich bei dir. {quirk} Das Urteil hängt davon ab, wie zufrieden deine Gäste heute sind.', { name: c.name, outlet: loc(c.outlet), quirk: loc(c.quirk) });
+    },
     when: (s) => s.day >= 4,
     weight: 2,
     options: () => [
@@ -1988,6 +1992,11 @@ export function decide(state: SimState, option: number): boolean {
   return true;
 }
 
+/** Today's critic (P5c): one of the named critics from src/content, by day. */
+function criticOf(state: SimState): Critic {
+  return CRITICS[(state.day * 7 + state.seed) % CRITICS.length]!;
+}
+
 /** Evening hooks: the critic's verdict. */
 export function storyEvening(state: SimState): void {
   const st = state.story;
@@ -2007,14 +2016,14 @@ export function storyEvening(state: SimState): void {
     if (sat >= 0.75) {
       rep(state, 12);
       addModifier(state, { id: 'review', label: t('Glänzende Kritik'), icon: '🖋', traffic: 1.15, gourmetShift: 0.08 }, 7);
-      news(state, '🖋', t('Sonntagszeitung: „Ein Juwel!“ – glänzende Kritik'));
+      news(state, '🖋', loc(criticOf(state).rave));
     } else if (sat >= 0.55) {
       rep(state, 3);
-      news(state, '🖋', t('Sonntagszeitung: „Solide Küche, nette Atmosphäre.“'));
+      news(state, '🖋', loc(criticOf(state).fair));
     } else {
       rep(state, -10);
       addModifier(state, { id: 'review', label: t('Verriss'), icon: '🖋', traffic: 0.85 }, 5);
-      news(state, '🖋', t('Sonntagszeitung: Verriss – „Lange Wartezeiten, mäßiges Essen.“'));
+      news(state, '🖋', loc(criticOf(state).pan));
     }
   }
 }

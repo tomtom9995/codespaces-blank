@@ -27,7 +27,8 @@ const STEPS: Step[] = ['location', 'cuisine', 'look', 'name'];
 export function runOnboarding(root: HTMLElement): Promise<RestaurantSetup> {
   return new Promise((resolve) => {
     const setup: RestaurantSetup = { name: '', location: 'hafen', cuisine: 'italian', theme: 'landhaus' };
-    let step: Step = 'location';
+  let nameOffset = 0;
+  let step: Step = 'location';
     const screen = el('div', 'onboarding');
     root.appendChild(screen);
 
@@ -125,16 +126,28 @@ export function runOnboarding(root: HTMLElement): Promise<RestaurantSetup> {
           setup.name = input.value;
           go.disabled = setup.name.trim().length === 0;
         });
+        // Three of 30 suggestions per cuisine; the dice shows three others (P5c).
         const chips = el('div', 'ob-chips');
-        for (const n of NAME_SUGGESTIONS[setup.cuisine]) {
-          chips.append(
-            button('ob-chip', n, () => {
-              setup.name = n;
-              input.value = n;
-              go.disabled = false;
-            }),
-          );
-        }
+        const fill = () => {
+          const all = NAME_SUGGESTIONS[setup.cuisine];
+          chips.replaceChildren();
+          for (let k = 0; k < 3; k++) {
+            const n = all[(nameOffset + k) % all.length] ?? '';
+            chips.append(
+              button('ob-chip', n, () => {
+                setup.name = n;
+                input.value = n;
+                go.disabled = false;
+              }),
+            );
+          }
+          const dice = button('ob-chip', t('🎲 Andere Namen'), () => {
+            nameOffset = (nameOffset + 3) % all.length;
+            fill();
+          });
+          chips.append(dice);
+        };
+        fill();
         const l = LOCATIONS[setup.location];
         const summary = el('div', 'ob-summary');
         summary.append(
