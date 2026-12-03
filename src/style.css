@@ -84,7 +84,7 @@ body {
 }
 
 .chip {
-  min-height: 40px;
+  min-height: var(--touch);
   padding: 0 12px;
   white-space: nowrap;
   display: inline-flex;
@@ -327,7 +327,7 @@ body {
 }
 .seg {
   min-width: 44px;
-  min-height: 40px;
+  min-height: var(--touch);
   border: 0;
   border-radius: 20px;
   background: transparent;
@@ -415,7 +415,7 @@ body {
   font-size: 16px;
 }
 .btn.small {
-  min-height: 40px;
+  min-height: var(--touch);
   font-size: 13px;
   padding: 0 12px;
 }
@@ -576,7 +576,7 @@ body {
 }
 .tab {
   flex: 1;
-  min-height: 40px;
+  min-height: var(--touch);
   border: 0;
   border-radius: 11px;
   background: transparent;
@@ -937,7 +937,7 @@ body {
   font: 700 14px/1 inherit;
   font-family: inherit;
   color: var(--ink);
-  min-height: 40px;
+  min-height: var(--touch);
 }
 .chip.queue[data-level='warn'] {
   background: #fff0c9;
@@ -1874,8 +1874,8 @@ body {
 /* Weekly shift plan */
 .plan-grid {
   display: grid;
-  grid-template-columns: minmax(58px, 1fr) repeat(7, minmax(36px, 44px));
-  gap: 3px;
+  grid-template-columns: minmax(36px, 1fr) repeat(7, minmax(43px, 48px));
+  gap: 2px;
   margin: 8px 0;
   align-items: stretch;
 }
@@ -1889,13 +1889,15 @@ body {
 }
 .plan-head.today { background: var(--accent); color: #fff; }
 .plan-name {
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 600;
+  line-height: 1.15;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  white-space: pre-line;
+  word-break: break-word;
   cursor: pointer;
 }
 .plan-need { color: rgba(74, 58, 50, 0.6); cursor: default; }

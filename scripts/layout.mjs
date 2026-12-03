@@ -110,9 +110,11 @@ function inspect(touch) {
     const cx = (vis.left + vis.right) / 2;
     const cy = (vis.top + vis.bottom) / 2;
     const hit = document.elementFromPoint(cx, cy);
+    // Only within one layer: a dialog lying over the HUD is meant to cover it.
+    const layer = (n) => n.closest('.modal, .sheet, .modal-backdrop, [role="dialog"]');
     if (hit && !e.contains(hit) && !hit.contains(e)) {
       const other = hit.closest(sel);
-      if (other && other !== e) issues.push({ kind: 'covered', el: label(e), by: label(other) });
+      if (other && other !== e && layer(other) === layer(e)) issues.push({ kind: 'covered', el: label(e), by: label(other) });
     }
     // 4) Touch targets.
     if (touch && (r.width < 43 || r.height < 43) && e.tagName !== 'INPUT') {
