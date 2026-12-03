@@ -3,7 +3,7 @@ import { panelKey, type Panel } from '../input/keys';
 import type { Mode } from '../app/game';
 import type { Speed } from '../sim/clock';
 import { button, el } from './dom';
-import { formatMoney } from './format';
+import { formatMoney, formatSigned } from './format';
 import { ratingText } from './stars';
 
 export interface HudHandlers {
@@ -114,6 +114,20 @@ export function mountHud(root: HTMLElement, h: HudHandlers) {
   for (const [id, b] of gated) b?.addEventListener('click', () => seen.add(id));
 
   return {
+    /** A money change you caused (purchase, sale, reward) floats off the cash chip (P6d). */
+    flashCash(delta: number) {
+      if (Math.abs(delta) < 1) return;
+      const r = cash.getBoundingClientRect();
+      if (r.width === 0) return;
+      const f = el('div', `cash-float ${delta < 0 ? 'minus' : 'plus'}`, formatSigned(delta));
+      f.style.left = `${Math.round(r.left + r.width / 2)}px`;
+      f.style.top = `${Math.round(r.bottom + 4)}px`;
+      f.addEventListener('animationend', () => f.remove());
+      root.appendChild(f);
+      cash.classList.remove('bump');
+      void cash.offsetWidth; // restart the animation
+      cash.classList.add('bump');
+    },
     setSystems(open: Record<string, boolean>, fresh: readonly string[]) {
       for (const [id, b] of gated) {
         if (!b) continue;

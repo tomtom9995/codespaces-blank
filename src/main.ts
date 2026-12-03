@@ -186,6 +186,10 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
       return r;
     }
     if (r.ok && okText) toast(okText);
+    if (!r.ok) {
+      sound.play('error');
+      sound.buzz(40);
+    }
     view.lot.update(sim);
     staffPanel.refresh(sim);
     menuPanel.refresh(sim);
@@ -558,7 +562,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
         case 'signatureDish': {
           const r = recipeOf(sim, e.recipeId);
           toast(t('👨‍🍳 {name} hat ein Signature-Gericht: {icon} {dish}', { name: e.name, icon: r?.icon ?? '', dish: r?.name ?? '' }));
-          sound.play('day');
+          sound.play('fanfare');
           break;
         }
         case 'dishStars': {
@@ -567,12 +571,12 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           if (e.stars === 5) toast(t('⭐ Die Gäste lieben {dish}: jetzt 5 Sterne!', { dish }));
           else if (e.stars <= 2) toast(t('⚠ {dish} fällt bei den Gästen durch: {stars}. Bessere Zutaten oder ein geübter Koch helfen.', { dish, stars: '★'.repeat(e.stars) + '☆'.repeat(5 - e.stars) }));
           else toast(t('{dish} hat keine 5 Sterne mehr.', { dish }));
-          if (e.stars === 5) sound.play('day');
+          if (e.stars === 5) sound.play('reward');
           break;
         }
         case 'cookFamous':
           toast(e.fame >= 90 ? t('🌟 {name} ist jetzt ein Star-Koch!', { name: e.name }) : e.fame >= 60 ? t('📰 Die ganze Stadt spricht von {name}.', { name: e.name }) : t('🗣 {name} wird in der Nachbarschaft bekannt.', { name: e.name }));
-          sound.play('day');
+          sound.play('fanfare');
           break;
         case 'regularWish':
           toast(t('💭 Stammgast {name}: {text}', { name: e.name, text: e.text }));
@@ -587,11 +591,11 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           view.objects.sync(sim.objects);
           applyTheme(sim.setup.theme);
           toast(t('🚚 Willkommen im neuen Lokal: {title}', { title: e.title }));
-          sound.play('day');
+          sound.play('fanfare');
           break;
         case 'trainingDone':
           toast(`🎓 ${e.name} hat „${e.course}“ abgeschlossen`);
-          sound.play('day');
+          sound.play('reward');
           break;
         case 'levelUp': {
           const l = levelInfo(sim);
@@ -599,20 +603,21 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           toast(t('🎉 Neue Stufe: {icon} {name} – {n}', { icon: l.icon, name: l.name, n: perks.join(', ') }));
           music.stinger('up');
           voice.say(t('Neue Stufe: {name}.', { name: l.name }), 'narrator');
-          sound.play('day');
+          sound.play('fanfare');
           break;
         }
         case 'goalReached':
           toast(t('🏅 Ziel erreicht: {goal}', { goal: e.goal }));
-          sound.play('day');
+          sound.play('reward');
           break;
         case 'systemUnlocked':
           toast(t('🔓 Neu: {icon} {label} – {what}', { icon: e.icon, label: e.label, what: e.what }));
-          sound.play('day');
+          sound.play('unlock');
           break;
         case 'dailyDone':
           toast(t('✅ Tagesaufgabe geschafft: {task} · +{n}', { task: e.title, n: euro(e.reward) }));
-          sound.play('coin');
+          hud.flashCash(e.reward);
+          sound.play('reward');
           break;
         case 'dayEnded':
           music.stinger('day');
@@ -672,6 +677,8 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
   let fpsTime = 0;
   let fps = 0;
   let lastCash = -1;
+  /** Cash after the last frame's ticks; the difference at the next frame start is the player's doing. */
+  let cashSeen: number | null = null;
   let frameNo = 0;
 
   let renderFailed = false;
@@ -732,6 +739,11 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
       view.rig.pan(cx, cy, cx - kp.x * d, cy - kp.y * d);
     }
 
+    // Money you moved yourself since the last frame (buying, selling, decisions) floats off the cash chip (P6d).
+    if (cashSeen !== null && Math.abs(sim.cash - cashSeen) >= 1) {
+      hud.flashCash(sim.cash - cashSeen);
+      if (game.mode !== 'build') sound.play(sim.cash < cashSeen ? 'buy' : 'coin');
+    }
     const ticks = sim.phase === 'running' ? advanceClock(clock, dt) : 0;
     for (let i = 0; i < ticks; i++) stepSim(sim);
     // Events can also come from skip() or commands, so check every frame.
@@ -744,6 +756,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
       hud.setCash(sim.cash);
       if (game.mode === 'build') buildBar.setAffordable(sim.cash);
     }
+    cashSeen = sim.cash;
     hud.setClock(weekdayName(sim), clockText(sim), WEATHER_INFO[sim.calendar.weather].icon, sim.phase === 'running' && !doorsOpen(sim));
     hud.setRating(sim.rating, levelInfo(sim).icon);
     hud.setSystems(
