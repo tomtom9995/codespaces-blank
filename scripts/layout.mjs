@@ -127,51 +127,90 @@ function inspect(touch) {
 const report = [];
 let errors = 0;
 let warnings = 0;
+const record = (vp, scene, issues) => {
+  for (const i of issues) {
+    const isError = i.kind !== 'small' || values.strict;
+    if (isError) errors++;
+    else warnings++;
+    report.push({ viewport: vp.id, scene, level: isError ? 'error' : 'warn', ...i });
+  }
+};
+mkdirSync('screenshots/layout', { recursive: true });
 try {
   for (const vp of VIEWPORTS) {
     if (values.only && values.only !== vp.id) continue;
+    // One page per screen size; menus are opened and closed in turn.
+    const context = await browser.newContext({
+      viewport: { width: vp.width, height: vp.height },
+      deviceScaleFactor: 1,
+      isMobile: vp.touch && vp.width < 800,
+      hasTouch: vp.touch,
+    });
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.on('pageerror', (e) => pageErrors.push(String(e)));
+    await page.goto(`${url}?scenario=demo&quality=low`, { waitUntil: 'load' });
+    await page.waitForSelector('[aria-label="Optionen"]', { timeout: 60000 });
+    // Self-test: the checker must find deliberately broken controls, or it is blind.
+    const planted = await page.evaluate((fn) => {
+      const a = document.createElement('button');
+      a.textContent = 'Test ragt raus';
+      a.style.cssText = 'position:fixed;left:' + (innerWidth - 40) + 'px;top:300px;width:120px;height:48px;z-index:9999';
+      const b = document.createElement('button');
+      b.textContent = 'Test unten';
+      b.style.cssText = 'position:fixed;left:20px;top:400px;width:120px;height:48px;z-index:9998';
+      const c = document.createElement('button');
+      c.textContent = 'Test oben';
+      c.style.cssText = 'position:fixed;left:20px;top:400px;width:120px;height:48px;z-index:9999';
+      document.body.append(a, b, c);
+      // eslint-disable-next-line no-new-func
+      const found = new Function('return ' + fn)()(false);
+      a.remove();
+      b.remove();
+      c.remove();
+      return found.map((i) => i.kind + ':' + i.el);
+    }, inspect.toString());
+    if (!planted.includes('overflow:Test ragt raus') || !planted.includes('covered:Test unten')) {
+      console.error(`Selbsttest fehlgeschlagen (${vp.id}): ${planted.join(', ')}`);
+      process.exitCode = 2;
+    }
+    // Tips would sit over everything: dismiss them. Run a bit so there is something to show.
+    await page.evaluate(() => {
+      document.querySelectorAll('.tip button').forEach((b) => b.click());
+      window.__game.skip(600);
+    });
     for (const scene of SCENES) {
-      const context = await browser.newContext({
-        viewport: { width: vp.width, height: vp.height },
-        deviceScaleFactor: 1,
-        isMobile: vp.touch && vp.width < 800,
-        hasTouch: vp.touch,
-      });
-      const page = await context.newPage();
-      const pageErrors = [];
-      page.on('pageerror', (e) => pageErrors.push(String(e)));
-      await page.goto(`${url}?scenario=demo&quality=low`, { waitUntil: 'networkidle' });
-      await page.waitForSelector('[aria-label="Optionen"]', { timeout: 60000 });
-      // Tips would sit over everything: dismiss them.
-      await page.evaluate(() => document.querySelectorAll('.tip button').forEach((b) => b.click()));
       if (scene.report) {
         await page.evaluate(() => {
           const g = window.__game;
           for (let i = 0; i < 40 && g.sim.phase === 'running'; i++) g.skip(200);
         });
-        await page.waitForTimeout(1200);
+        await page.waitForTimeout(800);
       } else if (scene.open) {
-        await page.evaluate(() => window.__game.skip(600));
         await page.click(`[aria-label="${scene.open}"]`);
-        await page.waitForTimeout(500);
+        await page.waitForTimeout(300);
         if (scene.tab) {
-          await page.locator('.tab', { hasText: scene.tab }).first().click();
-          await page.waitForTimeout(400);
+          await page.locator('.tab:visible', { hasText: scene.tab }).first().click();
+          await page.waitForTimeout(250);
         }
       }
-      await page.waitForTimeout(500);
+      await page.evaluate(() => document.querySelectorAll('.tip button').forEach((b) => b.click()));
+      await page.waitForTimeout(200);
       const issues = await page.evaluate(inspect, vp.touch);
-      mkdirSync('screenshots/layout', { recursive: true });
       await page.screenshot({ path: `screenshots/layout/${vp.id}-${scene.id}.png` });
-      for (const p of pageErrors) issues.push({ kind: 'pageerror', el: p.slice(0, 120) });
-      for (const i of issues) {
-        const isError = i.kind !== 'small' || values.strict;
-        if (isError) errors++;
-        else warnings++;
-        report.push({ viewport: vp.id, scene: scene.id, level: isError ? 'error' : 'warn', ...i });
-      }
-      await context.close();
+      record(vp, scene.id, issues);
+      // Close what the scene opened.
+      if (scene.open === 'Bauen') await page.locator('button:visible', { hasText: 'Fertig' }).first().click();
+      else if (scene.open === 'Auslastung') await page.click('[aria-label="Auslastung"]');
+      await page.evaluate(() =>
+        document.querySelectorAll('[aria-label="Schließen"]').forEach((b) => {
+          if (b.offsetParent) b.click();
+        }),
+      );
+      await page.waitForTimeout(150);
     }
+    record(vp, 'all', pageErrors.map((p) => ({ kind: 'pageerror', el: p.slice(0, 120) })));
+    await context.close();
   }
 } finally {
   await browser.close();
@@ -184,4 +223,4 @@ for (const r of report) {
   console.log(`${r.level === 'error' ? '✗' : '·'} ${r.viewport}/${r.scene}: ${KIND[r.kind]} – „${r.el}“${r.by ? ` von „${r.by}“` : ''}${r.detail ? ` (${r.detail})` : ''}`);
 }
 console.log(`\n${errors} Fehler, ${warnings} Hinweise. Screenshots: screenshots/layout/`);
-process.exit(errors > 0 ? 1 : 0);
+process.exit(errors > 0 ? 1 : (process.exitCode ?? 0));

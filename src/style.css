@@ -1924,3 +1924,6 @@ body {
 .plan-cov.bad { color: #c4473a; background: rgba(196, 71, 58, 0.14); }
 .plan-notes { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
 .week-strip { font-size: 13px; margin: 4px 0 6px; color: rgba(74, 58, 50, 0.6); }
+@media (min-width: 600px) {
+  .plan-name { flex-direction: row; align-items: center; justify-content: flex-start; white-space: nowrap; font-size: 13px; }
+}

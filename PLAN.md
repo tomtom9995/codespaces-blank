@@ -475,7 +475,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P0b-6 | Auslastung sichtbar (2) | Heatmap (beliebte/gemiedene Tische, Laufwege), Tagesverlauf der Auslastung als Diagramm im Bericht |
 | [x] P0b-7 | Wochen-Schichtplan | Raster Mitarbeiter × Tage, „wie letzte Woche“, Bedarf je Schicht mit Warnung, Folgen für die Stimmung, „Plan vorschlagen“ |
 | [x] P0c | Audit-Maßnahmen | Maßnahmen aus `docs/design-audit.md` umsetzen (ggf. mehrere PRs, z. B. Kartenzahlung als Ereignis) |
-| [~] P1a | Layout-Test | Screenshots iPhone hoch / iPad quer / Mac-Fenster, Erkennung überlappender, abgeschnittener oder herausragender Bedienelemente, schlägt im CI fehl |
+| [x] P1a | Layout-Test | Screenshots iPhone hoch / iPad quer / Mac-Fenster, Erkennung überlappender, abgeschnittener oder herausragender Bedienelemente, schlägt im CI fehl |
 | [ ] P1b | Textregel + Text-Check | Regel in CLAUDE.md; Check meldet verdächtige UI-Texte („sollte“, TODO, Claude, Platzhalter, überlange Buttons) |
 | [ ] P1c | Sprachdateien de/en | Alle Texte in Sprachdateien, kein fest verdrahteter Text; Sprachwahl |
 | [ ] P2a | Icon-Set | Emojis durch einheitliches, lizenzfreies Icon-Set ersetzen |
@@ -1110,3 +1110,14 @@ Danach (bestehender Backlog)
   - Gast-DJ und Eintritt ≥ 12 € → Event,
   - sonst Tanz.
 - **Tests:** `tests/club.test.ts`.
+
+**P1a erledigt:** `npm run layout` (`scripts/layout.mjs`) läuft im CI nach dem Build. Bei Fehlern lädt der CI-Lauf die Screenshots als Artefakt hoch.
+- **Größen:** iPhone hoch 390×844 (Touch), iPad quer 1180×820 (Touch), Mac-Fenster 1280×800.
+- **Szenen:** 16, nämlich HUD, alle Menüs und wichtige Reiter, Auslastung und Tagesbericht.
+- **Prüfungen je sichtbarem Bedienelement:**
+  - ragt aus dem Bild (seitlich immer, unten nur ohne Scroll-Container),
+  - Text abgeschnitten (außer gewollter Ellipse),
+  - von einem anderen Bedienelement derselben Ebene verdeckt (ein Dialog über dem HUD zählt nicht),
+  - Touch-Ziel unter 44 px (Hinweis, mit `--strict` Fehler).
+- **Selbsttest:** Je Größe werden absichtlich kaputte Knöpfe eingebaut. Werden sie nicht gefunden, schlägt der Lauf fehl.
+- **Gefunden und behoben:** Chips, Tempo-Knöpfe, Reiter und kleine Knöpfe waren 40 px hoch, jetzt 44 px. Die Wochenplan-Felder waren 39 px breit: Die Namensspalte ist am Handy jetzt zweizeilig und schmal, ab 600 px einzeilig. Danach meldet der Check auf allen drei Größen 0 Fehler und 0 Hinweise.
