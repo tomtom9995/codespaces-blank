@@ -1713,4 +1713,9 @@ export const EN: Readonly<Record<string, string>> = {
   'Licht und Figuren werden geladen …': 'Loading lights and characters …',
   'Shader werden vorbereitet …': 'Preparing shaders …',
   'Gleich geht’s los …': 'Almost there …',
+  // Options: text size
+  '🔤 Schrift: groß': '🔤 Text: large',
+  '🔤 Schrift: normal': '🔤 Text: normal',
+  '{name} billiger': '{name} cheaper',
+  '{name} teurer': '{name} more expensive',
 };

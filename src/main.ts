@@ -1,7 +1,9 @@
 import { t } from './i18n';
 import './app/lang';
 import './icons.css';
+import '@fontsource-variable/nunito/wght.css';
 import { loadIcons } from './app/icons';
+import { applyTextSize } from './app/textSize';
 import './style.css';
 import { GameController } from './app/game';
 import { parseParams } from './app/params';
@@ -58,6 +60,7 @@ import { mountTips } from './ui/tips';
 import { mountToast } from './ui/toast';
 import { mountStoryModal } from './ui/storyModal';
 
+applyTextSize();
 const params = parseParams(location.search);
 const canvas = document.querySelector<HTMLCanvasElement>('#scene');
 const uiRoot = document.querySelector<HTMLElement>('#ui');
