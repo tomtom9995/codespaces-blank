@@ -480,8 +480,8 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P1c | Sprachdateien de/en | Alle Texte in Sprachdateien, kein fest verdrahteter Text; Sprachwahl |
 | [x] P2a | Icon-Set | Emojis durch einheitliches, lizenzfreies Icon-Set ersetzen |
 | [x] P2b | Spiel-Look | Eigene Spielschrift, gestaltete Panels (Papier/Holz/Kreide), Buttons mit Zuständen und Animation, Lesbarkeit (aus B20) |
-| [ ] P2c | Querformat | Vollwertiges Layout für iPad quer und Mac |
-| [ ] P2d | Touch-Steuerung | Verschieben/Zoomen/Tippen zuverlässig, keine verschluckten Gesten, kein versehentliches Auswählen; Gesten-Tests |
+| [x] P2c | Querformat | Vollwertiges Layout für iPad quer und Mac |
+| [x] P2d | Touch-Steuerung | Verschieben/Zoomen/Tippen zuverlässig, keine verschluckten Gesten, kein versehentliches Auswählen; Gesten-Tests |
 | [ ] P2e | Maus & Tastatur | Eingabeart automatisch erkennen (Wechsel zur Laufzeit), Maus (Ziehen, Rad, Rechtsklick), Tastatur (WASD, +/-, Leertaste, 1–4, Esc, Kürzel), Hilfe-Seite je Eingabeart, Tests |
 | [ ] P2f | Spielmenü | Startbildschirm (Fortsetzen, Neues Spiel, Laden/Speichern, Einstellungen inkl. Sprache und Steuerung, Hilfe), Pausemenü |
 | [ ] P3a | Zutaten & Lieferanten | Rezepte aus Zutaten mit Qualitätsstufen, Preisen und Lieferanten |
@@ -1192,3 +1192,18 @@ Danach (bestehender Backlog)
 - **Status-Blasen oben** (Geld, Uhrzeit, Ruf): Papierrand und feste Unterkante wie die Knöpfe.
 - **Vorlese-Texte** der Preisknöpfe („Bruschetta billiger/teurer“) waren noch nicht übersetzt.
 - **Bewusst so gelassen:** Die Listen behalten weiße Karten auf Papier. Holz und Kreide bleiben Akzente, damit Zahlen gut lesbar bleiben.
+
+**P2c erledigt – Querformat (iPad quer, Mac):**
+- **Ab 900 × 560 px im Querformat** öffnen Panels als Spalte rechts (höchstens 440 px bzw. 42 % der Breite), von unterhalb der Tempo-Leiste bis zum unteren Rand. Das Restaurant bleibt links sichtbar.
+- **Untere Leiste bleibt bedienbar,** links neben dem Panel. So wechselst du direkt von Personal zu Speisekarte, ohne zu schließen.
+- **Kamera rückt mit:** Mit offenem Panel gleitet das Bild nach links, und die Mitte der Szene liegt in der Mitte des freien Bereichs (`CameraRig.setRightInset`, View-Offset der Kamera, gleicher Maßstab). Tippen und Ziehen treffen weiter genau.
+- **Baumenü und Auswahlkarte** sind ein mittiger Streifen (höchstens 720 px) statt voller Breite.
+- **Handy quer** (unter 560 px Höhe) behält bewusst das Handy-Layout. Für eine Seitenspalte ist dort zu wenig Höhe.
+
+**P2d erledigt – Touch-Steuerung:**
+- **Kein ungewolltes Drehen:** Zwei Finger drehen die Ansicht erst ab etwa 10° Verdrehung (`ROTATE_LOCK`). Dann kommt der ganze Winkel auf einmal, nichts geht verloren. Beim Zoomen mit leicht schrägen Fingern bleibt die Ansicht ruhig.
+- **Langsames Tippen zählt:** Tippen bis 0,5 s (vorher 0,35 s) zählt als Tippen. Ein Druck, den kein Halten-Ziehen übernimmt, wurde vorher verschluckt, weil die Halten-Erkennung ab 0,32 s das Tippen abbrach.
+- **Kein versehentliches Auswählen:** Gleitet die Kamera nach einem Wisch noch, stoppt ein Tippen sie nur und wählt nichts aus (`onDown` → `CameraRig.stopGlide`).
+- **Kein Weiterrutschen:** Die Kamera gleitet erst, wenn der Finger losgelassen hat, und nur, wenn er sich dabei noch bewegt hat. Vorher rutschte das Bild unter einem ruhenden Finger weiter.
+- **Keine hängenden Finger:** Ging ein Loslassen verloren (iOS-Systemgeste, Hinweisfenster), blockierte der „Geisterfinger“ alle weiteren Gesten. Jetzt räumen `lostpointercapture` und ein neuer Erstkontakt (`isPrimary`) solche Finger auf.
+- **Tests:** fünf neue Gesten-Tests in `tests/gestures.test.ts`.

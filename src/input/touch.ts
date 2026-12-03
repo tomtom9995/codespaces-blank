@@ -19,7 +19,7 @@ export function bindTouchInput(
   const onDown = (e: PointerEvent) => {
     el.setPointerCapture(e.pointerId);
     const p = local(e);
-    tracker.down(e.pointerId, p.x, p.y, e.timeStamp);
+    tracker.down(e.pointerId, p.x, p.y, e.timeStamp, e.isPrimary);
     // Poll for press-and-hold while the finger rests.
     window.clearInterval(holdTimer);
     holdTimer = window.setInterval(() => {
@@ -33,6 +33,7 @@ export function bindTouchInput(
   };
   const onUp = (e: PointerEvent) => tracker.up(e.pointerId, e.timeStamp);
   const onCancel = (e: PointerEvent) => tracker.cancel(e.pointerId);
+  // Capture lost without an up event (system gesture, alert): forget that finger.
   const onWheel = (e: WheelEvent) => {
     e.preventDefault();
     const p = local(e);
@@ -45,6 +46,7 @@ export function bindTouchInput(
   el.addEventListener('pointermove', onMove);
   el.addEventListener('pointerup', onUp);
   el.addEventListener('pointercancel', onCancel);
+  el.addEventListener('lostpointercapture', onCancel);
   el.addEventListener('wheel', onWheel, { passive: false });
   document.addEventListener('gesturestart', block);
   document.addEventListener('dblclick', block);
@@ -54,6 +56,7 @@ export function bindTouchInput(
     el.removeEventListener('pointermove', onMove);
     el.removeEventListener('pointerup', onUp);
     el.removeEventListener('pointercancel', onCancel);
+    el.removeEventListener('lostpointercapture', onCancel);
     el.removeEventListener('wheel', onWheel);
     document.removeEventListener('gesturestart', block);
     document.removeEventListener('dblclick', block);

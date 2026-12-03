@@ -18,6 +18,9 @@ export class CameraRig {
   private readonly bounds: THREE.Box2;
   private width = 1;
   private height = 1;
+  /** Screen pixels on the right covered by a side panel (landscape); eases towards insetGoal. */
+  private inset = 0;
+  private insetGoal = 0;
 
   private readonly ray = new THREE.Raycaster();
   private readonly plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -34,13 +37,29 @@ export class CameraRig {
   resize(width: number, height: number): void {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
-    this.camera.aspect = this.width / this.height;
-    this.camera.fov = this.camera.aspect < 0.8 ? 46 : 36;
-    this.camera.updateProjectionMatrix();
+    this.camera.fov = this.width / this.height < 0.8 ? 46 : 36;
+    this.applyInset();
     if (!this.fitted) {
       this.fitRoom(0.8);
       this.fitted = true;
     }
+  }
+
+  /**
+   * A side panel covers `px` on the right: the picture moves left so the view
+   * centres in the free area (same scale, nothing is cut off on the left).
+   */
+  setRightInset(px: number): void {
+    this.insetGoal = Math.max(0, Math.min(px, this.width * 0.6));
+  }
+
+  private applyInset(): void {
+    const cam = this.camera;
+    // A wider virtual picture; showing its right part puts its centre left of the screen centre.
+    cam.aspect = (this.width + this.inset) / this.height;
+    if (this.inset < 0.5) cam.clearViewOffset();
+    else cam.setViewOffset(this.width + this.inset, this.height, this.inset, 0, this.width, this.height);
+    cam.updateProjectionMatrix();
   }
 
   /** Distance at which the room fills the requested share of the screen width. */
@@ -128,6 +147,23 @@ export class CameraRig {
     this.update();
   }
 
+  /** A finger is on the screen: no gliding until it lifts. */
+  private touching = false;
+
+  /** A finger touches down: stop gliding. True if the camera was visibly moving (that press then selects nothing). */
+  stopGlide(): boolean {
+    const moving = !this.touching && this.panVel.lengthSq() > 1;
+    this.panVel.set(0, 0, 0);
+    this.touching = true;
+    return moving;
+  }
+
+  /** All fingers lifted: glide on only if the finger was still moving when it let go. */
+  release(): void {
+    this.touching = false;
+    if (performance.now() - this.lastPan > 80) this.panVel.set(0, 0, 0);
+  }
+
   /** Follow a moving point until the player pans again. */
   follow(fn: (() => THREE.Vector3 | null) | null): void {
     this.followFn = fn;
@@ -140,6 +176,11 @@ export class CameraRig {
 
   /** Per-frame: glide after a pan, or track the followed point smoothly. */
   tick(dt: number): void {
+    if (this.inset !== this.insetGoal) {
+      const d = this.insetGoal - this.inset;
+      this.inset = Math.abs(d) < 1 ? this.insetGoal : this.inset + d * (1 - Math.exp(-dt * 10));
+      this.applyInset();
+    }
     if (this.followFn) {
       const p = this.followFn();
       if (!p) {
@@ -152,7 +193,7 @@ export class CameraRig {
       this.update();
       return;
     }
-    if (performance.now() - this.lastPan < 60) return; // finger still down
+    if (this.touching) return; // finger still down
     if (this.panVel.lengthSq() < 0.01) return;
     this.target.addScaledVector(this.panVel, dt);
     this.panVel.multiplyScalar(Math.exp(-dt * 5));

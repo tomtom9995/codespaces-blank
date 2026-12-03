@@ -49,6 +49,8 @@ body {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
+  /* clip, not just hidden: scrollIntoView must never shift the whole game sideways (sliding panels stick out briefly). */
+  overflow: clip;
 }
 
 #scene {
@@ -65,6 +67,7 @@ body {
   inset: 0;
   pointer-events: none;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  overflow: clip;
 }
 
 #ui > * {
@@ -2064,4 +2067,38 @@ html[data-text='large'] #ui {
 .week-strip { font-size: 13px; margin: 4px 0 6px; color: rgba(74, 58, 50, 0.6); }
 @media (min-width: 600px) {
   .plan-name { flex-direction: row; align-items: center; justify-content: flex-start; white-space: nowrap; font-size: 13px; }
+}
+
+/* ---------- Landscape: iPad and Mac (P2c) ----------
+   Panels become a column on the right; the restaurant stays visible on the
+   left and the bottom bar stays usable, so you can switch panels directly. */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 560px) {
+  :root {
+    --side: min(440px, 42vw);
+  }
+  .panel-sheet {
+    left: auto;
+    width: var(--side);
+    top: calc(var(--safe-top) + 108px);
+    bottom: calc(var(--safe-bottom) + 12px);
+    max-height: none;
+    animation-name: sheet-in-side;
+  }
+  @keyframes sheet-in-side {
+    from {
+      transform: translateX(32px);
+      opacity: 0;
+    }
+  }
+  .has-panel .bottom-bar {
+    display: flex;
+    right: calc(var(--safe-right) + var(--side) + 24px);
+  }
+  /* Build bar and selection card: a centred strip instead of the full width. */
+  .sheet:not(.panel-sheet) {
+    left: 50%;
+    right: auto;
+    width: min(720px, calc(100% - 32px));
+    transform: translateX(-50%);
+  }
 }
