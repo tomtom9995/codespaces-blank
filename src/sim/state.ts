@@ -1,3 +1,4 @@
+import { createContests, type ContestState } from './contests';
 import { t } from '../i18n';
 import { createRegulars, type Regular } from './regulars';
 import { createDelivery, type DeliveryState } from './delivery';
@@ -52,7 +53,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 26;
+export const SAVE_VERSION = 28;
 
 export interface PlacedObject {
   id: number;
@@ -114,6 +115,8 @@ export interface Group {
   missingCourses: number;
   /** Average quality of the food served (0..1, set when served). */
   foodQuality: number;
+  /** Quality of each plate, parallel to `dishes` (set when served). */
+  dishQ?: number[];
   bill: number;
   /** Left because patience ran out. */
   angry: boolean;
@@ -229,6 +232,8 @@ export interface Order {
   costCharged: boolean;
   /** Average dish quality, set when cooking finishes. */
   quality: number;
+  /** Quality of each plate, parallel to `dishes`. */
+  qs?: number[];
   /** Delivery order (no table): when it came in. */
   delivery?: { createdTick: number };
 }
@@ -246,6 +251,12 @@ export interface Candidate {
 export interface MenuItem {
   recipeId: string;
   price: number;
+  /** Rolling rating of the plates served (0..1, P3c); unset until the first plate. */
+  rating?: number;
+  /** Plates cooked since the dish went on the menu. */
+  served?: number;
+  /** Stars last announced (1–5). */
+  stars?: number;
 }
 
 export interface Feedback {
@@ -289,6 +300,7 @@ export type SimEvent =
   | { type: 'skillUp'; name: string; skill: number }
   | { type: 'signatureDish'; name: string; recipeId: string }
   | { type: 'cookFamous'; name: string; fame: number }
+  | { type: 'dishStars'; recipeId: string; stars: number; before: number }
   | { type: 'goalReached'; goal: string }
   | { type: 'feedback'; text: string; good: boolean }
   | { type: 'story'; id: string }
@@ -495,6 +507,8 @@ export interface SimState {
   knownRecipes: string[];
   /** Chosen supplier per ingredient group: 0 discount … 3 delicatessen (P3a, see supply.ts). */
   supply: Record<SupplyGroup, number>;
+  /** Cooking competitions (P3d, see contests.ts). */
+  contests: ContestState;
   /** Active advertising channels. */
   campaigns: CampaignId[];
   /** Active special offers. */
@@ -626,6 +640,7 @@ export function createSimState(seed: number, setup: RestaurantSetup = DEFAULT_SE
     menu: recipes.map((x) => ({ recipeId: x.id, price: x.basePrice })),
     knownRecipes: recipes.map((x) => x.id),
     supply: { veg: 1, meat: 1, dairy: 1, dry: 1, drinks: 1 },
+    contests: createContests(),
     campaigns: [],
     promotions: [],
     candidates: [],
@@ -921,6 +936,15 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     const own = ((save.setup as { cuisine?: CuisineId } | undefined)?.cuisine ?? 'italian') as CuisineId;
     for (const s of (save.staff as Staff[] | undefined) ?? []) if (s.role === 'cook' && !s.cook) s.cook = { ...newProfile(s.id, own), cuisine: own };
     save.version = 26;
+  }
+  if (save.version === 26) {
+    // v26 → v27: dishes collect a rating from served plates (P3c); old saves start without one.
+    save.version = 27;
+  }
+  if (save.version === 27) {
+    // v27 → v28: cooking competitions (P3d).
+    save.contests = createContests();
+    save.version = 28;
   }
   // Branches carry full game states of their own: upgrade them too.
   if (Array.isArray(save.branches))

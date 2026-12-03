@@ -1,3 +1,4 @@
+import { ratingWeight } from './dishes';
 import { cardAccepted, cashOnlyPenalty, PAYMENT } from './payment';
 import { outdoorSatisfaction } from './outdoor';
 import { orderable, seasonalTraffic, seasonalWeight } from './seasonal';
@@ -337,7 +338,7 @@ function pickItem(state: SimState, course: Course, sensitivity: number): string 
   const out = storyUnavailable(state);
   const items = itemsForCourse(state, course).filter((m) => !out.has(m.recipeId) && orderable(state, recipeOf(state, m.recipeId)));
   if (items.length === 0) return null;
-  const weights = items.map((m) => dishWeight(state, m, sensitivity) * specialWeight(state, m.recipeId) * seasonalWeight(state, m.recipeId));
+  const weights = items.map((m) => dishWeight(state, m, sensitivity) * ratingWeight(m) * specialWeight(state, m.recipeId) * seasonalWeight(state, m.recipeId));
   const total = weights.reduce((a, b) => a + b, 0);
   let r = nextFloat(state.rng) * total;
   for (let k = 0; k < items.length; k++) {
@@ -398,8 +399,9 @@ function usedFraction(group: Group): number {
 }
 
 /** Called by the waiter once the food is on the table. */
-export function foodServed(state: SimState, group: Group, quality: number): void {
+export function foodServed(state: SimState, group: Group, quality: number, qs?: number[]): void {
   group.foodQuality = quality;
+  if (qs) group.dishQ = qs;
   recordMetrics(state, group, { foodWait: 1 - usedFraction(group) });
   setPhase(state, group, 'eating');
   group.timer = nextInt(state.rng, CONFIG.eatMinTicks, CONFIG.eatMaxTicks);

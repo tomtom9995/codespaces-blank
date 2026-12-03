@@ -486,8 +486,8 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P2f | Spielmenü | Startbildschirm (Fortsetzen, Neues Spiel, Laden/Speichern, Einstellungen inkl. Sprache und Steuerung, Hilfe), Pausemenü |
 | [x] P3a | Zutaten & Lieferanten | Rezepte aus Zutaten mit Qualitätsstufen, Preisen und Lieferanten |
 | [x] P3b | Köche als Persönlichkeiten | Fähigkeiten je Küche/Rezept, Erfahrung, Spezialisierung, Signature-Gerichte, Ruhm |
-| [ ] P3c | Gerichtqualität | Wertung aus Rezept, Zutaten und Koch, sichtbar und spürbar |
-| [ ] P3d | Kochwettbewerbe | Ereignisse mit Ruhm, Preisgeld, Freischaltungen |
+| [x] P3c | Gerichtqualität | Wertung aus Rezept, Zutaten und Koch, sichtbar und spürbar · erledigt: `src/sim/dishes.ts` – jeder Teller fließt in eine laufende Wertung je Gericht (1–5 Sterne). Die Speisekarte zeigt die Sterne und woher die Qualität kommt (Zutaten, Küche). Gut bewertete Gerichte werden häufiger bestellt (×0,8 bis ×1,4). Am Tisch erscheint 😋 oder 😖, Gästestimmen nennen herausragende Teller beim Namen. Meldungen kommen bei 5 Sternen und beim Absturz auf 2 Sterne. Spielstand v27 |
+| [x] P3d | Kochwettbewerbe | Ereignisse mit Ruhm, Preisgeld, Freischaltungen · erledigt: `src/sim/contests.ts`. Etwa alle 9 Tage kommt eine Einladung mit Startgeld. Dein bestbewertetes Gericht tritt mit dem passenden Koch an. Den Platz entscheiden Wertung, Signaturgericht, Ruhm und etwas Glück. Die Stufen sind Stadtpokal (Feld 74 %), Regionalmeisterschaft (84 %) und Goldene Kochmütze (92 %). Siege bringen Preisgeld, Ruf, Ruhm für den Koch und 6 Tage mehr Andrang. Der zweite Sieg schaltet Feinkost vor Stufe 3 frei, der dritte bringt dauerhaft mehr Feinschmecker. Spielstand v28 |
 | [ ] P4a | Gegenspieler-Kette | Aggressive Kette wirbt Standorte, Personal und Gäste ab und reagiert auf deine Erfolge |
 | [ ] P4b | Hauptfigur & Kapitel | Persönliches Ziel, roter Faden über die Stufen, Wendepunkte |
 | [ ] P4c | Ereignisse einbetten | Bestehende Ereignisse in die Story; Sonderthemen international verständlich (Getränkelieferant statt Bierbindung) |

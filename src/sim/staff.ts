@@ -1,3 +1,4 @@
+import { rateDish } from './dishes';
 import { t } from '../i18n';
 import { PAYMENT } from './payment';
 import { CONFIG, type StaffRole } from './config';
@@ -504,6 +505,8 @@ function finishStage(state: SimState, s: Staff, tv: Task): void {
       if (s.stage === 'work') {
         const qs = o.dishes.map((id) => Math.min(1, dishQuality(state, id, s.skill, s.morale) + trainingQuality(s) + cookQuality(state, s, id)));
         recordCooking(state, s, o.dishes, qs);
+        o.dishes.forEach((id, i) => rateDish(state, id, qs[i] ?? 0.6));
+        o.qs = qs;
         o.quality = qs.length > 0 ? qs.reduce((a, b) => a + b, 0) / qs.length : 0.6;
         o.pickupId = pickupFor(state, s.targetId);
         if (o.pickupId !== s.targetId && goTo(state, s, o.pickupId)) {
@@ -535,7 +538,7 @@ function finishStage(state: SimState, s: Staff, tv: Task): void {
         return;
       }
       const g = state.groups.find((x) => x.id === o.groupId);
-      if (g && g.phase === 'waitingFood') foodServed(state, g, o.quality);
+      if (g && g.phase === 'waitingFood') foodServed(state, g, o.quality, o.qs);
       state.orders = state.orders.filter((x) => x.id !== o.id);
       removeTask(state, tv.id);
       return;

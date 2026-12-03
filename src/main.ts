@@ -560,6 +560,15 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           sound.play('day');
           break;
         }
+        case 'dishStars': {
+          const r = recipeOf(sim, e.recipeId);
+          const dish = `${r?.icon ?? ''} ${r?.name ?? ''}`;
+          if (e.stars === 5) toast(t('⭐ Die Gäste lieben {dish}: jetzt 5 Sterne!', { dish }));
+          else if (e.stars <= 2) toast(t('⚠ {dish} fällt bei den Gästen durch: {stars}. Bessere Zutaten oder ein geübter Koch helfen.', { dish, stars: '★'.repeat(e.stars) + '☆'.repeat(5 - e.stars) }));
+          else toast(t('{dish} hat keine 5 Sterne mehr.', { dish }));
+          if (e.stars === 5) sound.play('day');
+          break;
+        }
         case 'cookFamous':
           toast(e.fame >= 90 ? t('🌟 {name} ist jetzt ein Star-Koch!', { name: e.name }) : e.fame >= 60 ? t('📰 Die ganze Stadt spricht von {name}.', { name: e.name }) : t('🗣 {name} wird in der Nachbarschaft bekannt.', { name: e.name }));
           sound.play('day');

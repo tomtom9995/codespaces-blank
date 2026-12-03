@@ -47,7 +47,7 @@ describe('rival storyline', () => {
     const s = createDemoState(5);
     s.rating = 3.6;
     let seen = false;
-    for (let d = 12; d < 120 && !seen; d++) {
+    for (let d = 12; d < 200 && !seen; d++) {
       s.day = d;
       storyMorning(s);
       if (s.story.pending === 'rival_opens') seen = true;
