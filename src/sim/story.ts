@@ -2067,3 +2067,8 @@ function poachTarget(s: SimState): SimState['staff'][number] | null {
   if (pool.length < 2) return null;
   return [...pool].sort((a, b) => b.skill - a.skill || a.id - b.id)[0] ?? null;
 }
+
+/** New restaurants draw the curious: more guests for the first three days (P6a). */
+export function openingBuzz(state: SimState): void {
+  addModifier(state, { id: 'opening', label: t('Neueröffnung'), icon: '🎉', traffic: 1.3 }, 3);
+}

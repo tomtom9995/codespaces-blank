@@ -195,6 +195,13 @@ export function endDay(state: SimState): DayReport {
     ds.loanInterest += od;
     note(state, '🏦', t('Konto im Minus: {n} Dispozinsen', { n: euro(od, 2) }));
   }
+  // Small places live on goodwill: a tip jar for happy days on the first two levels (P6a).
+  const jar = tipJar(state);
+  if (jar > 0) {
+    state.cash += jar;
+    ds.story = round2(ds.story + jar);
+    note(state, '🫙', t('Trinkgeldglas für einen guten Tag: {n}', { n: euro(jar) }));
+  }
   ds.loanInterest = round2(ds.loanInterest);
   ds.loanRepay = round2(ds.loanRepay);
   ds.contracts = round2(ds.contracts);
@@ -322,4 +329,12 @@ export function clockText(state: SimState): string {
 
 function round2(v: number): number {
   return Math.round(v * 100) / 100;
+}
+
+/** Bonus for a happy day on levels 1–2: per served guest, at an average satisfaction of 70 % or more. */
+export function tipJar(state: SimState): number {
+  const ds = state.dayStats;
+  if (state.career.level > 2 || ds.satisfactionCount < 5) return 0;
+  if (ds.satisfactionSum / ds.satisfactionCount < CONFIG.tipJarMinSatisfaction) return 0;
+  return Math.round(ds.served * CONFIG.tipJarPerGuest);
 }

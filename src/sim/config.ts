@@ -8,6 +8,9 @@ export const CONFIG = {
   gridDepth: 16,
   /** Fraction of the purchase price refunded when selling. */
   sellRefund: 0.5,
+  /** Tip jar on levels 1–2 (P6a): € per served guest on a day with this average satisfaction. */
+  tipJarPerGuest: 2,
+  tipJarMinSatisfaction: 0.7,
   /** Cells per tick. */
   guestSpeed: 2 / S,
   staffSpeed: 2.6 / S,

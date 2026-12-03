@@ -39,7 +39,7 @@ describe('day cycle', () => {
     expect(r?.wages).toBe(s.staff.reduce((sum, m) => sum + m.wage, 0));
     expect(r?.rent).toBe(LOCATIONS[s.setup.location].rentPerDay);
     expect(r?.profit).toBeCloseTo(
-      (r?.revenue ?? 0) - (r?.foodCost ?? 0) - (r?.wages ?? 0) - (r?.rent ?? 0) - (r?.marketing ?? 0),
+      (r?.revenue ?? 0) + (r?.story ?? 0) - (r?.foodCost ?? 0) - (r?.wages ?? 0) - (r?.rent ?? 0) - (r?.marketing ?? 0),
       5,
     );
     expect(s.groups).toHaveLength(0);

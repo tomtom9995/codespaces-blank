@@ -7,6 +7,8 @@
 import { tableCount, levelInfo } from './career';
 import { applyCommand } from './commands';
 import { CONFIG } from './config';
+import { TICKS_PER_HOUR } from './calendar';
+import { TICKS_PER_SECOND } from './clock';
 import { moveBlocked } from './relocation';
 import { runTicks } from './sim';
 import { autoDecide } from './story';
@@ -40,8 +42,8 @@ function nearKitchen(s: SimState, set: 'set2' | 'set4', x: number, z: number): b
   );
 }
 
-/** Morning decisions of the bot. */
-function morning(s: SimState): void {
+/** Morning decisions of the bot (also used hourly by the pace measurement). */
+export function morning(s: SimState): void {
   const reserve = 600;
   // More tables while there is money and room under the level limit.
   for (let tries = 0; tries < 3; tries++) {
@@ -113,4 +115,32 @@ export function autoplay(s: SimState, days: number): DayLog[] {
     if (s.phase === 'report') applyCommand(s, { type: 'startDay' });
   }
   return log;
+}
+
+/**
+ * Pace measurement (P6a): a player who buys as soon as something sensible is
+ * affordable. Checks every in-game hour and records the real time (seconds at
+ * 1× speed) of every purchase in the first `days` days.
+ */
+export function purchaseTimes(s: SimState, days: number): number[] {
+  const times: number[] = [];
+  let elapsed = 0;
+  const owned = () => s.objects.length + s.staff.length;
+  const tryBuy = () => {
+    const before = owned();
+    const cash = s.cash;
+    morning(s);
+    if (owned() > before && s.cash < cash) times.push(Math.round(elapsed / TICKS_PER_SECOND));
+  };
+  for (let d = 0; d < days && s.phase !== 'gameOver'; d++) {
+    tryBuy();
+    for (let i = 0; i < FULL_DAY * 2 && s.phase === 'running'; i++) {
+      if (s.story.pending) autoDecide(s);
+      runTicks(s, 1);
+      elapsed++;
+      if (s.dayTick % TICKS_PER_HOUR === 0) tryBuy();
+    }
+    if (s.phase === 'report') applyCommand(s, { type: 'startDay' });
+  }
+  return times;
 }

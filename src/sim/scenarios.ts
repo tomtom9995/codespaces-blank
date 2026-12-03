@@ -9,6 +9,7 @@ import { addToMenu, learnRecipe } from './menu';
 import { generateCandidates, hireStaff } from './staff';
 import { DEFAULT_SETUP, SMALL_ROOM, createSimState, type RestaurantSetup, type SimState } from './state';
 import { placeObject, placeSet } from './world';
+import { openingBuzz } from './story';
 
 function placer(s: SimState) {
   return (type: ObjectType, x: number, z: number, rot: Rotation = 0) => {
@@ -47,6 +48,9 @@ export function createNewGame(seed: number, setup: RestaurantSetup = DEFAULT_SET
   placeFixtures(s);
   s.regulars = createRegulars(s);
   s.cash = LOCATIONS[setup.location].startCash;
+  openingBuzz(s);
+  // Opening night: the first day is a short evening (17–23 h), regular hours from day 2 (P6a).
+  s.hours = { open: 17, close: s.nextHours.close };
   generateCandidates(s);
   generateReservations(s);
   return s;

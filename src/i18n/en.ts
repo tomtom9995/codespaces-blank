@@ -1795,6 +1795,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Berühmte Köche locken Gäste an (bis +15 %).': 'Famous cooks draw guests (up to +15 %).',
   'Ruhm wächst mit sehr guten Tellern des Signature-Gerichts.': 'Fame grows with excellent plates of the signature dish.',
   'Signature-Gericht von {name}': 'Signature dish of {name}',
+  'Trinkgeldglas für einen guten Tag: {n}': 'Tip jar for a good day: {n}',
   '{name} von {outlet} isst heute angeblich bei dir. {quirk} Das Urteil hängt davon ab, wie zufrieden deine Gäste heute sind.': '{name} from {outlet} is said to be eating at yours today. {quirk} The verdict depends on how happy your guests are today.',
   'Stadtgerede': 'Town gossip',
   '🎲 Andere Namen': '🎲 Other names',
