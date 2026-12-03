@@ -481,6 +481,7 @@ export const THEMES: Readonly<Record<ThemeId, { name: string; icon: string; desc
 export const THEME_IDS: ThemeId[] = ['landhaus', 'modern', 'retro', 'nacht'];
 
 // ---------------------------------------------------------------- Names
+// Names stay as they are in every language (i18n-keep-start).
 export const FIRST_NAMES = [
   'Anna', 'Ben', 'Clara', 'David', 'Elif', 'Finn', 'Greta', 'Hakan', 'Ida', 'Jonas', 'Kira', 'Luca',
   'Mara', 'Niklas', 'Olga', 'Paul', 'Rosa', 'Sami', 'Tilda', 'Umut', 'Vera', 'Wim', 'Yara', 'Zoe',
@@ -498,3 +499,4 @@ export const NAME_SUGGESTIONS: Record<CuisineId, string[]> = {
   asian: ['Wok & Roll', 'Nudelhaus Mei', 'Bambusgarten'],
   french: ['Bistro Lumière', 'Chez Margot', 'Le Petit Coin'],
 };
+// i18n-keep-end

@@ -477,7 +477,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P0c | Audit-Maßnahmen | Maßnahmen aus `docs/design-audit.md` umsetzen (ggf. mehrere PRs, z. B. Kartenzahlung als Ereignis) |
 | [x] P1a | Layout-Test | Screenshots iPhone hoch / iPad quer / Mac-Fenster, Erkennung überlappender, abgeschnittener oder herausragender Bedienelemente, schlägt im CI fehl |
 | [x] P1b | Textregel + Text-Check | Regel in CLAUDE.md; Check meldet verdächtige UI-Texte („sollte“, TODO, Claude, Platzhalter, überlange Buttons) |
-| [~] P1c | Sprachdateien de/en | Alle Texte in Sprachdateien, kein fest verdrahteter Text; Sprachwahl |
+| [x] P1c | Sprachdateien de/en | Alle Texte in Sprachdateien, kein fest verdrahteter Text; Sprachwahl |
 | [ ] P2a | Icon-Set | Emojis durch einheitliches, lizenzfreies Icon-Set ersetzen |
 | [ ] P2b | Spiel-Look | Eigene Spielschrift, gestaltete Panels (Papier/Holz/Kreide), Buttons mit Zuständen und Animation, Lesbarkeit (aus B20) |
 | [ ] P2c | Querformat | Vollwertiges Layout für iPad quer und Mac |
@@ -1161,3 +1161,12 @@ Danach (bestehender Backlog)
   - Logik prüft keine Texte mehr: Umzug-Fehler über eigene Bedingungen statt `startsWith('Zu wenig')`.
 - **Zahlen:** `num()` und `euro()` in `src/i18n` ersetzen `toFixed().replace('.', ',')` und `toLocaleString('de-DE')` (Bewertung „3.0“, Preise „€6“).
 - **Offen (P1c-3):** Ereignisse und Handlungsstränge (`story.ts`, ≈ 450 Texte), Vorlesen (`voice.ts`, englische Stimme); danach Browsersprache automatisch (`AUTO_DETECT`).
+
+**P1c-3 erledigt – P1c abgeschlossen:** Ereignisse und Handlungsstränge (`story.ts`, 504 Texte) übersetzt.
+- **Vorlesen** spricht in der gewählten Sprache (englische Stimme, Stammgast-Wünsche: „I'd like …, please!“).
+- **Browsersprache:** Wer nichts gewählt hat, bekommt Englisch, wenn der Browser nicht auf Deutsch steht (`AUTO_DETECT`). Deutsch bleibt für deutsche Browser.
+- **Texttest** prüft jetzt auch `src/sim` (Namenslisten ausgenommen über `i18n-keep-start/end`).
+- **CI:** zusätzlicher Layout-Check auf Englisch fürs iPhone.
+- **Hinweis-Chip** oben links endet jetzt vor der Tempo-Leiste. Längere englische Texte liefen vorher in die Leiste hinein.
+- **Regeln** in CLAUDE.md, Abschnitt „Sprachen (i18n)“.
+- **Bewusst nicht übersetzt:** Debug-Anzeige (`?debug=1`), Personen- und Lokalnamen.

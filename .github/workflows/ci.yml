@@ -29,6 +29,8 @@ jobs:
         run: npm run build
       - name: Layout check (phone, tablet, desktop)
         run: npm run layout
+      - name: Layout check in English (phone)
+        run: npm run layout -- --only iphone --lang en
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

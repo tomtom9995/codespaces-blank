@@ -1,4 +1,5 @@
 import { getPref, setPref } from '../app/save';
+import { getLang, locale, t } from '../i18n';
 
 export type Speaker = 'narrator' | 'guest' | 'host';
 
@@ -22,15 +23,15 @@ export class Voice {
   }
 
   get label(): string {
-    if (!this.supported) return '🗣️ Vorlesen: nicht verfügbar';
-    return this.enabled ? '🗣️ Vorlesen: an' : '🤐 Vorlesen: aus';
+    if (!this.supported) return t('🗣️ Vorlesen: nicht verfügbar');
+    return this.enabled ? t('🗣️ Vorlesen: an') : t('🤐 Vorlesen: aus');
   }
 
   toggle(): void {
     if (!this.supported) return;
     this.enabled = !this.enabled;
     setPref('speech', this.enabled ? 'on' : 'off');
-    if (this.enabled) this.say('Vorlesen ist an.', 'narrator');
+    if (this.enabled) this.say(t('Vorlesen ist an.'), 'narrator');
     else this.stop();
   }
 
@@ -38,7 +39,7 @@ export class Voice {
   private pick(): SpeechSynthesisVoice | null {
     if (this.voice) return this.voice;
     const voices = window.speechSynthesis.getVoices();
-    this.voice = voices.find((v) => v.lang === 'de-DE') ?? voices.find((v) => v.lang.startsWith('de')) ?? null;
+    this.voice = voices.find((v) => v.lang === locale()) ?? voices.find((v) => v.lang.startsWith(getLang())) ?? null;
     return this.voice;
   }
 
@@ -48,7 +49,7 @@ export class Voice {
     try {
       if (!queue) window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(clean(text));
-      u.lang = 'de-DE';
+      u.lang = locale();
       const v = this.pick();
       if (v) u.voice = v;
       u.pitch = ROLE[who].pitch;
