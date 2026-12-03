@@ -31,6 +31,8 @@ jobs:
         run: npm run layout
       - name: Layout check in English (phone)
         run: npm run layout -- --only iphone --lang en
+      - name: Layout check with large text (phone)
+        run: npm run layout -- --only iphone --text large
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

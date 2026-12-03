@@ -479,7 +479,7 @@ Der Auftrag steht wörtlich im Anhang „Phase-2-Auftrag“ und ist bei Unklarhe
 | [x] P1b | Textregel + Text-Check | Regel in CLAUDE.md; Check meldet verdächtige UI-Texte („sollte“, TODO, Claude, Platzhalter, überlange Buttons) |
 | [x] P1c | Sprachdateien de/en | Alle Texte in Sprachdateien, kein fest verdrahteter Text; Sprachwahl |
 | [x] P2a | Icon-Set | Emojis durch einheitliches, lizenzfreies Icon-Set ersetzen |
-| [ ] P2b | Spiel-Look | Eigene Spielschrift, gestaltete Panels (Papier/Holz/Kreide), Buttons mit Zuständen und Animation, Lesbarkeit (aus B20) |
+| [~] P2b | Spiel-Look | Eigene Spielschrift, gestaltete Panels (Papier/Holz/Kreide), Buttons mit Zuständen und Animation, Lesbarkeit (aus B20) |
 | [ ] P2c | Querformat | Vollwertiges Layout für iPad quer und Mac |
 | [ ] P2d | Touch-Steuerung | Verschieben/Zoomen/Tippen zuverlässig, keine verschluckten Gesten, kein versehentliches Auswählen; Gesten-Tests |
 | [ ] P2e | Maus & Tastatur | Eingabeart automatisch erkennen (Wechsel zur Laufzeit), Maus (Ziehen, Rad, Rechtsklick), Tastatur (WASD, +/-, Leertaste, 1–4, Esc, Kürzel), Hilfe-Seite je Eingabeart, Tests |
@@ -532,7 +532,7 @@ Reihenfolge = Priorität. Jeder Schritt: umsetzen, `npm run check` + `npm run bu
 | [⏸] B17 | Bestseller & Ladenhüter | Speisekarte zeigt Verkäufe der letzten 7 Tage je Gericht, Marge und Tipp (rauswerfen/Preis anpassen) |
 | [⏸] B18 | Wochen-Herausforderungen | Jede Woche eine kleine Aufgabe (z. B. 0 verlorene Gäste an einem Tag) mit Belohnung (Geld/Ruf) |
 | [⏸] B19 | Geführter Start | Die ersten 3 Tage als kleine Missionskette (Tisch stellen, Preis anpassen, Tagesgericht …) mit Häkchen |
-| [⏸] B20 | Lesbarkeit | Option „Große Schrift“ und kontrastreichere Texte für kleine Handys |
+| [x] B20 | Lesbarkeit | Option „Große Schrift“ und kontrastreichere Texte für kleine Handys |
 | [ ] S4b | KI-Stimmen | wartet auf Nutzer (Kosten, API-Schlüssel, Proxy) – überspringen |
 
 ## Neue Nutzerwünsche (Dezember 2026) – nächste Pakete
@@ -1178,3 +1178,11 @@ Danach (bestehender Backlog)
 - **3D-Schilder** (Canvas) nutzen dieselbe Schrift (`CANVAS_FONT`). Das Spiel lädt sie vor dem ersten Bild (`loadIcons()`).
 - **Bewusst Systemschrift:** einfache Zeichen wie Pfeile, ✓, ✕ und ★ kommen weiter aus der normalen Schrift (`TEXT_SYMBOLS` im Test).
 - **Nebenbei:** Die Schilder in der 3D-Szene (Lager, Terrasse, Biergarten, Keller, „Bitte warten“) und die Ladeschritte sind übersetzt. Der Texttest prüft jetzt auch `src/render`.
+
+**P2b-1 erledigt – Schrift, Knöpfe, Panels, große Schrift:**
+- **Spielschrift: Nunito** (SIL Open Font License 1.1, variable Stärke, aus `@fontsource-variable/nunito`). Sie ist rund, freundlich und auch klein gut lesbar. Die Schrift liegt im Projekt, Vite bündelt sie. Auch die 3D-Schilder nutzen sie (`CANVAS_FONT`).
+- **Knöpfe:** feste Unterkante, die beim Drücken einsinkt. Dazu Hover am Mac, Fokusrahmen für die Tastatur, deutlich ausgegraut wenn gesperrt und ein kurzer „Pop“ beim Aktivieren. Mit „Bewegung reduzieren“ entfallen die Animationen.
+- **Panels:** Papier mit Rand und eine Holzleiste als Kopf, auf der der Titel steht. Panels gleiten herein, Dialoge springen sanft auf.
+- **Lesbarkeit (B20):** Optionen › „🔤 Schrift: groß“ vergrößert die ganze Oberfläche um 15 % (`zoom`), dunkelt die Schriftfarbe ab und macht die Panels deckend. `?text=large` erzwingt das. Der Layout-Check prüft es im CI.
+- **Fehler behoben:** Zehn Regeln der Form `font: 700 14px/1 inherit` waren ungültig und wurden vom Browser verworfen. Knöpfe hatten deshalb die Standardschrift des Browsers (13,3 px). Jetzt gelten die gemeinten Größen.
+- **Offen (P2b-2):** Kreidetafel-Look für die Speisekarte, gestaltete Reiter und Listen, HUD-Chips im selben Stil.
