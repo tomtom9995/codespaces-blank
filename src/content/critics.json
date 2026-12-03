@@ -1,0 +1,98 @@
+[
+  {
+    "id": "henriette",
+    "name": "Henriette Kahl",
+    "outlet": {
+      "de": "dem Stadtanzeiger",
+      "en": "the City Gazette"
+    },
+    "quirk": {
+      "de": "Bestellt grundsätzlich das, was niemand bestellt.",
+      "en": "Always orders the one thing nobody orders."
+    },
+    "rave": {
+      "de": "Stadtanzeiger: „Ein Juwel!“ – glänzende Kritik von Henriette Kahl",
+      "en": "City Gazette: “A gem!” – glowing review by Henriette Kahl"
+    },
+    "fair": {
+      "de": "Stadtanzeiger: „Solide Küche, nette Atmosphäre.“",
+      "en": "City Gazette: “Solid cooking, pleasant atmosphere.”"
+    },
+    "pan": {
+      "de": "Stadtanzeiger: Verriss – „Lange Wartezeiten, mäßiges Essen.“",
+      "en": "City Gazette: scathing – “Long waits, mediocre food.”"
+    }
+  },
+  {
+    "id": "bruno",
+    "name": "Bruno Sterz",
+    "outlet": {
+      "de": "dem Feinschmecker-Magazin",
+      "en": "Gourmet Magazine"
+    },
+    "quirk": {
+      "de": "Isst nur mit seinem eigenen Silberbesteck.",
+      "en": "Eats only with his own silver cutlery."
+    },
+    "rave": {
+      "de": "Feinschmecker-Magazin: „Hier wird mit Herz gekocht.“",
+      "en": "Gourmet Magazine: “Cooking with heart.”"
+    },
+    "fair": {
+      "de": "Feinschmecker-Magazin: „Ordentlich, aber ohne Überraschung.“",
+      "en": "Gourmet Magazine: “Decent, but no surprises.”"
+    },
+    "pan": {
+      "de": "Feinschmecker-Magazin: „Ich habe Besseres im Zug gegessen.“",
+      "en": "Gourmet Magazine: “I’ve eaten better on a train.”"
+    }
+  },
+  {
+    "id": "lou",
+    "name": "Lou Martens",
+    "outlet": {
+      "de": "dem Stadtradio",
+      "en": "City Radio"
+    },
+    "quirk": {
+      "de": "Beschreibt jedes Gericht live in der Morgensendung.",
+      "en": "Describes every dish live on the breakfast show."
+    },
+    "rave": {
+      "de": "Stadtradio: „Mein neues Lieblingslokal – geht da hin!“",
+      "en": "City Radio: “My new favourite place – go there!”"
+    },
+    "fair": {
+      "de": "Stadtradio: „Kann man machen.“",
+      "en": "City Radio: “You could do worse.”"
+    },
+    "pan": {
+      "de": "Stadtradio: „Einmal und nie wieder.“",
+      "en": "City Radio: “Once and never again.”"
+    }
+  },
+  {
+    "id": "ada",
+    "name": "Ada Winter",
+    "outlet": {
+      "de": "der Sonntagszeitung",
+      "en": "the Sunday paper"
+    },
+    "quirk": {
+      "de": "Kommt mit Hut und Sonnenbrille. Alle erkennen sie trotzdem.",
+      "en": "Comes in a hat and sunglasses. Everyone recognises her anyway."
+    },
+    "rave": {
+      "de": "Sonntagszeitung: „Ein Juwel!“ – glänzende Kritik",
+      "en": "Sunday paper: “A gem!” – glowing review"
+    },
+    "fair": {
+      "de": "Sonntagszeitung: „Solide Küche, nette Atmosphäre.“",
+      "en": "Sunday paper: “Solid cooking, pleasant atmosphere.”"
+    },
+    "pan": {
+      "de": "Sonntagszeitung: Verriss – „Lange Wartezeiten, mäßiges Essen.“",
+      "en": "Sunday paper: scathing – “Long waits, mediocre food.”"
+    }
+  }
+]

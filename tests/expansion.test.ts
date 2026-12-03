@@ -64,6 +64,7 @@ describe('calendar and opening hours', () => {
 
   it('new hours apply the next day and change the day length and wages', () => {
     const s = createNewGame(2);
+    s.hours = { ...s.nextHours }; // skip the short opening night
     expect(dayLengthTicks(s)).toBe(12 * TICKS_PER_HOUR);
     expect(applyCommand(s, { type: 'setHours', open: 9, close: 25 }).ok).toBe(true);
     expect(dayLengthTicks(s)).toBe(12 * TICKS_PER_HOUR);

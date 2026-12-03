@@ -1,6 +1,7 @@
 import { CHAIN_NAME } from '../sim/chain';
 import { t } from '../i18n';
-import { imageTarget, wishText } from '../sim/regulars';
+import { imageTarget, regularStory, wishText } from '../sim/regulars';
+import { todaysGossip } from '../sim/gossip';
 import { computeNeeds } from '../sim/advisor';
 import { LOCATIONS, SEGMENTS } from '../sim/content';
 import { GOALS } from '../sim/goals';
@@ -106,6 +107,13 @@ export function mountCheckPanel(root: HTMLElement) {
       );
       content.append(rival);
     }
+    // Town gossip of the day (P5c).
+    content.append(el('div', 'section-title', t('Stadtgerede')));
+    for (const g of todaysGossip(s)) {
+      const q = el('div', 'voice');
+      q.append(el('span', 'voice-icon', '🗣'), el('span', '', g));
+      content.append(q);
+    }
     const mods = activeModifiers(s);
     content.append(el('div', 'section-title', t('Laufende Effekte')));
     if (mods.length === 0) content.append(el('div', 'empty-hint', t('Keine.')));
@@ -162,6 +170,7 @@ export function mountCheckPanel(root: HTMLElement) {
       const daysLeft = r.wish ? Math.max(0, 7 - (s.day - r.wish.since)) : 0;
       row.append(
         el('div', 'row-title', `${r.icon} ${r.name}`),
+        ...(regularStory(r) ? [el('div', 'row-sub', regularStory(r))] : []),
         el('div', 'row-sub', t('Treue {loyalty}{loyalty2}', { loyalty: '❤'.repeat(r.loyalty), loyalty2: '🤍'.repeat(5 - r.loyalty) })),
         el('div', `row-sub${r.wish ? ' wish' : ''}`, `${r.wish ? '💭 ' : '😊 '}${wishText(s, r)}${r.wish ? t(' · noch {daysLeft} Tage', { daysLeft }) : ''}`),
       );
@@ -201,7 +210,7 @@ export function mountCheckPanel(root: HTMLElement) {
   const render = (s: SimState) => {
     sim = s;
     const needs = tab === 'check' ? computeNeeds(s).map((n) => Math.round(n.value * 20)).join() : '';
-    const key = `${tab}|${needs}|${s.feedback.length}:${s.feedback[0]?.text ?? ''}|${s.goals.length}|${s.reservations.map((r) => r.status).join()}|${Math.round(s.story.reputation)}|${s.story.log.length}|${s.story.modifiers.length}|${s.regulars.map((r) => `${r.loyalty}${r.wish?.since ?? ''}`).join()}|${Math.round(s.story.image * 50)}|${s.chain.stage}${Math.round(s.chain.strength)}${s.chain.outlets}`;
+    const key = `${tab}|${s.day}|${needs}|${s.feedback.length}:${s.feedback[0]?.text ?? ''}|${s.goals.length}|${s.reservations.map((r) => r.status).join()}|${Math.round(s.story.reputation)}|${s.story.log.length}|${s.story.modifiers.length}|${s.regulars.map((r) => `${r.loyalty}${r.wish?.since ?? ''}`).join()}|${Math.round(s.story.image * 50)}|${s.chain.stage}${Math.round(s.chain.strength)}${s.chain.outlets}`;
     if (key === lastKey) return;
     lastKey = key;
     bar.set(tab);

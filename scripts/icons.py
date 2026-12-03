@@ -29,7 +29,7 @@ def is_symbol(cp: int) -> bool:
 
 def used_code_points() -> set[int]:
     cps: set[int] = set()
-    files = list((ROOT / 'src').rglob('*.ts')) + [ROOT / 'index.html']
+    files = list((ROOT / 'src').rglob('*.ts')) + list((ROOT / 'src/content').glob('*.json')) + [ROOT / 'index.html']
     for f in files:
         for ch in f.read_text(encoding='utf-8'):
             if is_symbol(ord(ch)):

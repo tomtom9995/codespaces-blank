@@ -1,0 +1,254 @@
+[
+  {
+    "when": "any",
+    "text": {
+      "de": "Am Brunnen erzählt man sich, dass der Bürgermeister heimlich Ketchup auf alles tut.",
+      "en": "At the fountain they say the mayor secretly puts ketchup on everything."
+    }
+  },
+  {
+    "when": "any",
+    "text": {
+      "de": "Die Bäckerin von gegenüber behauptet, sie habe dein Rezept für Brot erraten. Hat sie nicht.",
+      "en": "The baker across the street claims she guessed your bread recipe. She didn’t."
+    }
+  },
+  {
+    "when": "any",
+    "text": {
+      "de": "Im Bus hat jemand dein Lokal empfohlen – an einen Touristen, der eigentlich zum Bahnhof wollte.",
+      "en": "Someone on the bus recommended your place – to a tourist who actually wanted the station."
+    }
+  },
+  {
+    "when": "any",
+    "text": {
+      "de": "Der Postbote macht seine Pause neuerdings vor deinem Fenster. Zufall?",
+      "en": "The postman now takes his break right outside your window. Coincidence?"
+    }
+  },
+  {
+    "when": "any",
+    "text": {
+      "de": "Der Taubenzüchter vom Marktplatz sagt, seine Tauben mögen deine Brösel am liebsten.",
+      "en": "The pigeon fancier from the market square says his pigeons like your crumbs best."
+    }
+  },
+  {
+    "when": "any",
+    "text": {
+      "de": "Im Friseursalon wird über deine Speisekarte diskutiert. Hitziger als über Politik.",
+      "en": "At the hairdresser’s, people argue about your menu. More heatedly than about politics."
+    }
+  },
+  {
+    "when": "any",
+    "text": {
+      "de": "Die Stadtbibliothek hat ein Kochbuch-Regal eröffnet. Die Hälfte ist ausgeliehen – von deinem Personal.",
+      "en": "The library opened a cookbook shelf. Half the books are on loan – to your staff."
+    }
+  },
+  {
+    "when": "any",
+    "text": {
+      "de": "Ein Rentner zählt jeden Abend die Gäste, die bei dir rein- und rausgehen. Er führt Buch.",
+      "en": "A pensioner counts your guests coming and going every evening. He keeps a ledger."
+    }
+  },
+  {
+    "when": "highRating",
+    "text": {
+      "de": "Man sagt, ohne Reservierung kommt man bei dir bald nicht mehr rein.",
+      "en": "People say you’ll soon need a booking to get a table at yours."
+    }
+  },
+  {
+    "when": "highRating",
+    "text": {
+      "de": "Im Rathaus hängt ein Zeitungsartikel über dich. Jemand hat ein Herz drangemalt.",
+      "en": "A newspaper article about you hangs in the town hall. Someone drew a heart on it."
+    }
+  },
+  {
+    "when": "highRating",
+    "text": {
+      "de": "Zwei Studenten haben gewettet, wer zuerst alle Gerichte deiner Karte probiert hat.",
+      "en": "Two students bet on who will try every dish on your menu first."
+    }
+  },
+  {
+    "when": "highRating",
+    "text": {
+      "de": "Die Konkurrenz schickt angeblich Spione. Sie bestellen immer das Tagesgericht.",
+      "en": "Rivals are said to send spies. They always order the daily special."
+    }
+  },
+  {
+    "when": "lowRating",
+    "text": {
+      "de": "Beim Metzger hieß es, bei dir warte man länger als beim Amt.",
+      "en": "At the butcher’s they said you wait longer at yours than at the town office."
+    }
+  },
+  {
+    "when": "lowRating",
+    "text": {
+      "de": "Eine Nachbarin meint, früher sei hier mehr los gewesen. Sie meint das Jahr 1987.",
+      "en": "A neighbour says it used to be busier here. She means the year 1987."
+    }
+  },
+  {
+    "when": "lowRating",
+    "text": {
+      "de": "Jemand hat „Probiert doch mal was Neues“ an deine Tafel geschrieben. Mit Kreide, immerhin.",
+      "en": "Someone wrote “Try something new” on your board. In chalk, at least."
+    }
+  },
+  {
+    "when": "chain",
+    "text": {
+      "de": "Bei „Tellerwerk“ gibt es jetzt eine App. Man bekommt Punkte fürs Warten.",
+      "en": "“PlateWorks” has an app now. You get points for waiting."
+    }
+  },
+  {
+    "when": "chain",
+    "text": {
+      "de": "Die Neonschilder von „Tellerwerk“ sind so hell, dass die Nachbarn Vorhänge gekauft haben.",
+      "en": "The “PlateWorks” neon signs are so bright the neighbours bought curtains."
+    }
+  },
+  {
+    "when": "chain",
+    "text": {
+      "de": "Ein Tellerwerk-Mitarbeiter isst in der Mittagspause heimlich bei dir. In Zivil.",
+      "en": "A PlateWorks employee secretly eats at yours on lunch breaks. In plain clothes."
+    }
+  },
+  {
+    "when": "chain",
+    "text": {
+      "de": "Angeblich schmecken bei „Tellerwerk“ alle Gerichte gleich. Sogar der Nachtisch.",
+      "en": "Supposedly every dish at “PlateWorks” tastes the same. Even dessert."
+    }
+  },
+  {
+    "when": "chainGone",
+    "text": {
+      "de": "Wo „Tellerwerk“ war, eröffnet jetzt ein Blumenladen. Die Stadt atmet auf.",
+      "en": "Where “PlateWorks” used to be, a flower shop is opening. The town breathes a sigh of relief."
+    }
+  },
+  {
+    "when": "chainGone",
+    "text": {
+      "de": "Viktor Hahn soll versetzt worden sein. Nach Bielefeld.",
+      "en": "Viktor Hahn has reportedly been transferred. To a very small town."
+    }
+  },
+  {
+    "when": "contestWin",
+    "text": {
+      "de": "Dein Pokal steht im Fenster. Kinder drücken sich die Nasen daran platt.",
+      "en": "Your trophy stands in the window. Kids press their noses against the glass."
+    }
+  },
+  {
+    "when": "contestWin",
+    "text": {
+      "de": "Ein Kochschüler hat dein Siegergericht nachgekocht. Es war nicht dasselbe, sagt er selbst.",
+      "en": "A culinary student recreated your winning dish. It wasn’t the same, he admits."
+    }
+  },
+  {
+    "when": "erna",
+    "text": {
+      "de": "Erna erzählt im Seniorentreff von dir. Jeden Dienstag, ausführlich.",
+      "en": "Erna talks about you at the seniors’ club. Every Tuesday, at length."
+    }
+  },
+  {
+    "when": "erna",
+    "text": {
+      "de": "Ernas Freundinnen planen einen Ausflug zu dir. Mit Bus und Sekt.",
+      "en": "Erna’s friends are planning a trip to your place. With a coach and bubbly."
+    }
+  },
+  {
+    "when": "summer",
+    "text": {
+      "de": "Am Badesee reden alle von deinem Eis. Du hast gar kein Eis.",
+      "en": "At the lake everyone talks about your ice cream. You don’t even serve ice cream."
+    }
+  },
+  {
+    "when": "summer",
+    "text": {
+      "de": "Die Stadt verteilt Sonnenschirme. Deiner ist der einzige, der nicht wegfliegt.",
+      "en": "The town hands out parasols. Yours is the only one that doesn’t blow away."
+    }
+  },
+  {
+    "when": "winter",
+    "text": {
+      "de": "Der Weihnachtsmann vom Kaufhaus wärmt sich nach Feierabend bei dir auf.",
+      "en": "The department store Santa warms up at your place after work."
+    }
+  },
+  {
+    "when": "winter",
+    "text": {
+      "de": "Im Winter, sagt man, riecht die ganze Straße nach deiner Küche.",
+      "en": "In winter, they say, the whole street smells of your kitchen."
+    }
+  },
+  {
+    "when": "famousCook",
+    "text": {
+      "de": "Ein Fan hat sich ein Autogramm deines Kochs auf die Schürze geben lassen.",
+      "en": "A fan got your cook to sign their apron."
+    }
+  },
+  {
+    "when": "famousCook",
+    "text": {
+      "de": "Die Lokalzeitung will ein Porträt deines Kochs. Mit Foto, aber ohne Mütze.",
+      "en": "The local paper wants a portrait of your cook. With a photo, but without the hat."
+    }
+  },
+  {
+    "when": "rival",
+    "text": {
+      "de": "Beim „Goldenen Löffel“ gibt es jetzt Kerzen auf den Tischen. Man munkelt, wegen dir.",
+      "en": "The “Golden Spoon” now has candles on the tables. Rumour has it that’s because of you."
+    }
+  },
+  {
+    "when": "any",
+    "text": {
+      "de": "Die Musikschule probt nebenan. Deine Gäste klatschen manchmal mit.",
+      "en": "The music school rehearses next door. Your guests sometimes clap along."
+    }
+  },
+  {
+    "when": "any",
+    "text": {
+      "de": "Ein Hund wartet jeden Abend vor deiner Tür. Niemand weiß, wem er gehört.",
+      "en": "A dog waits outside your door every evening. Nobody knows whose it is."
+    }
+  },
+  {
+    "when": "any",
+    "text": {
+      "de": "Der Stadtrat streitet über neue Parkplätze vor deinem Lokal. Seit drei Jahren.",
+      "en": "The council is arguing about new parking outside your place. For three years now."
+    }
+  },
+  {
+    "when": "any",
+    "text": {
+      "de": "In der Schule schreiben Kinder Aufsätze über ihr Lieblingsessen. Drei nennen dein Lokal.",
+      "en": "Kids at school write essays about their favourite food. Three mention your restaurant."
+    }
+  }
+]

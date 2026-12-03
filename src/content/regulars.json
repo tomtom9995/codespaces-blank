@@ -1,0 +1,182 @@
+[
+  {
+    "id": "hilde",
+    "name": "Hilde Sommer",
+    "icon": "🧓",
+    "story": {
+      "de": "Kommt seit der Eröffnung jeden Mittwoch, bestellt immer dasselbe und erzählt jedes Mal, dass ihr Mann früher genauso gekocht hat.",
+      "en": "Has come every Wednesday since opening, always orders the same and tells you each time her husband used to cook just like that."
+    }
+  },
+  {
+    "id": "tobi",
+    "name": "Tobias Keller",
+    "icon": "🧑‍🎓",
+    "story": {
+      "de": "Schreibt an seiner Doktorarbeit, immer am Ecktisch, seit zwei Jahren. Kapitel drei handelt angeblich von deinem Kaffee.",
+      "en": "Has been writing his PhD at the corner table for two years. Chapter three is supposedly about your coffee."
+    }
+  },
+  {
+    "id": "greta",
+    "name": "Greta Wolf",
+    "icon": "🧑‍💼",
+    "story": {
+      "de": "Anwältin, isst in zwölf Minuten und hinterlässt immer ein Trinkgeld mit Notiz: „Weiter so.“",
+      "en": "A lawyer who eats in twelve minutes and always leaves a tip with a note: “Keep it up.”"
+    }
+  },
+  {
+    "id": "ali",
+    "name": "Ali Yilmaz",
+    "icon": "🧑‍🦱",
+    "story": {
+      "de": "Taxifahrer, kennt jeden in der Stadt und schickt dir Fahrgäste, wenn sie nach einem guten Lokal fragen.",
+      "en": "A taxi driver who knows everyone in town and sends you passengers when they ask for a good place."
+    }
+  },
+  {
+    "id": "ines",
+    "name": "Ines Roth",
+    "icon": "🧑‍🎨",
+    "story": {
+      "de": "Malt Porträts von Gästen auf Servietten. Zwei hängen schon bei dir an der Wand.",
+      "en": "Draws guests’ portraits on napkins. Two of them already hang on your wall."
+    }
+  },
+  {
+    "id": "walter",
+    "name": "Walter Graf",
+    "icon": "🧓",
+    "story": {
+      "de": "Pensionierter Schuldirektor. Prüft die Rechtschreibung deiner Speisekarte und gibt Noten.",
+      "en": "A retired headmaster. Proofreads your menu and gives it grades."
+    }
+  },
+  {
+    "id": "nele",
+    "name": "Nele Brandt",
+    "icon": "🧑‍🦰",
+    "story": {
+      "de": "Hebamme mit Nachtschichten. Kommt zum Frühstück, wenn alle anderen zum Abendessen gehen.",
+      "en": "A midwife on night shifts. Comes for breakfast when everyone else comes for dinner."
+    }
+  },
+  {
+    "id": "jo",
+    "name": "Jo Hartmann",
+    "icon": "🧑‍🎤",
+    "story": {
+      "de": "Spielt in einer Band, die nie auftritt. Bezahlt manchmal mit selbst gebrannten CDs.",
+      "en": "Plays in a band that never performs. Sometimes pays with home-burned CDs."
+    }
+  },
+  {
+    "id": "rosa",
+    "name": "Rosa Peters",
+    "icon": "🧓",
+    "story": {
+      "de": "Hat 40 Jahre in einer Großküche gearbeitet und gibt deinem Koch ungefragt Tipps. Gute.",
+      "en": "Worked 40 years in a big canteen and gives your cook unsolicited tips. Good ones."
+    }
+  },
+  {
+    "id": "karim",
+    "name": "Karim Nowak",
+    "icon": "🧑‍💼",
+    "story": {
+      "de": "Vertreter für Staubsauger. Hat hier sein bestes Geschäft gemacht – mit dem Wirt von nebenan.",
+      "en": "A vacuum cleaner salesman. Closed his best deal here – with the landlord next door."
+    }
+  },
+  {
+    "id": "lena",
+    "name": "Lena Fuchs",
+    "icon": "🧑‍🎓",
+    "story": {
+      "de": "Studiert Ernährungswissenschaft und zählt heimlich Kalorien. Bestellt trotzdem jedes Mal Dessert.",
+      "en": "Studies nutrition and secretly counts calories. Still orders dessert every time."
+    }
+  },
+  {
+    "id": "otto",
+    "name": "Otto Iversen",
+    "icon": "🧓",
+    "story": {
+      "de": "Ehemaliger Seemann. Sitzt am Fenster, damit er „das Wetter im Blick“ hat.",
+      "en": "A former sailor. Sits by the window to “keep an eye on the weather”."
+    }
+  },
+  {
+    "id": "mira",
+    "name": "Mira Engel",
+    "icon": "🧑‍🦰",
+    "story": {
+      "de": "Plant seit einem Jahr ihre Hochzeit bei dir. Der Bräutigam weiß noch nichts davon.",
+      "en": "Has been planning her wedding at your place for a year. The groom doesn’t know yet."
+    }
+  },
+  {
+    "id": "felix",
+    "name": "Felix Dietz",
+    "icon": "🧑‍🦱",
+    "story": {
+      "de": "Koch in einem Hotel. Isst an freien Tagen bei dir, „um mal bedient zu werden“.",
+      "en": "A hotel cook. Eats at yours on days off “to be served for once”."
+    }
+  },
+  {
+    "id": "erika",
+    "name": "Erika Voigt",
+    "icon": "🧓",
+    "story": {
+      "de": "Hat für jede Jahreszeit einen eigenen Hut und für jeden Hut ein Lieblingsgericht.",
+      "en": "Has a hat for every season and a favourite dish for every hat."
+    }
+  },
+  {
+    "id": "sami",
+    "name": "Sami Ochs",
+    "icon": "🧑‍🎓",
+    "story": {
+      "de": "Schreibt Restaurantkritiken für die Schülerzeitung. Du hast bisher zwei Sterne. Von zwei.",
+      "en": "Writes restaurant reviews for the school paper. So far you have two stars. Out of two."
+    }
+  },
+  {
+    "id": "vera",
+    "name": "Vera Ulrich",
+    "icon": "🧑‍💼",
+    "story": {
+      "de": "Bürgermeisterin a. D. Kennt alle Geschichten der Stadt und erzählt sie nur Stammgästen.",
+      "en": "A former mayor. Knows all the town’s stories and tells them only to regulars."
+    }
+  },
+  {
+    "id": "paul",
+    "name": "Paul Ziegler",
+    "icon": "🧑‍🎨",
+    "story": {
+      "de": "Fotograf. Hat dein Lokal für einen Kalender fotografiert, Monat März.",
+      "en": "A photographer. Took your restaurant’s picture for a calendar – the month of March."
+    }
+  },
+  {
+    "id": "yara",
+    "name": "Yara Conti",
+    "icon": "🧑‍🦰",
+    "story": {
+      "de": "Kommt mit ihren drei Kindern, die jedes Mal etwas anderes wollen. Sie lächelt trotzdem.",
+      "en": "Comes with her three kids, who want something different every time. She smiles anyway."
+    }
+  },
+  {
+    "id": "wim",
+    "name": "Wim Jung",
+    "icon": "🧓",
+    "story": {
+      "de": "Spielt jeden Donnerstag Schach mit sich selbst und verliert absichtlich gegen den Nachtisch.",
+      "en": "Plays chess against himself every Thursday and deliberately loses to dessert."
+    }
+  }
+]

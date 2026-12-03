@@ -17,7 +17,7 @@ import { formatHour, hourOfDay } from './calendar';
 import { tableNumberOf } from './tables';
 import { computeSeating, objectById } from './world';
 import { trackLoad } from './load';
-import { cookQuality, cookSpeed, newProfile, profileFor, recordCooking, type CookProfile } from './cooks';
+import { cookFor, cookQuality, cookSpeed, newProfile, recordCooking, type CookProfile } from './cooks';
 
 const WAITER_TASKS = ['serve', 'seat', 'collect', 'takeOrder', 'clean'] as const;
 const COOK_TASKS = ['cook'] as const;
@@ -54,13 +54,16 @@ export function generateCandidates(state: SimState): void {
     for (let i = 0; i < 2; i++) {
       const skill = rollSkill(state);
       const id = state.nextId++;
+      const name = randomName(state);
+      // Cooks come from the content pool with a name and a story (P5b).
+      const c = role === 'cook' ? cookFor(state, id) : null;
       state.candidates.push({
         id,
         role,
-        name: randomName(state),
+        name: c?.name ?? name,
         skill,
         wage: Math.round(fairWage(role, skill) * (0.9 + nextFloat(state.rng) * 0.3)),
-        ...(role === 'cook' ? { cook: profileFor(id, state.setup.cuisine) } : {}),
+        ...(c ? { cook: c.profile } : {}),
       });
     }
   }
@@ -69,7 +72,7 @@ export function generateCandidates(state: SimState): void {
 export function hireStaff(
   state: SimState,
   role: StaffRole,
-  opts: { name?: string; skill?: number; wage?: number; cook?: Pick<CookProfile, 'cuisine' | 'trait'> | undefined } = {},
+  opts: { name?: string; skill?: number; wage?: number; cook?: Pick<CookProfile, 'cuisine' | 'trait' | 'bio'> | undefined } = {},
 ): Staff | null {
   if (state.staff.filter((s) => s.role === role).length >= CONFIG.maxStaffPerRole) return null;
   const skill = opts.skill ?? 2;
@@ -101,7 +104,11 @@ export function hireStaff(
     shift: 'full',
     sick: false,
   };
-  if (role === 'cook') s.cook = { ...newProfile(s.id, state.setup.cuisine), ...opts.cook };
+  if (role === 'cook') {
+    const c = opts.cook ? null : cookFor(state, s.id);
+    s.cook = { ...newProfile(s.id, state.setup.cuisine), ...(opts.cook ?? c?.profile) };
+    if (c?.name && !opts.name) s.name = c.name;
+  }
   teleport(state, s, state.waitCell);
   state.staff.push(s);
   return s;

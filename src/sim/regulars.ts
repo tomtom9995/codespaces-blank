@@ -1,4 +1,5 @@
-import { t } from '../i18n';
+import { REGULARS } from '../content';
+import { loc, t } from '../i18n';
 /**
  * Regular guests with names. Now and then one wishes for a dish on the menu or
  * a cosier room. Fulfilled wishes make them more loyal; loyal regulars bring
@@ -29,6 +30,8 @@ export interface Regular {
   /** 0..5 – how attached they are to your place. */
   loyalty: number;
   wish: Wish | null;
+  /** Id of their story in src/content/regulars.json (P5c). */
+  story?: string;
 }
 
 const ICONS = ['🧓', '🧑‍🦰', '🧑‍🦱', '🧑‍🎓', '🧑‍💼', '🧑‍🎨'];
@@ -47,7 +50,15 @@ const WISH_DAYS = 7;
 
 export function createRegulars(state: SimState): Regular[] {
   const out: Regular[] = [];
+  // Three regulars with a story from the content pool (P5c), different ones per game.
+  const pool = REGULARS.slice();
   for (let i = 0; i < 3; i++) {
+    const k = Math.floor(rand(state, 100 + i) * pool.length);
+    const bio = pool.splice(k, 1)[0];
+    if (bio) {
+      out.push({ id: 900000 + i, name: bio.name, icon: bio.icon, loyalty: 1, wish: null, story: bio.id });
+      continue;
+    }
     const first = FIRST_NAMES[Math.floor(rand(state, 100 + i) * FIRST_NAMES.length)] ?? t('Erika');
     const last = LAST_NAMES[Math.floor(rand(state, 200 + i) * LAST_NAMES.length)] ?? t('Krause');
     out.push({ id: 900000 + i, name: `${first} ${last}`, icon: ICONS[(i * 2 + state.seed) % ICONS.length]!, loyalty: 1, wish: null });
@@ -65,6 +76,12 @@ function missingDishes(state: SimState): string[] {
 function specialCandidates(state: SimState): string[] {
   const current = activeSpecial(state);
   return state.menu.map((m) => m.recipeId).filter((id) => id !== current && recipeOf(state, id)?.course !== 'drink');
+}
+
+/** The regular's story (P5c), or empty. */
+export function regularStory(r: Regular): string {
+  const bio = r.story ? REGULARS.find((b) => b.id === r.story) : undefined;
+  return bio ? loc(bio.story) : '';
 }
 
 export function wishText(state: SimState, r: Regular): string {

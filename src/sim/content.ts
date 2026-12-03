@@ -1,4 +1,4 @@
-import { NAMES } from '../content';
+import { NAMES, RESTAURANT_NAMES } from '../content';
 import { t } from '../i18n';
 import type { Season } from './calendar';
 /**
@@ -474,4 +474,4 @@ export const FIRST_NAMES: readonly string[] = NAMES.firstNames;
 export const LAST_NAMES: readonly string[] = NAMES.lastNames;
 
 /** Restaurant name suggestions for the onboarding. */
-export const NAME_SUGGESTIONS: Readonly<Record<CuisineId, string[]>> = NAMES.restaurantSuggestions;
+export const NAME_SUGGESTIONS: Readonly<Record<CuisineId, readonly string[]>> = RESTAURANT_NAMES;

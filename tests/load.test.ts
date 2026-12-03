@@ -26,6 +26,7 @@ describe('live load (P0b-5)', () => {
 
   it('names the kitchen when orders pile up and nobody cooks', () => {
     const s = createNewGame(5);
+    s.hours = { ...s.nextHours }; // full day, not the short opening night
     runTicks(s, 1500);
     s.staff = s.staff.filter((m) => m.role !== 'cook');
     for (let i = 0; i < 3; i++) s.orders.push({ id: 900 + i, groupId: 0, tableId: 0, dishes: [], state: 'queued', pickupId: 0, costCharged: false, quality: 0 });

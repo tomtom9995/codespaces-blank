@@ -1,0 +1,1552 @@
+[
+  {
+    "id": "giulia",
+    "name": "Giulia Ferri",
+    "cuisine": "italian",
+    "trait": "perfectionist",
+    "weakCourse": "dessert",
+    "origin": {
+      "de": "Aus Bologna",
+      "en": "From Bologna"
+    },
+    "strength": {
+      "de": "Ragù, das acht Stunden zieht",
+      "en": "Ragù that simmers for eight hours"
+    },
+    "weakness": {
+      "de": "Desserts findet sie „unnötig süß“",
+      "en": "Finds desserts “needlessly sweet”"
+    },
+    "quirk": {
+      "de": "Wiegt Parmesan auf das Gramm genau ab",
+      "en": "Weighs parmesan to the gram"
+    },
+    "favorite": {
+      "de": "Tagliatelle al ragù",
+      "en": "Tagliatelle al ragù"
+    },
+    "story": {
+      "de": "Hat bei ihrer Nonna gelernt und widerspricht ihr bis heute in jedem Punkt.",
+      "en": "Learned from her nonna and still disagrees with her on every point."
+    }
+  },
+  {
+    "id": "marco",
+    "name": "Marco Bellini",
+    "cuisine": "italian",
+    "trait": "speedy",
+    "weakCourse": "starter",
+    "origin": {
+      "de": "Aus Neapel",
+      "en": "From Naples"
+    },
+    "strength": {
+      "de": "Pizza in 90 Sekunden",
+      "en": "Pizza in 90 seconds"
+    },
+    "weakness": {
+      "de": "Vorspeisen sind ihm zu kleinteilig",
+      "en": "Finds starters too fiddly"
+    },
+    "quirk": {
+      "de": "Wirft den Teig höher als nötig, wenn jemand zuschaut",
+      "en": "Throws the dough higher than needed when someone watches"
+    },
+    "favorite": {
+      "de": "Pizza Margherita",
+      "en": "Pizza margherita"
+    },
+    "story": {
+      "de": "Hat drei Jahre in einer Pizzeria am Bahnhof gearbeitet. Seitdem kennt er keine Ruhe.",
+      "en": "Worked three years in a pizzeria by the station. He has not known rest since."
+    }
+  },
+  {
+    "id": "chiara",
+    "name": "Chiara Esposito",
+    "cuisine": "italian",
+    "trait": "creative",
+    "weakCourse": "main",
+    "origin": {
+      "de": "Aus Palermo",
+      "en": "From Palermo"
+    },
+    "strength": {
+      "de": "Desserts, über die man spricht",
+      "en": "Desserts people talk about"
+    },
+    "weakness": {
+      "de": "Bei Hauptgerichten verliert sie die Geduld",
+      "en": "Loses patience with main courses"
+    },
+    "quirk": {
+      "de": "Dekoriert auch das Personalessen mit Pistazien",
+      "en": "Garnishes staff meals with pistachios"
+    },
+    "favorite": {
+      "de": "Cannoli",
+      "en": "Cannoli"
+    },
+    "story": {
+      "de": "Wollte Malerin werden. Jetzt malt sie mit Puderzucker.",
+      "en": "Wanted to be a painter. Now she paints with icing sugar."
+    }
+  },
+  {
+    "id": "luca_r",
+    "name": "Luca Romano",
+    "cuisine": "italian",
+    "trait": "steady",
+    "weakCourse": "none",
+    "origin": {
+      "de": "Aus Rom",
+      "en": "From Rome"
+    },
+    "strength": {
+      "de": "Bleibt auch bei vollem Haus gelassen",
+      "en": "Stays calm with a full house"
+    },
+    "weakness": {
+      "de": "Probiert nichts Neues aus",
+      "en": "Never tries anything new"
+    },
+    "quirk": {
+      "de": "Summt Opern, wenn es hektisch wird",
+      "en": "Hums opera when it gets hectic"
+    },
+    "favorite": {
+      "de": "Cacio e pepe",
+      "en": "Cacio e pepe"
+    },
+    "story": {
+      "de": "Hat zwanzig Jahre im selben Lokal gekocht, bis es abgerissen wurde. Er sucht wieder so eins.",
+      "en": "Cooked in the same restaurant for twenty years until it was torn down. He is looking for another one like it."
+    }
+  },
+  {
+    "id": "sofia",
+    "name": "Sofia Marchetti",
+    "cuisine": "italian",
+    "trait": "perfectionist",
+    "weakCourse": "starter",
+    "origin": {
+      "de": "Aus Florenz",
+      "en": "From Florence"
+    },
+    "strength": {
+      "de": "Fleisch auf den Punkt",
+      "en": "Meat cooked to the second"
+    },
+    "weakness": {
+      "de": "Salate langweilen sie",
+      "en": "Salads bore her"
+    },
+    "quirk": {
+      "de": "Trägt ihre eigenen Messer in einer Lederrolle mit sich",
+      "en": "Carries her own knives in a leather roll"
+    },
+    "favorite": {
+      "de": "Bistecca alla fiorentina",
+      "en": "Bistecca alla fiorentina"
+    },
+    "story": {
+      "de": "Tochter eines Metzgers. Erkennt am Klang, ob ein Steak fertig ist.",
+      "en": "A butcher’s daughter. Can tell by the sound when a steak is done."
+    }
+  },
+  {
+    "id": "matteo",
+    "name": "Matteo Greco",
+    "cuisine": "italian",
+    "trait": "speedy",
+    "weakCourse": "dessert",
+    "origin": {
+      "de": "Aus Bari",
+      "en": "From Bari"
+    },
+    "strength": {
+      "de": "Pasta im Akkord",
+      "en": "Pasta at full speed"
+    },
+    "weakness": {
+      "de": "Tiramisu gelingt ihm nur jedes zweite Mal",
+      "en": "His tiramisu works every other time"
+    },
+    "quirk": {
+      "de": "Zählt beim Abgießen laut auf Italienisch",
+      "en": "Counts out loud in Italian while draining pasta"
+    },
+    "favorite": {
+      "de": "Orecchiette mit Brokkoli",
+      "en": "Orecchiette with broccoli"
+    },
+    "story": {
+      "de": "Hat auf einer Fähre gekocht, bei Windstärke acht. Seitdem macht ihn nichts mehr nervös.",
+      "en": "Cooked on a ferry in a force-eight gale. Nothing makes him nervous since."
+    }
+  },
+  {
+    "id": "elena",
+    "name": "Elena Conti",
+    "cuisine": "italian",
+    "trait": "creative",
+    "weakCourse": "none",
+    "origin": {
+      "de": "Aus Mailand",
+      "en": "From Milan"
+    },
+    "strength": {
+      "de": "Risotto mit überraschenden Zutaten",
+      "en": "Risotto with surprising ingredients"
+    },
+    "weakness": {
+      "de": "Hält sich ungern an Rezepte",
+      "en": "Dislikes following recipes"
+    },
+    "quirk": {
+      "de": "Schreibt Ideen auf Servietten und verliert sie",
+      "en": "Writes ideas on napkins and loses them"
+    },
+    "favorite": {
+      "de": "Risotto alla milanese",
+      "en": "Risotto alla milanese"
+    },
+    "story": {
+      "de": "Hat ein Kochbuch angefangen, das nie fertig wird, weil ihr ständig etwas Besseres einfällt.",
+      "en": "Started a cookbook that never gets finished because she keeps thinking of something better."
+    }
+  },
+  {
+    "id": "paolo",
+    "name": "Paolo Ricci",
+    "cuisine": "italian",
+    "trait": "steady",
+    "weakCourse": "main",
+    "origin": {
+      "de": "Aus Genua",
+      "en": "From Genoa"
+    },
+    "strength": {
+      "de": "Pesto aus dem Mörser",
+      "en": "Pesto from the mortar"
+    },
+    "weakness": {
+      "de": "Große Fleischgerichte sind nicht seins",
+      "en": "Big meat dishes aren’t his thing"
+    },
+    "quirk": {
+      "de": "Hat immer Basilikum in der Hemdtasche",
+      "en": "Always has basil in his shirt pocket"
+    },
+    "favorite": {
+      "de": "Trofie al pesto",
+      "en": "Trofie al pesto"
+    },
+    "story": {
+      "de": "War Fischer, bis sein Boot sank. Kochen kann man wenigstens im Trockenen.",
+      "en": "Was a fisherman until his boat sank. At least you can cook on dry land."
+    }
+  },
+  {
+    "id": "francesca",
+    "name": "Francesca Lombardi",
+    "cuisine": "italian",
+    "trait": "perfectionist",
+    "weakCourse": "none",
+    "origin": {
+      "de": "Aus Turin",
+      "en": "From Turin"
+    },
+    "strength": {
+      "de": "Saucen, die glänzen",
+      "en": "Sauces that shine"
+    },
+    "weakness": {
+      "de": "Braucht für alles etwas länger",
+      "en": "Takes a little longer for everything"
+    },
+    "quirk": {
+      "de": "Poliert Teller, bevor sie rausgehen",
+      "en": "Polishes plates before they go out"
+    },
+    "favorite": {
+      "de": "Vitello tonnato",
+      "en": "Vitello tonnato"
+    },
+    "story": {
+      "de": "Hat in einem Sternehaus gearbeitet und vermisst nur die Pinzetten.",
+      "en": "Worked in a starred restaurant and only misses the tweezers."
+    }
+  },
+  {
+    "id": "nino",
+    "name": "Nino Gallo",
+    "cuisine": "italian",
+    "trait": "speedy",
+    "weakCourse": "none",
+    "origin": {
+      "de": "Aus Catania",
+      "en": "From Catania"
+    },
+    "strength": {
+      "de": "Kann drei Pfannen gleichzeitig",
+      "en": "Handles three pans at once"
+    },
+    "weakness": {
+      "de": "Schmeckt manchmal nicht ab",
+      "en": "Sometimes forgets to taste"
+    },
+    "quirk": {
+      "de": "Redet mit dem Ofen",
+      "en": "Talks to the oven"
+    },
+    "favorite": {
+      "de": "Pasta alla Norma",
+      "en": "Pasta alla Norma"
+    },
+    "story": {
+      "de": "Hat als Kind im Lokal seiner Tante Teller gewaschen und sich alles abgeschaut.",
+      "en": "Washed dishes in his aunt’s restaurant as a kid and watched everything."
+    }
+  },
+  {
+    "id": "valentina",
+    "name": "Valentina Russo",
+    "cuisine": "italian",
+    "trait": "creative",
+    "weakCourse": "starter",
+    "origin": {
+      "de": "Aus Venedig",
+      "en": "From Venice"
+    },
+    "strength": {
+      "de": "Meeresfrüchte mit Fantasie",
+      "en": "Seafood with imagination"
+    },
+    "weakness": {
+      "de": "Vorspeisen werden bei ihr zu Hauptgerichten",
+      "en": "Her starters turn into main courses"
+    },
+    "quirk": {
+      "de": "Benennt jedes Gericht nach einer Brücke",
+      "en": "Names every dish after a bridge"
+    },
+    "favorite": {
+      "de": "Spaghetti alle vongole",
+      "en": "Spaghetti alle vongole"
+    },
+    "story": {
+      "de": "Ist mit einem Gondoliere verheiratet, der nicht kochen kann. Sie findet das romantisch.",
+      "en": "Married to a gondolier who can’t cook. She finds that romantic."
+    }
+  },
+  {
+    "id": "antonio",
+    "name": "Antonio De Luca",
+    "cuisine": "italian",
+    "trait": "steady",
+    "weakCourse": "dessert",
+    "origin": {
+      "de": "Aus Salerno",
+      "en": "From Salerno"
+    },
+    "strength": {
+      "de": "Tomatensauce wie früher",
+      "en": "Tomato sauce like in the old days"
+    },
+    "weakness": {
+      "de": "Für Desserts fehlt ihm die Geduld",
+      "en": "Lacks the patience for desserts"
+    },
+    "quirk": {
+      "de": "Trägt bei jedem Wetter eine Schiebermütze",
+      "en": "Wears a flat cap in every weather"
+    },
+    "favorite": {
+      "de": "Spaghetti al pomodoro",
+      "en": "Spaghetti al pomodoro"
+    },
+    "story": {
+      "de": "Hat seine Tomaten dreißig Jahre selbst gezogen. Jetzt vertraut er nur noch einem Händler.",
+      "en": "Grew his own tomatoes for thirty years. Now he trusts exactly one grocer."
+    }
+  },
+  {
+    "id": "lucia",
+    "name": "Lucia Bianchi",
+    "cuisine": "italian",
+    "trait": "perfectionist",
+    "weakCourse": "main",
+    "origin": {
+      "de": "Aus Modena",
+      "en": "From Modena"
+    },
+    "strength": {
+      "de": "Antipasti wie Kunstwerke",
+      "en": "Antipasti like works of art"
+    },
+    "weakness": {
+      "de": "Hauptgerichte macht sie zu kompliziert",
+      "en": "Overcomplicates main courses"
+    },
+    "quirk": {
+      "de": "Hat einen Balsamico, den niemand anfassen darf",
+      "en": "Owns a balsamic nobody may touch"
+    },
+    "favorite": {
+      "de": "Parmigiana",
+      "en": "Parmigiana"
+    },
+    "story": {
+      "de": "Hat einmal einem Kritiker den Teller weggenommen, weil er nachgesalzen hat.",
+      "en": "Once took a plate away from a critic because he added salt."
+    }
+  },
+  {
+    "id": "hannelore",
+    "name": "Hannelore Brandt",
+    "cuisine": "german",
+    "trait": "steady",
+    "weakCourse": "none",
+    "origin": {
+      "de": "Aus dem Sauerland",
+      "en": "From the Sauerland"
+    },
+    "strength": {
+      "de": "Braten, der auf der Zunge zergeht",
+      "en": "Roasts that melt in your mouth"
+    },
+    "weakness": {
+      "de": "Hält Kräuter für Deko",
+      "en": "Thinks herbs are decoration"
+    },
+    "quirk": {
+      "de": "Nennt alle Gäste „Schätzchen“",
+      "en": "Calls every guest “sweetheart”"
+    },
+    "favorite": {
+      "de": "Sauerbraten",
+      "en": "Sauerbraten"
+    },
+    "story": {
+      "de": "Hat vierzig Jahre eine Kantine geleitet. Ein volles Restaurant ist für sie ein ruhiger Tag.",
+      "en": "Ran a canteen for forty years. A full restaurant is a quiet day for her."
+    }
+  },
+  {
+    "id": "jens",
+    "name": "Jens Hoffmann",
+    "cuisine": "german",
+    "trait": "speedy",
+    "weakCourse": "dessert",
+    "origin": {
+      "de": "Aus Hamburg",
+      "en": "From Hamburg"
+    },
+    "strength": {
+      "de": "Fisch in Rekordzeit",
+      "en": "Fish in record time"
+    },
+    "weakness": {
+      "de": "Seine Rote Grütze ist eher braun",
+      "en": "His red berry pudding is more brown"
+    },
+    "quirk": {
+      "de": "Kocht immer mit Musik vom Hafenradio",
+      "en": "Always cooks with the harbour radio on"
+    },
+    "favorite": {
+      "de": "Labskaus",
+      "en": "Labskaus"
+    },
+    "story": {
+      "de": "War Smutje auf einem Containerschiff. Sagt „Kombüse“ statt „Küche“.",
+      "en": "Was a ship’s cook on a container ship. Says “galley” instead of “kitchen”."
+    }
+  },
+  {
+    "id": "ursula",
+    "name": "Ursula Kramer",
+    "cuisine": "german",
+    "trait": "perfectionist",
+    "weakCourse": "starter",
+    "origin": {
+      "de": "Aus dem Schwarzwald",
+      "en": "From the Black Forest"
+    },
+    "strength": {
+      "de": "Torten mit sieben Schichten",
+      "en": "Cakes with seven layers"
+    },
+    "weakness": {
+      "de": "Suppen findet sie unter ihrer Würde",
+      "en": "Considers soups beneath her"
+    },
+    "quirk": {
+      "de": "Misst die Sahne mit dem Lineal",
+      "en": "Measures cream with a ruler"
+    },
+    "favorite": {
+      "de": "Schwarzwälder Kirschtorte",
+      "en": "Black Forest gateau"
+    },
+    "story": {
+      "de": "Hat einen Konditorpreis gewonnen und erwähnt ihn bei jeder Gelegenheit.",
+      "en": "Won a pastry award and mentions it at every opportunity."
+    }
+  },
+  {
+    "id": "kalle",
+    "name": "Karl „Kalle“ Wegener",
+    "cuisine": "german",
+    "trait": "steady",
+    "weakCourse": "dessert",
+    "origin": {
+      "de": "Aus dem Ruhrgebiet",
+      "en": "From the Ruhr"
+    },
+    "strength": {
+      "de": "Currywurst mit eigener Sauce",
+      "en": "Currywurst with his own sauce"
+    },
+    "weakness": {
+      "de": "Desserts sind für ihn „Kinderkram“",
+      "en": "Calls desserts “kids’ stuff”"
+    },
+    "quirk": {
+      "de": "Hat das Saucenrezept in einem Tresor",
+      "en": "Keeps the sauce recipe in a safe"
+    },
+    "favorite": {
+      "de": "Currywurst",
+      "en": "Currywurst"
+    },
+    "story": {
+      "de": "Hatte dreißig Jahre eine Imbissbude an der Zeche. Die Zeche ist zu, Kalle ist noch da.",
+      "en": "Ran a snack stand by the coal mine for thirty years. The mine closed, Kalle stayed."
+    }
+  },
+  {
+    "id": "marlene",
+    "name": "Marlene Vogt",
+    "cuisine": "german",
+    "trait": "creative",
+    "weakCourse": "none",
+    "origin": {
+      "de": "Aus Berlin",
+      "en": "From Berlin"
+    },
+    "strength": {
+      "de": "Alte Rezepte neu gedacht",
+      "en": "Old recipes reinvented"
+    },
+    "weakness": {
+      "de": "Nicht jedes Experiment gelingt",
+      "en": "Not every experiment works"
+    },
+    "quirk": {
+      "de": "Fermentiert alles, was nicht wegläuft",
+      "en": "Ferments anything that doesn’t run away"
+    },
+    "favorite": {
+      "de": "Königsberger Klopse",
+      "en": "Königsberger Klopse"
+    },
+    "story": {
+      "de": "Hat ein Pop-up-Restaurant in einem Waschsalon betrieben. Die Gäste kamen wegen des Essens, nicht der Wäsche.",
+      "en": "Ran a pop-up restaurant in a laundrette. Guests came for the food, not the washing."
+    }
+  },
+  {
+    "id": "sepp",
+    "name": "Sepp Huber",
+    "cuisine": "german",
+    "trait": "steady",
+    "weakCourse": "starter",
+    "origin": {
+      "de": "Aus Oberbayern",
+      "en": "From Upper Bavaria"
+    },
+    "strength": {
+      "de": "Schweinsbraten mit Kruste",
+      "en": "Roast pork with crackling"
+    },
+    "weakness": {
+      "de": "Salate nennt er „Hasenfutter“",
+      "en": "Calls salads “rabbit food”"
+    },
+    "quirk": {
+      "de": "Steht morgens um fünf in der Küche, auch an freien Tagen",
+      "en": "Is in the kitchen at five, even on days off"
+    },
+    "favorite": {
+      "de": "Schweinsbraten",
+      "en": "Roast pork"
+    },
+    "story": {
+      "de": "Hat auf einer Alm gekocht, wo es nur einmal die Woche Strom gab.",
+      "en": "Cooked in a mountain hut that had power once a week."
+    }
+  },
+  {
+    "id": "frieda",
+    "name": "Frieda Lorenz",
+    "cuisine": "german",
+    "trait": "perfectionist",
+    "weakCourse": "main",
+    "origin": {
+      "de": "Aus Leipzig",
+      "en": "From Leipzig"
+    },
+    "strength": {
+      "de": "Feine Vorspeisen",
+      "en": "Delicate starters"
+    },
+    "weakness": {
+      "de": "Große Portionen sind ihr ein Graus",
+      "en": "Hates big portions"
+    },
+    "quirk": {
+      "de": "Schreibt jedem Gericht ein Kärtchen",
+      "en": "Writes a little card for every dish"
+    },
+    "favorite": {
+      "de": "Leipziger Allerlei",
+      "en": "Leipzig mixed vegetables"
+    },
+    "story": {
+      "de": "Hat Chemie studiert und sagt, Kochen sei „Chemie, die man essen darf“.",
+      "en": "Studied chemistry and says cooking is “chemistry you’re allowed to eat”."
+    }
+  },
+  {
+    "id": "timo",
+    "name": "Timo Krause",
+    "cuisine": "german",
+    "trait": "speedy",
+    "weakCourse": "none",
+    "origin": {
+      "de": "Aus Köln",
+      "en": "From Cologne"
+    },
+    "strength": {
+      "de": "Schnelle Küche zur Stoßzeit",
+      "en": "Fast cooking at rush hour"
+    },
+    "weakness": {
+      "de": "Wird bei Lob unkonzentriert",
+      "en": "Loses focus when praised"
+    },
+    "quirk": {
+      "de": "Singt Karnevalslieder, auch im Juli",
+      "en": "Sings carnival songs, even in July"
+    },
+    "favorite": {
+      "de": "Himmel un Ääd",
+      "en": "Black pudding with mash and apple"
+    },
+    "story": {
+      "de": "Hat bei einem Kochwettbewerb im Fernsehen den zweiten Platz gemacht und redet nur vom ersten.",
+      "en": "Came second on a TV cooking show and only ever talks about first place."
+    }
+  },
+  {
+    "id": "gisela",
+    "name": "Gisela Thiel",
+    "cuisine": "german",
+    "trait": "creative",
+    "weakCourse": "main",
+    "origin": {
+      "de": "Aus Franken",
+      "en": "From Franconia"
+    },
+    "strength": {
+      "de": "Lebkuchen-Desserts zu jeder Jahreszeit",
+      "en": "Gingerbread desserts in any season"
+    },
+    "weakness": {
+      "de": "Hauptgerichte gelingen ihr mal so, mal so",
+      "en": "Her main courses are hit or miss"
+    },
+    "quirk": {
+      "de": "Dekoriert die Küche nach Jahreszeit",
+      "en": "Decorates the kitchen by season"
+    },
+    "favorite": {
+      "de": "Lebkuchen-Parfait",
+      "en": "Gingerbread parfait"
+    },
+    "story": {
+      "de": "Hat einen Weihnachtsmarktstand geführt und vermisst den Glühweinduft das ganze Jahr.",
+      "en": "Ran a Christmas market stall and misses the smell of mulled wine all year."
+    }
+  },
+  {
+    "id": "ole",
+    "name": "Ole Petersen",
+    "cuisine": "german",
+    "trait": "steady",
+    "weakCourse": "dessert",
+    "origin": {
+      "de": "Von der Nordsee",
+      "en": "From the North Sea coast"
+    },
+    "strength": {
+      "de": "Krabben und Kartoffeln",
+      "en": "Shrimp and potatoes"
+    },
+    "weakness": {
+      "de": "Süßes überlässt er anderen",
+      "en": "Leaves sweets to others"
+    },
+    "quirk": {
+      "de": "Sagt pro Schicht höchstens zehn Wörter",
+      "en": "Says ten words per shift at most"
+    },
+    "favorite": {
+      "de": "Krabbenbrot",
+      "en": "Shrimp sandwich"
+    },
+    "story": {
+      "de": "Hat einen Sturm auf einer Hallig mit drei Gästen und einem Topf Erbsensuppe überstanden.",
+      "en": "Weathered a storm on a tiny island with three guests and a pot of pea soup."
+    }
+  },
+  {
+    "id": "renate",
+    "name": "Renate Albers",
+    "cuisine": "german",
+    "trait": "perfectionist",
+    "weakCourse": "none",
+    "origin": {
+      "de": "Aus Hannover",
+      "en": "From Hanover"
+    },
+    "strength": {
+      "de": "Klassiker ohne Fehler",
+      "en": "Classics without mistakes"
+    },
+    "weakness": {
+      "de": "Hält Abweichungen für Fehler",
+      "en": "Considers deviations to be mistakes"
+    },
+    "quirk": {
+      "de": "Hat ein Rezeptbuch mit Register und Querverweisen",
+      "en": "Keeps a recipe book with an index and cross-references"
+    },
+    "favorite": {
+      "de": "Rinderroulade",
+      "en": "Beef roulade"
+    },
+    "story": {
+      "de": "War Hauswirtschaftslehrerin und benotet heimlich jeden Teller.",
+      "en": "Was a home economics teacher and secretly grades every plate."
+    }
+  },
+  {
+    "id": "benno",
+    "name": "Benno Fuchs",
+    "cuisine": "german",
+    "trait": "speedy",
+    "weakCourse": "starter",
+    "origin": {
+      "de": "Aus Frankfurt",
+      "en": "From Frankfurt"
+    },
+    "strength": {
+      "de": "Grüne Soße im Handumdrehen",
+      "en": "Green sauce in no time"
+    },
+    "weakness": {
+      "de": "Vorspeisen vergisst er gern",
+      "en": "Tends to forget starters"
+    },
+    "quirk": {
+      "de": "Trägt immer zwei Uhren",
+      "en": "Always wears two watches"
+    },
+    "favorite": {
+      "de": "Frankfurter Grüne Soße",
+      "en": "Frankfurt green sauce"
+    },
+    "story": {
+      "de": "Hat für Bankertürme Mittagessen geliefert und rechnet seitdem alles in Minuten.",
+      "en": "Delivered lunches to banking towers and has measured everything in minutes since."
+    }
+  },
+  {
+    "id": "lotte",
+    "name": "Lotte Engel",
+    "cuisine": "german",
+    "trait": "creative",
+    "weakCourse": "none",
+    "origin": {
+      "de": "Aus Dresden",
+      "en": "From Dresden"
+    },
+    "strength": {
+      "de": "Kuchen, die nach Kindheit schmecken",
+      "en": "Cakes that taste like childhood"
+    },
+    "weakness": {
+      "de": "Verliert sich in Details",
+      "en": "Gets lost in details"
+    },
+    "quirk": {
+      "de": "Hat einen Sauerteig, der einen Namen hat: Herbert",
+      "en": "Has a sourdough with a name: Herbert"
+    },
+    "favorite": {
+      "de": "Eierschecke",
+      "en": "Eierschecke cake"
+    },
+    "story": {
+      "de": "Hat das Café ihrer Oma geerbt und verkauft – jetzt bereut sie es jeden Tag ein bisschen.",
+      "en": "Inherited her grandma’s café and sold it – now she regrets it a little every day."
+    }
+  },
+  {
+    "id": "mei",
+    "name": "Mei Lin",
+    "cuisine": "asian",
+    "trait": "perfectionist",
+    "weakCourse": "dessert",
+    "origin": {
+      "de": "Aus Chengdu",
+      "en": "From Chengdu"
+    },
+    "strength": {
+      "de": "Feuerscharfe Sichuan-Küche",
+      "en": "Fiery Sichuan cooking"
+    },
+    "weakness": {
+      "de": "Desserts findet sie überflüssig",
+      "en": "Finds desserts pointless"
+    },
+    "quirk": {
+      "de": "Kostet jede Sauce dreimal",
+      "en": "Tastes every sauce three times"
+    },
+    "favorite": {
+      "de": "Mapo Tofu",
+      "en": "Mapo tofu"
+    },
+    "story": {
+      "de": "Ist mit einem Koffer voller Pfefferkörner angereist. Der Zoll hat sie durchgelassen, aber geniest.",
+      "en": "Arrived with a suitcase full of peppercorns. Customs let her through, sneezing."
+    }
+  },
+  {
+    "id": "kenji",
+    "name": "Kenji Tanaka",
+    "cuisine": "asian",
+    "trait": "steady",
+    "weakCourse": "none",
+    "origin": {
+      "de": "Aus Osaka",
+      "en": "From Osaka"
+    },
+    "strength": {
+      "de": "Ramen-Brühe, die zwei Tage kocht",
+      "en": "Ramen broth that simmers for two days"
+    },
+    "weakness": {
+      "de": "Nimmt sich für alles seine Zeit",
+      "en": "Takes his time with everything"
+    },
+    "quirk": {
+      "de": "Verbeugt sich vor jedem Topf",
+      "en": "Bows to every pot"
+    },
+    "favorite": {
+      "de": "Tonkotsu-Ramen",
+      "en": "Tonkotsu ramen"
+    },
+    "story": {
+      "de": "Hat zehn Jahre bei einem Meister gelernt, der ihn erst nach fünf Jahren an den Herd ließ.",
+      "en": "Trained ten years with a master who only let him near the stove after five."
+    }
+  },
+  {
+    "id": "linh",
+    "name": "Nguyen Thi Linh",
+    "cuisine": "asian",
+    "trait": "speedy",
+    "weakCourse": "main",
+    "origin": {
+      "de": "Aus Hanoi",
+      "en": "From Hanoi"
+    },
+    "strength": {
+      "de": "Frische Sommerrollen im Akkord",
+      "en": "Fresh summer rolls at full speed"
+    },
+    "weakness": {
+      "de": "Lange Schmorgerichte machen sie nervös",
+      "en": "Long braises make her nervous"
+    },
+    "quirk": {
+      "de": "Hat immer frischen Koriander dabei",
+      "en": "Always carries fresh coriander"
+    },
+    "favorite": {
+      "de": "Phở bò",
+      "en": "Phở bò"
+    },
+    "story": {
+      "de": "Hat mit ihrer Mutter eine Garküche auf dem Markt betrieben – hundert Schalen in der Stunde.",
+      "en": "Ran a street kitchen at the market with her mother – a hundred bowls an hour."
+    }
+  },
+  {
+    "id": "arjun",
+    "name": "Arjun Mehta",
+    "cuisine": "asian",
+    "trait": "creative",
+    "weakCourse": "starter",
+    "origin": {
+      "de": "Aus Mumbai",
+      "en": "From Mumbai"
+    },
+    "strength": {
+      "de": "Gewürzmischungen, die niemand nachmacht",
+      "en": "Spice blends nobody can copy"
+    },
+    "weakness": {
+      "de": "Vorspeisen werden bei ihm zu scharf",
+      "en": "His starters end up too spicy"
+    },
+    "quirk": {
+      "de": "Röstet Gewürze nach Gehör",
+      "en": "Roasts spices by ear"
+    },
+    "favorite": {
+      "de": "Butter Chicken",
+      "en": "Butter chicken"
+    },
+    "story": {
+      "de": "Hat Ingenieurwesen studiert und behandelt jede Gewürzmischung wie eine Formel.",
+      "en": "Studied engineering and treats every spice blend like a formula."
+    }
+  },
+  {
+    "id": "somchai",
+    "name": "Somchai Wongsakul",
+    "cuisine": "asian",
+    "trait": "speedy",
+    "weakCourse": "dessert",
+    "origin": {
+      "de": "Aus Bangkok",
+      "en": "From Bangkok"
+    },
+    "strength": {
+      "de": "Wok mit Feuer",
+      "en": "Wok with flames"
+    },
+    "weakness": {
+      "de": "Seine Desserts sind zu süß",
+      "en": "His desserts are too sweet"
+    },
+    "quirk": {
+      "de": "Lässt die Flammen höher schlagen, wenn Gäste zusehen",
+      "en": "Makes the flames higher when guests watch"
+    },
+    "favorite": {
+      "de": "Pad Kra Pao",
+      "en": "Pad kra pao"
+    },
+    "story": {
+      "de": "Hat an einem Straßenstand gekocht, der in jedem Reiseführer stand. Den Stand gibt es noch, ihn hier.",
+      "en": "Cooked at a street stall in every guidebook. The stall is still there, and so is he – here."
+    }
+  },
+  {
+    "id": "yuna",
+    "name": "Park Yuna",
+    "cuisine": "asian",
+    "trait": "perfectionist",
+    "weakCourse": "none",
+    "origin": {
+      "de": "Aus Seoul",
+      "en": "From Seoul"
+    },
+    "strength": {
+      "de": "Kimchi nach eigenem Rezept",
+      "en": "Kimchi to her own recipe"
+    },
+    "weakness": {
+      "de": "Lässt nichts raus, was nicht perfekt ist",
+      "en": "Sends nothing out that isn’t perfect"
+    },
+    "quirk": {
+      "de": "Hat einen eigenen Kühlschrank nur für Kimchi",
+      "en": "Has a fridge just for kimchi"
+    },
+    "favorite": {
+      "de": "Bibimbap",
+      "en": "Bibimbap"
+    },
+    "story": {
+      "de": "Wollte Profi-Gamerin werden. Ihre Reflexe nutzt sie jetzt am Grill.",
+      "en": "Wanted to be a pro gamer. Now her reflexes work the grill."
+    }
+  },
+  {
+    "id": "wei",
+    "name": "Zhang Wei",
+    "cuisine": "asian",
+    "trait": "steady",
+    "weakCourse": "main",
+    "origin": {
+      "de": "Aus Guangzhou",
+      "en": "From Guangzhou"
+    },
+    "strength": {
+      "de": "Dim Sum mit 18 Falten",
+      "en": "Dim sum with 18 pleats"
+    },
+    "weakness": {
+      "de": "Große Gerichte sind nicht seine Stärke",
+      "en": "Big dishes aren’t his strength"
+    },
+    "quirk": {
+      "de": "Zählt die Falten jedes Teigtäschchens",
+      "en": "Counts the pleats on every dumpling"
+    },
+    "favorite": {
+      "de": "Har Gow",
+      "en": "Har gow"
+    },
+    "story": {
+      "de": "Hat im Teehaus seines Großvaters angefangen und kann blind falten.",
+      "en": "Started in his grandfather’s tea house and can pleat blindfolded."
+    }
+  },
+  {
+    "id": "aiko",
+    "name": "Aiko Mori",
+    "cuisine": "asian",
+    "trait": "creative",
+    "weakCourse": "none",
+    "origin": {
+      "de": "Aus Kyoto",
+      "en": "From Kyoto"
+    },
+    "strength": {
+      "de": "Gerichte nach Jahreszeit",
+      "en": "Dishes by the season"
+    },
+    "weakness": {
+      "de": "Wird nervös, wenn Zutaten fehlen",
+      "en": "Gets nervous when ingredients are missing"
+    },
+    "quirk": {
+      "de": "Legt jeden Teller wie ein Gedicht an",
+      "en": "Arranges every plate like a poem"
+    },
+    "favorite": {
+      "de": "Matcha-Tiramisu",
+      "en": "Matcha tiramisu"
+    },
+    "story": {
+      "de": "Ihre Familie führt seit sechs Generationen ein Gasthaus. Sie wollte sehen, wie andere es machen.",
+      "en": "Her family has run an inn for six generations. She wanted to see how others do it."
+    }
+  },
+  {
+    "id": "bao",
+    "name": "Tran Van Bao",
+    "cuisine": "asian",
+    "trait": "speedy",
+    "weakCourse": "none",
+    "origin": {
+      "de": "Aus Saigon",
+      "en": "From Saigon"
+    },
+    "strength": {
+      "de": "Baguette-Sandwiches im Minutentakt",
+      "en": "Baguette sandwiches by the minute"
+    },
+    "weakness": {
+      "de": "Schmeckt in der Eile nicht immer ab",
+      "en": "Doesn’t always taste in a hurry"
+    },
+    "quirk": {
+      "de": "Fährt mit dem Roller zur Arbeit, auch im Schnee",
+      "en": "Rides his scooter to work, even in snow"
+    },
+    "favorite": {
+      "de": "Bánh mì",
+      "en": "Bánh mì"
+    },
+    "story": {
+      "de": "Hat eine Bäckerei und eine Garküche gleichzeitig betrieben. Schlaf ist für ihn ein Gerücht.",
+      "en": "Ran a bakery and a street kitchen at the same time. Sleep is a rumour to him."
+    }
+  },
+  {
+    "id": "priya",
+    "name": "Priya Nair",
+    "cuisine": "asian",
+    "trait": "perfectionist",
+    "weakCourse": "main",
+    "origin": {
+      "de": "Aus Kerala",
+      "en": "From Kerala"
+    },
+    "strength": {
+      "de": "Kokos-Currys mit Tiefe",
+      "en": "Coconut curries with depth"
+    },
+    "weakness": {
+      "de": "Fleischgerichte liegen ihr nicht",
+      "en": "Meat dishes aren’t her thing"
+    },
+    "quirk": {
+      "de": "Mahlt ihre Gewürze jeden Morgen frisch",
+      "en": "Grinds her spices fresh every morning"
+    },
+    "favorite": {
+      "de": "Fisch-Curry",
+      "en": "Fish curry"
+    },
+    "story": {
+      "de": "Hat auf einem Hausboot gekocht und vermisst das Schaukeln beim Abschmecken.",
+      "en": "Cooked on a houseboat and misses the rocking while tasting."
+    }
+  },
+  {
+    "id": "haruto",
+    "name": "Haruto Sato",
+    "cuisine": "asian",
+    "trait": "steady",
+    "weakCourse": "starter",
+    "origin": {
+      "de": "Aus Sapporo",
+      "en": "From Sapporo"
+    },
+    "strength": {
+      "de": "Gyoza mit knuspriger Haut",
+      "en": "Gyoza with a crispy skin"
+    },
+    "weakness": {
+      "de": "Für Salate fehlt ihm der Sinn",
+      "en": "Doesn’t see the point of salads"
+    },
+    "quirk": {
+      "de": "Trinkt während der Schicht nur heißes Wasser",
+      "en": "Drinks only hot water during his shift"
+    },
+    "favorite": {
+      "de": "Miso-Ramen",
+      "en": "Miso ramen"
+    },
+    "story": {
+      "de": "Hat im Winter eine Nudelbude im Schnee betrieben. Kälte stört ihn nicht.",
+      "en": "Ran a noodle shack in the snow in winter. Cold doesn’t bother him."
+    }
+  },
+  {
+    "id": "jia",
+    "name": "Liu Jia",
+    "cuisine": "asian",
+    "trait": "creative",
+    "weakCourse": "dessert",
+    "origin": {
+      "de": "Aus Shanghai",
+      "en": "From Shanghai"
+    },
+    "strength": {
+      "de": "Neue Ideen mit alten Klassikern",
+      "en": "New ideas with old classics"
+    },
+    "weakness": {
+      "de": "Ihre Desserts sind gewagt",
+      "en": "Her desserts are daring"
+    },
+    "quirk": {
+      "de": "Fotografiert jeden Teller, bevor er rausgeht",
+      "en": "Photographs every plate before it goes out"
+    },
+    "favorite": {
+      "de": "Xiaolongbao",
+      "en": "Soup dumplings"
+    },
+    "story": {
+      "de": "Hat einen Food-Blog mit 80.000 Leuten, die alle mal vorbeikommen wollen.",
+      "en": "Runs a food blog with 80,000 followers who all want to drop by."
+    }
+  },
+  {
+    "id": "margot",
+    "name": "Margot Lefèvre",
+    "cuisine": "french",
+    "trait": "perfectionist",
+    "weakCourse": "none",
+    "origin": {
+      "de": "Aus Lyon",
+      "en": "From Lyon"
+    },
+    "strength": {
+      "de": "Saucen wie aus dem Lehrbuch",
+      "en": "Textbook sauces"
+    },
+    "weakness": {
+      "de": "Duldet keine Abkürzungen",
+      "en": "Tolerates no shortcuts"
+    },
+    "quirk": {
+      "de": "Korrigiert die Aussprache jedes Gerichts",
+      "en": "Corrects everyone’s pronunciation of every dish"
+    },
+    "favorite": {
+      "de": "Coq au vin",
+      "en": "Coq au vin"
+    },
+    "story": {
+      "de": "Hat bei drei Sterneköchen gelernt und mit allen dreien gestritten.",
+      "en": "Trained under three star chefs and fell out with all three."
+    }
+  },
+  {
+    "id": "julien",
+    "name": "Julien Moreau",
+    "cuisine": "french",
+    "trait": "speedy",
+    "weakCourse": "dessert",
+    "origin": {
+      "de": "Aus Paris",
+      "en": "From Paris"
+    },
+    "strength": {
+      "de": "Bistro-Klassiker im Takt",
+      "en": "Bistro classics at pace"
+    },
+    "weakness": {
+      "de": "Seine Crème brûlée brennt gern an",
+      "en": "His crème brûlée tends to burn"
+    },
+    "quirk": {
+      "de": "Raucht keine Zigaretten, kaut aber auf einem Rosmarinzweig",
+      "en": "Doesn’t smoke, but chews a rosemary sprig"
+    },
+    "favorite": {
+      "de": "Steak frites",
+      "en": "Steak frites"
+    },
+    "story": {
+      "de": "Hat in einem Bistro am Montmartre zweihundert Gedecke am Abend geschafft.",
+      "en": "Did two hundred covers a night in a bistro in Montmartre."
+    }
+  },
+  {
+    "id": "amelie",
+    "name": "Amélie Dubois",
+    "cuisine": "french",
+    "trait": "creative",
+    "weakCourse": "main",
+    "origin": {
+      "de": "Aus der Bretagne",
+      "en": "From Brittany"
+    },
+    "strength": {
+      "de": "Crêpes mit überraschenden Füllungen",
+      "en": "Crêpes with surprising fillings"
+    },
+    "weakness": {
+      "de": "Hauptgerichte findet sie zu ernst",
+      "en": "Finds main courses too serious"
+    },
+    "quirk": {
+      "de": "Wendet Crêpes nur mit einem Schwung aus dem Handgelenk",
+      "en": "Flips crêpes only with a flick of the wrist"
+    },
+    "favorite": {
+      "de": "Galette complète",
+      "en": "Galette complète"
+    },
+    "story": {
+      "de": "Ist mit einem Crêpe-Wagen durch halb Europa gefahren und hier hängen geblieben.",
+      "en": "Drove a crêpe van across half of Europe and got stuck here."
+    }
+  },
+  {
+    "id": "pierre",
+    "name": "Pierre Garnier",
+    "cuisine": "french",
+    "trait": "steady",
+    "weakCourse": "starter",
+    "origin": {
+      "de": "Aus dem Burgund",
+      "en": "From Burgundy"
+    },
+    "strength": {
+      "de": "Schmorgerichte mit Geduld",
+      "en": "Braises made with patience"
+    },
+    "weakness": {
+      "de": "Vorspeisen hält er für Zeitverschwendung",
+      "en": "Considers starters a waste of time"
+    },
+    "quirk": {
+      "de": "Gießt immer einen Schluck Wein für den Koch ab",
+      "en": "Always pours a splash of wine for the cook"
+    },
+    "favorite": {
+      "de": "Bœuf bourguignon",
+      "en": "Bœuf bourguignon"
+    },
+    "story": {
+      "de": "Kommt von einem Weingut und kocht, als hätte er alle Zeit der Welt.",
+      "en": "Grew up on a vineyard and cooks as if he had all the time in the world."
+    }
+  },
+  {
+    "id": "camille",
+    "name": "Camille Laurent",
+    "cuisine": "french",
+    "trait": "perfectionist",
+    "weakCourse": "main",
+    "origin": {
+      "de": "Aus Nizza",
+      "en": "From Nice"
+    },
+    "strength": {
+      "de": "Desserts mit Lavendel und Zitrone",
+      "en": "Desserts with lavender and lemon"
+    },
+    "weakness": {
+      "de": "Schwere Gerichte liegen ihr nicht",
+      "en": "Heavy dishes aren’t her thing"
+    },
+    "quirk": {
+      "de": "Hat für jedes Dessert eine eigene Spritztülle",
+      "en": "Has a separate piping nozzle for every dessert"
+    },
+    "favorite": {
+      "de": "Tarte au citron",
+      "en": "Lemon tart"
+    },
+    "story": {
+      "de": "War Konditorin in einem Grandhotel, bis sie die Hochzeitstorten nicht mehr sehen konnte.",
+      "en": "Was a pastry chef in a grand hotel until she couldn’t look at another wedding cake."
+    }
+  },
+  {
+    "id": "hugo",
+    "name": "Hugo Marchand",
+    "cuisine": "french",
+    "trait": "speedy",
+    "weakCourse": "none",
+    "origin": {
+      "de": "Aus Marseille",
+      "en": "From Marseille"
+    },
+    "strength": {
+      "de": "Fischsuppe für viele",
+      "en": "Fish soup for a crowd"
+    },
+    "weakness": {
+      "de": "Redet lauter als er kocht",
+      "en": "Talks louder than he cooks"
+    },
+    "quirk": {
+      "de": "Streitet mit jedem Lieferanten über den Preis",
+      "en": "Haggles with every supplier"
+    },
+    "favorite": {
+      "de": "Bouillabaisse",
+      "en": "Bouillabaisse"
+    },
+    "story": {
+      "de": "Hat am Hafen von Marseille Fisch verkauft und kennt jeden Fisch beim Vornamen.",
+      "en": "Sold fish at the port of Marseille and knows every fish by its first name."
+    }
+  },
+  {
+    "id": "elise",
+    "name": "Élise Bernard",
+    "cuisine": "french",
+    "trait": "creative",
+    "weakCourse": "starter",
+    "origin": {
+      "de": "Aus Bordeaux",
+      "en": "From Bordeaux"
+    },
+    "strength": {
+      "de": "Gerichte passend zum Wein",
+      "en": "Dishes that match the wine"
+    },
+    "weakness": {
+      "de": "Vorspeisen denkt sie zu groß",
+      "en": "Thinks too big for starters"
+    },
+    "quirk": {
+      "de": "Riecht an jeder Zutat zweimal",
+      "en": "Smells every ingredient twice"
+    },
+    "favorite": {
+      "de": "Entrecôte bordelaise",
+      "en": "Entrecôte bordelaise"
+    },
+    "story": {
+      "de": "War Sommelière und wechselte in die Küche, weil sie wissen wollte, was zum Wein passt.",
+      "en": "Was a sommelier and moved to the kitchen to find out what goes with the wine."
+    }
+  },
+  {
+    "id": "bernard",
+    "name": "Bernard Petit",
+    "cuisine": "french",
+    "trait": "steady",
+    "weakCourse": "dessert",
+    "origin": {
+      "de": "Aus dem Elsass",
+      "en": "From Alsace"
+    },
+    "strength": {
+      "de": "Flammkuchen und Sauerkraut",
+      "en": "Tarte flambée and sauerkraut"
+    },
+    "weakness": {
+      "de": "Desserts macht er nur sonntags",
+      "en": "Only makes desserts on Sundays"
+    },
+    "quirk": {
+      "de": "Spricht in der Küche Deutsch und Französisch durcheinander",
+      "en": "Mixes German and French in the kitchen"
+    },
+    "favorite": {
+      "de": "Flammkuchen",
+      "en": "Tarte flambée"
+    },
+    "story": {
+      "de": "Hat an der Grenze gelebt und sagt, er habe zwei Küchen im Herzen und eine im Bauch.",
+      "en": "Grew up on the border and says he has two cuisines in his heart and one in his belly."
+    }
+  },
+  {
+    "id": "chloe",
+    "name": "Chloé Roux",
+    "cuisine": "french",
+    "trait": "perfectionist",
+    "weakCourse": "starter",
+    "origin": {
+      "de": "Aus Toulouse",
+      "en": "From Toulouse"
+    },
+    "strength": {
+      "de": "Ente in allen Varianten",
+      "en": "Duck in every form"
+    },
+    "weakness": {
+      "de": "Leichte Vorspeisen langweilen sie",
+      "en": "Light starters bore her"
+    },
+    "quirk": {
+      "de": "Trägt Kochjacken nur in Weiß, frisch gestärkt",
+      "en": "Wears only freshly starched white jackets"
+    },
+    "favorite": {
+      "de": "Cassoulet",
+      "en": "Cassoulet"
+    },
+    "story": {
+      "de": "Hat mit 19 einen Nachwuchspreis gewonnen und seitdem keinen Fehler mehr verziehen – sich selbst am wenigsten.",
+      "en": "Won a young chef award at 19 and hasn’t forgiven a mistake since – least of all her own."
+    }
+  },
+  {
+    "id": "remy",
+    "name": "Rémy Fontaine",
+    "cuisine": "french",
+    "trait": "creative",
+    "weakCourse": "none",
+    "origin": {
+      "de": "Aus der Provence",
+      "en": "From Provence"
+    },
+    "strength": {
+      "de": "Gemüse, das nach Sonne schmeckt",
+      "en": "Vegetables that taste of sunshine"
+    },
+    "weakness": {
+      "de": "Vergisst manchmal die Uhrzeit",
+      "en": "Sometimes forgets the time"
+    },
+    "quirk": {
+      "de": "Pflückt Kräuter vom Fensterbrett, bevor jemand fragt",
+      "en": "Picks herbs from the windowsill before anyone asks"
+    },
+    "favorite": {
+      "de": "Ratatouille",
+      "en": "Ratatouille"
+    },
+    "story": {
+      "de": "Hat einen Gemüsegarten auf dem Dach seiner Wohnung. Die Nachbarn bekommen Tomaten gegen Ruhe.",
+      "en": "Has a vegetable garden on his roof. The neighbours get tomatoes in exchange for quiet."
+    }
+  },
+  {
+    "id": "odile",
+    "name": "Odile Mercier",
+    "cuisine": "french",
+    "trait": "steady",
+    "weakCourse": "main",
+    "origin": {
+      "de": "Aus der Normandie",
+      "en": "From Normandy"
+    },
+    "strength": {
+      "de": "Käse, Butter, Sahne – richtig eingesetzt",
+      "en": "Cheese, butter, cream – used right"
+    },
+    "weakness": {
+      "de": "Mit Fleisch hat sie wenig Übung",
+      "en": "Has little practice with meat"
+    },
+    "quirk": {
+      "de": "Bringt jeden Freitag einen neuen Käse mit",
+      "en": "Brings a new cheese every Friday"
+    },
+    "favorite": {
+      "de": "Tarte Tatin",
+      "en": "Tarte Tatin"
+    },
+    "story": {
+      "de": "Hat auf einem Bauernhof gekocht, auf dem die Kühe Namen hatten. Sie kennt sie noch alle.",
+      "en": "Cooked on a farm where the cows had names. She still remembers them all."
+    }
+  },
+  {
+    "id": "lucien",
+    "name": "Lucien Girard",
+    "cuisine": "french",
+    "trait": "speedy",
+    "weakCourse": "main",
+    "origin": {
+      "de": "Aus Lille",
+      "en": "From Lille"
+    },
+    "strength": {
+      "de": "Schnelle Bistroküche",
+      "en": "Fast bistro cooking"
+    },
+    "weakness": {
+      "de": "Große Braten verliert er aus dem Blick",
+      "en": "Loses track of big roasts"
+    },
+    "quirk": {
+      "de": "Wischt den Pass alle zwei Minuten ab",
+      "en": "Wipes the pass every two minutes"
+    },
+    "favorite": {
+      "de": "Moules frites",
+      "en": "Moules frites"
+    },
+    "story": {
+      "de": "Hat in einem Bahnhofsbistro gelernt: Wer den Zug verpasst, zahlt nicht.",
+      "en": "Learned in a station bistro: if they miss the train, they don’t pay."
+    }
+  }
+]

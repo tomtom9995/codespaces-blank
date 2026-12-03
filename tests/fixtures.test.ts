@@ -34,6 +34,7 @@ describe('pre-placed fixtures and the bar', () => {
   it('an open bar earns money from waiting guests and keeps them longer', () => {
     const run = (withBar: boolean) => {
       const s = createNewGame(5);
+      s.hours = { ...s.nextHours }; // full day, not the short opening night
       s.career.level = 2;
       s.cash = 1e5;
       applyCommand(s, { type: 'openAnnex', kind: 'backroom' });
