@@ -44,7 +44,7 @@ const EN_LABELS = {
   "Finanzen und Statistik": "Finances and statistics",
   "Stufe und Ziele": "Level and goals",
   Optionen: "Options",
-  Menü: "Menu",
+  Menü: "Game menu",
   "☰ Optionen": "☰ Options",
   Auslastung: "Workload",
   Fertig: "Done",

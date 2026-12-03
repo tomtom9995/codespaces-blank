@@ -1752,7 +1752,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Verkaufen +{refund}': 'Sell +{refund}',
   'Dieser Browser kann den Code nicht entpacken.': 'This browser cannot unpack the code.',
   'Das ist kein gültiger Spielstand-Code.': 'This is not a valid save code.',
-  'Menü': 'Menu',
+  'Menü': 'Game menu',
   // Ingredients and suppliers (P3a)
   'Billige Zutaten schmeckt man: bessere Lieferanten wählen (📋 Speisekarte › Zutaten).': 'Guests taste cheap ingredients: pick better suppliers (📋 Menu › Ingredients).',
   'kostet nichts': 'costs nothing',
