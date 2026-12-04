@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { DOOR_X, FOYER, FOYER_FURNITURE, MAIN_D, MAIN_W } from '../sim/state';
+import { RESTROOM_DOORS } from '../sim/zones';
 import { contactShadow } from './contact';
 import { glowMat, mat } from './meshes';
 import { PALETTE } from './palette';
@@ -87,7 +88,7 @@ export function buildFoyer(g: THREE.Group): void {
 }
 
 /** Two restroom doors on the inner face of the left wall (part of the wall group). */
-export function buildRestrooms(wall: THREE.Group, zs: readonly number[] = [10.4, 11.6]): void {
+export function buildRestrooms(wall: THREE.Group, zs: readonly number[] = RESTROOM_DOORS): void {
   const door = mat(0x6b4a35);
   const frame = mat(PALETTE.wallTrim);
   ['WC 🚹', 'WC 🚺'].forEach((label, i) => {

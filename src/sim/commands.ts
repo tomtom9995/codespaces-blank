@@ -327,7 +327,7 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   outOfBounds: t('Passt nicht in den Raum'),
   noStoveSpot: t('Kein Platz für einen weiteren Herd in der Küche'),
   occupied: t('Platz ist belegt'),
-  reserved: t('Eingang muss frei bleiben'),
+  reserved: t('Eingang und Türen bleiben frei'),
   noCash: t('Nicht genug Geld'),
   notOnMenu: t('Das Gericht steht nicht auf der Karte'),
   noDrinkSpecial: t('Ein Getränk kann kein Tagesgericht sein'),

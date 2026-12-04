@@ -42,7 +42,7 @@ function tile(label: string, value: string, trend: { now: number; before: number
     const good = c.dir === 'flat' ? '' : (c.dir === 'up') !== !!trend.lowerIsBetter ? 'good' : 'bad';
     const arrow = c.dir === 'up' ? '▲' : c.dir === 'down' ? '▼' : '▶';
     const amount = c.pct !== null && Math.abs(c.pct) < 10 ? pct(Math.abs(c.pct)) : '';
-    tv.append(el('span', `trend ${good}`, c.dir === 'flat' ? '▶ gleich' : t('{arrow} {amount} zur Vorwoche', { arrow, amount })));
+    tv.append(el('span', `trend ${good}`, c.dir === 'flat' ? t('▶ gleich') : t('{arrow} {amount} zur Vorwoche', { arrow, amount })));
   }
   return tv;
 }

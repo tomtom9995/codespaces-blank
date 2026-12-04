@@ -125,6 +125,13 @@ export class CameraRig {
     return this.ray.ray.intersectPlane(this.plane, out);
   }
 
+  /** Screen point (canvas pixels) of a world point, or null when it is behind the camera or off screen. */
+  toScreen(x: number, y: number, z: number): { x: number; y: number } | null {
+    const p = new THREE.Vector3(x, y, z).project(this.camera);
+    if (p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05) return null;
+    return { x: ((p.x + 1) / 2) * this.width, y: ((1 - p.y) / 2) * this.height };
+  }
+
   /** Glide velocity (world units per second) after the finger lifts. */
   private readonly panVel = new THREE.Vector3();
   private lastPan = 0;

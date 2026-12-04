@@ -25,7 +25,7 @@ function trendChip(history: readonly DayReport[], m: Metric, lowerIsBetter = fal
   const good = tv.dir === 'flat' ? '' : (tv.dir === 'up') !== lowerIsBetter ? 'good' : 'bad';
   const arrow = tv.dir === 'up' ? '▲' : tv.dir === 'down' ? '▼' : '▶';
   const amount = tv.pct !== null && Math.abs(tv.pct) < 10 ? `${Math.round(Math.abs(tv.pct) * 100)} %` : String(Math.round(Math.abs(tv.delta)));
-  const chip = el('span', `trend ${good}`, tv.dir === 'flat' ? '▶ gleich' : `${arrow} ${amount}`);
+  const chip = el('span', `trend ${good}`, tv.dir === 'flat' ? t('▶ gleich') : `${arrow} ${amount}`);
   chip.title = t('gegenüber gestern');
   return chip;
 }

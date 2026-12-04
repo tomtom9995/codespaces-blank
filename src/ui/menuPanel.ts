@@ -12,6 +12,7 @@ import { mountSheet } from './sheet';
 import { skillStars, tabs } from './tabs';
 import { signatureCook } from './cookInfo';
 import { RATE_MIN_SERVED, dishRating, qualityParts, stars } from '../sim/dishes';
+import { menuSales, salesExtremes, SALES_MIN_DAYS, type DishSales, type SalesVerdict } from '../sim/sales';
 import { TABLEWARE_COST, TIER_MARK, TIER_NAMES, tablewareEffect, tierUnlocked, unlockHint, type Tier } from '../sim/furnish';
 
 export interface MenuHandlers {
@@ -26,6 +27,14 @@ export interface MenuHandlers {
 }
 
 type Tab = 'menu' | 'recipes' | 'ingredients';
+
+const VERDICT: Record<SalesVerdict, { label: string; tip: string; mood: string }> = {
+  star: { label: t('🏆 Renner'), tip: t('Läuft gut und verdient gut. So lassen.'), mood: 'ok' },
+  workhorse: { label: t('🐴 Arbeitspferd'), tip: t('Beliebt, aber wenig Marge. Preis etwas anheben.'), mood: 'warn' },
+  puzzle: { label: t('💎 Geheimtipp'), tip: t('Gute Marge, selten bestellt. Als Tagesgericht anbieten.'), mood: 'warn' },
+  dog: { label: t('🐌 Ladenhüter'), tip: t('Selten bestellt, wenig Marge. Von der Karte nehmen.'), mood: 'bad' },
+  new: { label: t('🆕 Neu'), tip: t('Wertung ab {n} vollen Tagen auf der Karte.', { n: SALES_MIN_DAYS }), mood: '' },
+};
 
 /** Speisekarte: current menu with prices, recipe book, ingredient quality. */
 /** Seasonal dishes: in season or when they come back. */
@@ -115,8 +124,36 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
     return line;
   };
 
+  /** Sales of the last days and the verdict with a tip (B17). */
+  const salesLine = (x: DishSales) => {
+    const v = VERDICT[x.verdict];
+    const wrap = el('div', 'dish-sales');
+    wrap.append(
+      el('div', 'row-sub', t('📈 {n} verkauft in {days} Tagen · Marge {margin} je Teller', { n: x.sold, days: x.days, margin: formatMoneyExact(x.margin) })),
+    );
+    const verdict = el('div', 'row-sub', t('{label}: {tip}', { label: v.label, tip: v.tip }));
+    verdict.dataset.mood = v.mood;
+    wrap.append(verdict);
+    return wrap;
+  };
+
+  let sales: DishSales[] = [];
   const renderMenu = (s: SimState) => {
+    sales = menuSales(s);
     content.append(el('div', 'panel-foot', t('{menu} von {mAX_MENU_ITEMS} Plätzen auf der Karte', { menu: s.menu.length, mAX_MENU_ITEMS: MAX_MENU_ITEMS })));
+    const { best, worst } = salesExtremes(s);
+    if (best) {
+      const name = (id: string) => `${recipeOf(s, id)?.icon ?? ''} ${recipeOf(s, id)?.name ?? ''}`;
+      const box = el('div', 'panel-section sales-summary');
+      box.append(el('div', 'section-title', t('📈 Verkauf der letzten 7 Tage')));
+      box.append(el('div', 'row-sub', t('🏆 Bestseller: {name}', { name: name(best.recipeId) })));
+      if (worst) {
+        const line = el('div', 'row-sub', t('🐌 Ladenhüter: {name}', { name: name(worst.recipeId) }));
+        line.dataset.mood = 'bad';
+        box.append(line);
+      }
+      content.append(box);
+    }
     renderSpecial(s);
     for (const course of COURSES) {
       const items = s.menu.filter((m) => recipeOf(s, m.recipeId)?.course === course);
@@ -147,6 +184,8 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
         const price = el('div', 'price', euro(m.price, m.price % 1 ? 2 : 0));
         row.append(main, minus, price, plus, del);
         if (r.course !== 'drink') row.append(ratingLine(s, m));
+        const sale = sales.find((x) => x.recipeId === r.id);
+        if (sale) row.append(salesLine(sale));
         content.append(row);
       }
     }
@@ -229,7 +268,7 @@ export function mountMenuPanel(root: HTMLElement, h: MenuHandlers) {
 
   const render = (s: SimState) => {
     sim = s;
-    const key = `${tab}|${s.menu.map((m) => m.recipeId + m.price + (m.stars ?? '') + ((m.served ?? 0) >= RATE_MIN_SERVED ? 'k' : '')).join()}|${s.staff.length}|${s.knownRecipes.length}|${SUPPLY_GROUPS.map((g) => s.supply[g]).join('')}${s.career.level}|${Math.floor(s.cash / 50)}|${s.special?.recipeId ?? ''}|${specialFreshness(s)}|${s.regulars.map((r) => r.wish?.kind ?? '').join()}|${s.tableware}|${s.rating}`;
+    const key = `${tab}|${s.menu.map((m) => m.recipeId + m.price + (m.stars ?? '') + ((m.served ?? 0) >= RATE_MIN_SERVED ? 'k' : '')).join()}|${s.staff.length}|${s.knownRecipes.length}|${SUPPLY_GROUPS.map((g) => s.supply[g]).join('')}${s.career.level}|${Math.floor(s.cash / 50)}|${s.special?.recipeId ?? ''}|${specialFreshness(s)}|${s.regulars.map((r) => r.wish?.kind ?? '').join()}|${s.tableware}|${s.rating}|${s.day}`;
     if (key === lastKey) return;
     lastKey = key;
     bar.set(tab);

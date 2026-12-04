@@ -55,7 +55,7 @@ export function foyerCells(width: number): number[] {
   for (const f of FOYER_FURNITURE) cells.push(f.z * width + f.x);
   return cells;
 }
-export const SAVE_VERSION = 32;
+export const SAVE_VERSION = 33;
 
 export interface PlacedObject {
   id: number;
@@ -261,6 +261,8 @@ export interface MenuItem {
   served?: number;
   /** Stars last announced (1–5). */
   stars?: number;
+  /** Day it went on the menu (unset: from the start). */
+  since?: number;
 }
 
 export interface Feedback {
@@ -986,6 +988,11 @@ function migrate(save: { version: number } & Record<string, unknown>): { version
     // v31 → v32: furnishing tiers (AS-1); everything standing is basic.
     save.tableware = 0;
     save.version = 32;
+  }
+  if (save.version === 32) {
+    // v32 → v33: menu items remember the day they went on the menu (B17);
+    // older dishes count as on the menu from the start.
+    save.version = 33;
   }
   // Branches carry full game states of their own: upgrade them too.
   if (Array.isArray(save.branches))
