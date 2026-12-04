@@ -2298,3 +2298,33 @@ html[data-input='mouse'] #scene:active {
 .supply-group .choice:disabled {
   opacity: 0.5;
 }
+
+/* PL-1: turn knob next to the selected piece of furniture. */
+.rotate-knob {
+  position: fixed;
+  left: -22px;
+  top: -22px;
+  z-index: 15;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--ink, #3d2a20);
+  background: var(--paper, #fdfbf7);
+  color: var(--ink, #3d2a20);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.25);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.rotate-knob[hidden] {
+  display: none;
+}
+.rotate-knob:active {
+  transform-origin: center;
+  filter: brightness(0.92);
+}
+.has-modal .rotate-knob {
+  display: none;
+}

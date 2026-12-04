@@ -237,6 +237,29 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
     onUpgrade: () => game.upgradeSelected(),
     onClose: () => game.deselect(),
   });
+  // PL-1: turn knob right next to the selected piece of furniture.
+  const knob = document.createElement('button');
+  knob.className = 'rotate-knob';
+  knob.type = 'button';
+  knob.textContent = '↻';
+  knob.setAttribute('aria-label', t('Möbel drehen'));
+  knob.hidden = true;
+  knob.addEventListener('click', (e) => {
+    e.stopPropagation();
+    game.rotateSelected();
+  });
+  for (const ev of ['pointerdown', 'touchstart'] as const) knob.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
+  uiRoot.append(knob);
+  const placeKnob = () => {
+    const p = game.knobPoint();
+    if (!p) {
+      knob.hidden = true;
+      return;
+    }
+    const r = canvas.getBoundingClientRect();
+    knob.hidden = false;
+    knob.style.transform = `translate(${Math.round(r.left + p.x)}px, ${Math.round(r.top + p.y)}px)`;
+  };
   const staffPanel = mountStaffPanel(uiRoot, {
     onHire: (id, withStove) => {
       const c = sim.candidates.find((x) => x.id === id);
@@ -574,7 +597,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
           voice.say(t('{wish}, bitte!', { wish: e.text.startsWith(t('Wünscht sich')) ? t('Ich wünsche mir') + e.text.slice(t('Wünscht sich').length) : e.text }), 'guest');
           break;
         case 'staffSick':
-          toast(`🤒 ${e.name} hat sich heute krankgemeldet`);
+          toast(t('🤒 {name} hat sich heute krankgemeldet', { name: e.name }));
           break;
         case 'moved':
           // New building: rebuild the scene.
@@ -748,6 +771,7 @@ async function startGame(sim: SimState, canvas: HTMLCanvasElement, uiRoot: HTMLE
       if (game.mode === 'build') buildBar.setAffordable(sim.cash);
     }
     cashSeen = sim.cash;
+    placeKnob();
     hud.setClock(weekdayName(sim), clockText(sim), WEATHER_INFO[sim.calendar.weather].icon, sim.phase === 'running' && !doorsOpen(sim));
     hud.setRating(sim.rating, levelInfo(sim).icon);
     hud.setSystems(

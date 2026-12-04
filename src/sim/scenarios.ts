@@ -81,7 +81,7 @@ export function createDemoState(seed: number, setup: RestaurantSetup = DEFAULT_S
   put('lamp', 4, 0);
   put('shelf', 0, 5, 1);
   put('aquarium', 9, 14);
-  put('lamp', 0, 11);
+  put('lamp', 0, 13);
 
   for (const [x, z] of [
     [6, 2],

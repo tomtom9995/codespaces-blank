@@ -94,8 +94,9 @@ describe('languages (P1c)', () => {
         // German words (two letters+ with a capital or umlaut) that people read.
         if (/^[a-z][A-Za-z0-9]*$/.test(text) || CODE_NAMES.test(text) || /console\.\w+\(\s*$/.test(src.slice(Math.max(0, m.index - 16), m.index)) || /', \{|\bt\('|sans-serif|GameIcons|Segoe UI|Nunito/.test(text) || /(Error\(|throw |[!=]==)\s*$/.test(src.slice(Math.max(0, m.index - 12), m.index))) continue;
         if (!/[A-ZÄÖÜ][a-zäöüß]{2,}|[äöüß]/.test(text) && !(/\s/.test(text) && GERMAN_WORD.test(text))) continue;
-        const before = src.slice(Math.max(0, m.index - 3), m.index);
-        if (/t\(\s*$/.test(before) || /(from|import)\s*$/.test(src.slice(Math.max(0, m.index - 8), m.index))) continue;
+        // Only a real t( counts – toast( and setHint( end in "t(" as well.
+        const before = src.slice(Math.max(0, m.index - 4), m.index);
+        if (/(^|[^\w.])t\(\s*$/.test(before) || /(from|import)\s*$/.test(src.slice(Math.max(0, m.index - 8), m.index))) continue;
         left.push(`${file}: ${text.slice(0, 50)}`);
       }
     }

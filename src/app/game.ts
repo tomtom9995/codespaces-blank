@@ -122,8 +122,9 @@ export class GameController {
     this.item = item;
     this.rot = 0;
     this.ui.buildBar.setSelected(item);
+    const hint = { name: itemName(item), cost: formatMoney(itemCost(item)) };
     this.ui.buildBar.setHint(
-      `${itemName(item)} (${formatMoney(itemCost(item))}): antippen = platzieren · halten = zielen`,
+      this.aimLift > 0 ? t('{name} ({cost}): antippen = platzieren · halten = zielen', hint) : t('{name} ({cost}): klicken = platzieren', hint),
     );
     this.view.ghost.hide();
   }
@@ -189,7 +190,10 @@ export class GameController {
     this.view.ghost.hide();
     this.view.objects.sync(this.sim.objects);
     if (first) this.view.floating.spawn(formatSigned(-itemCost(item)), first.x, first.z, '#a5322a');
-    this.ui.buildBar.setHint(`${itemName(item)} platziert – weiter tippen für noch eins.`, 'ok');
+    this.ui.buildBar.setHint(
+      this.aimLift > 0 ? t('{name} platziert – weiter tippen für noch eins.', { name: itemName(item) }) : t('{name} platziert – weiter klicken für noch eins.', { name: itemName(item) }),
+      'ok',
+    );
   }
 
   rotate(): void {
@@ -198,7 +202,7 @@ export class GameController {
       return;
     }
     this.rot = ((this.rot + 1) % 4) as Rotation;
-    this.ui.buildBar.setHint(`Gedreht (${this.rot * 90}°) – tippen zum Platzieren.`);
+    this.ui.buildBar.setHint(this.aimLift > 0 ? t('Gedreht ({deg}°) – tippen zum Platzieren.', { deg: this.rot * 90 }) : t('Gedreht ({deg}°) – klicken zum Platzieren.', { deg: this.rot * 90 }));
   }
 
   undo(): void {
@@ -208,7 +212,7 @@ export class GameController {
     if (r.ok) {
       this.ui.play?.('sell');
       this.view.objects.sync(this.sim.objects);
-      this.ui.buildBar.setHint('Rückgängig gemacht – Geld zurück.');
+      this.ui.buildBar.setHint(t('Rückgängig gemacht – Geld zurück.'));
     } else this.history.push(ids);
     this.ui.buildBar.setUndo(this.history.length > 0);
   }
@@ -233,7 +237,7 @@ export class GameController {
         return;
       }
       if (!this.item) {
-        this.ui.toast('Wähle zuerst etwas aus der Leiste');
+        this.ui.toast(t('Wähle zuerst etwas aus der Leiste'));
         return;
       }
       if (cell) this.placeAt(cell);
@@ -249,7 +253,7 @@ export class GameController {
       this.deselect();
       if (this.ui.personTapped?.(person)) return;
       this.view.rig.follow(() => this.view.people.positionOf(person));
-      this.ui.toast('🎥 Kamera folgt – zum Beenden wischen');
+      this.ui.toast(t('🎥 Kamera folgt – zum Beenden wischen'));
       return;
     }
     const id = this.view.pickObject(sx, sy) || (cell ? (objectAt(this.sim, cell.x, cell.z)?.id ?? 0) : 0);
@@ -354,7 +358,7 @@ export class GameController {
     if (!this.selectedId) return;
     if (this.movingId) return this.stopMove();
     this.startMove(this.selectedId);
-    this.ui.toast('Tippe auf den neuen Platz');
+    this.ui.toast(t('Tippe auf den neuen Platz'));
   }
 
   rotateSelected(): void {
@@ -412,6 +416,18 @@ export class GameController {
     const withAppeal = isTable(o.type) ? `${appealText(tableAppeal(this.sim, o))} · ${info}` : info;
     const tierInfo = TIERABLE.includes(o.type) ? t('{tier} · {info}', { tier: TIER_NAMES[tier] ?? '', info: withAppeal }) : withAppeal;
     this.ui.selection.show(name, tierInfo, t('Verkaufen +{refund}', { refund: formatMoney(refund) }), up);
+  }
+
+  /**
+   * PL-1: screen point for the turn knob next to the selected piece (its
+   * front right corner, a little above the floor), or null when nothing can be turned.
+   */
+  knobPoint(): { x: number; y: number } | null {
+    if (!this.selectedId || this.movingId) return null;
+    const o = objectById(this.sim, this.selectedId);
+    if (!o || o.locked || o.auto) return null;
+    const { w, d } = footprint(o.type, o.rot);
+    return this.view.rig.toScreen(o.x + w, 0.4, o.z + d);
   }
 
   upgradeSelected(): void {

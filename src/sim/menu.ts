@@ -69,7 +69,7 @@ export function learnRecipe(state: SimState, id: string): MenuError | null {
   if (state.cash < r.learnCost) return 'noCash';
   state.cash -= r.learnCost;
   state.knownRecipes.push(id);
-  if (state.menu.length < MAX_MENU_ITEMS) state.menu.push({ recipeId: id, price: r.basePrice });
+  if (state.menu.length < MAX_MENU_ITEMS) state.menu.push({ recipeId: id, price: r.basePrice, ...(state.day > 1 ? { since: state.day } : {}) });
   return null;
 }
 
@@ -78,7 +78,7 @@ export function addToMenu(state: SimState, id: string): MenuError | null {
   if (!r || !state.knownRecipes.includes(id)) return 'notFound';
   if (menuItem(state, id)) return null;
   if (state.menu.length >= MAX_MENU_ITEMS) return 'menuFull';
-  state.menu.push({ recipeId: id, price: r.basePrice });
+  state.menu.push({ recipeId: id, price: r.basePrice, ...(state.day > 1 ? { since: state.day } : {}) });
   return null;
 }
 

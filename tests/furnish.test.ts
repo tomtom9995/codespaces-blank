@@ -71,7 +71,7 @@ describe('furnishing tiers (AS-1)', () => {
   it('upgraded tables pay for themselves within two days (AS-2)', () => {
     let cost = 0;
     let gain = 0;
-    for (const seed of [1, 2, 3, 4]) {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const a = createDemoState(seed);
       const b = createDemoState(seed);
       a.career.level = b.career.level = 3;

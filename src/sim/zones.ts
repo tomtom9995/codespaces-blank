@@ -106,10 +106,18 @@ export function edgeOpen(state: SimState, from: number, to: number): boolean {
   return true;
 }
 
-/** Cells that are never buildable (door path, queue spot, garden door). */
+/** Restroom doors on the inside of the left wall (z centres, shared with the 3D lot). */
+export const RESTROOM_DOORS = [10.4, 11.6] as const;
+
+/** Floor cells in front of the restroom doors: they stay free like any door. */
+export function restroomCells(width: number): number[] {
+  return [...new Set(RESTROOM_DOORS.map((z) => Math.floor(z) * width))];
+}
+
+/** Cells that are never buildable (door path, queue spot, garden door, restroom doors). */
 export function reservedCells(state: SimState): number[] {
   const g = state.grid;
-  const cells = [...foyerCells(g.width), cellIndex(g, MAIN_W, GARDEN_DOOR_Z)];
+  const cells = [...foyerCells(g.width), cellIndex(g, MAIN_W, GARDEN_DOOR_Z), ...restroomCells(g.width)];
   for (let z = MAIN_D; z < g.depth; z++) cells.push(cellIndex(g, DOOR_X, z));
   return cells;
 }

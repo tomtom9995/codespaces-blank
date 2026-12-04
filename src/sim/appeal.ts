@@ -1,7 +1,7 @@
 import { t } from '../i18n';
 import { footprint, isTable } from './catalog';
 import { DOOR_X, MAIN_D, MAIN_W, type PlacedObject, type SimState } from './state';
-import { zoneAt } from './zones';
+import { RESTROOM_DOORS, zoneAt } from './zones';
 
 /**
  * Layout with meaning (PL-3): where a table stands matters. Seats by the glass and
@@ -20,7 +20,7 @@ export const GLAZING = {
 
 const DECOR = new Set(['plant', 'lamp', 'shelf', 'aquarium', 'fountain']);
 
-export type AppealReason = 'daylight' | 'cosy' | 'corner' | 'kitchen' | 'door' | 'path';
+export type AppealReason = 'daylight' | 'cosy' | 'corner' | 'kitchen' | 'door' | 'restroom' | 'path';
 
 export interface Appeal {
   /** −1 (avoided) … +1 (favourite). */
@@ -73,6 +73,11 @@ export function spotAppeal(state: SimState, x: number, z: number, w: number, d: 
     v -= 0.3;
     reasons.push('door');
   }
+  // The restroom doors on the left wall: nobody likes to eat next to them.
+  if (zone === 'main' && x <= 2 && RESTROOM_DOORS.some((rz) => Math.abs(cz - rz) <= 1.5)) {
+    v -= 0.3;
+    reasons.push('restroom');
+  }
   // The waiters' busiest cells right next to the table.
   const walk = state.heat?.walk;
   if (walk && walk.length > 0) {
@@ -108,6 +113,7 @@ const REASON_TEXT: Record<AppealReason, string> = {
   corner: t('Ecke'),
   kitchen: t('laut von der Küche'),
   door: t('zugig an der Tür'),
+  restroom: t('am WC'),
   path: t('viel Durchgang'),
 };
 

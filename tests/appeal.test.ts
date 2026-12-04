@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { appealSatisfaction, appealText, spotAppeal } from '../src/sim/appeal';
 import { createDemoState } from '../src/sim/scenarios';
 import { MAIN_D } from '../src/sim/state';
+import { canPlace } from '../src/sim/world';
+import { restroomCells } from '../src/sim/zones';
 
 describe('layout with meaning (PL-3)', () => {
   it('a seat by the glass beats one by the kitchen and one at the door', () => {
@@ -34,5 +36,19 @@ describe('layout with meaning (PL-3)', () => {
       const b = appealSatisfaction(s, o);
       expect(Math.abs(b)).toBeLessThanOrEqual(0.05);
     }
+  });
+
+  it('the restroom door stays free and tables next to it are unpopular', () => {
+    const s = createDemoState(4);
+    s.objects = s.objects.filter((o) => o.type === 'stove' || o.type === 'counter');
+    s.occupancy.fill(0);
+    for (const o of s.objects) s.occupancy[o.z * s.grid.width + o.x] = o.id;
+    delete s.heat;
+    for (const c of restroomCells(s.grid.width)) {
+      expect(canPlace(s, 'plant', c % s.grid.width, Math.floor(c / s.grid.width), 0)).toBe('reserved');
+    }
+    const wc = spotAppeal(s, 1, 10, 1, 1);
+    expect(wc.reasons).toContain('restroom');
+    expect(spotAppeal(s, 1, 4, 1, 1).reasons).not.toContain('restroom');
   });
 });
