@@ -69,6 +69,7 @@ export class GameController {
 
   setMode(mode: Mode): void {
     this.mode = mode;
+    this.view.lot.setBuildLabels(mode === 'build');
     this.deselect();
     this.item = null;
     this.fillMode = false;

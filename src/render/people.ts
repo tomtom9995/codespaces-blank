@@ -49,6 +49,8 @@ interface Actor {
   clip: string;
   icon: THREE.Sprite;
   iconKey: string;
+  /** When the current bubble appeared (for its pop-in). */
+  iconAt: number;
   heading: number;
   phase: number;
   /** Position from the sim this frame (cell centre), before stepping aside. */
@@ -175,13 +177,17 @@ export class PeopleLayer {
 
       if (p.icon !== a.iconKey) {
         a.iconKey = p.icon;
+        a.iconAt = time;
         a.icon.visible = p.icon !== '';
         if (p.icon) a.icon.material = iconMaterial(p.icon);
       }
       if (a.icon.visible) {
-        const s = 0.42 + p.urgency * 0.12 * (1 + Math.sin(time * 8));
+        // A new bubble pops in with a little overshoot.
+        const age = time - a.iconAt;
+        const pop = age < 0.35 ? Math.sin((age / 0.35) * Math.PI) * 0.18 + Math.min(1, age / 0.12) - 1 : 0;
+        const s = (0.6 + p.urgency * 0.12 * (1 + Math.sin(time * 8))) * (1 + pop);
         a.icon.scale.set(s, s, s);
-        a.icon.position.y = 1.32 + Math.sin(time * 3 + a.phase) * 0.03;
+        a.icon.position.y = 1.4 + Math.sin(time * 3 + a.phase) * 0.03;
       }
     }
     for (const [id, a] of this.actors) {
@@ -320,6 +326,7 @@ export class PeopleLayer {
       clip: '',
       icon,
       iconKey: '',
+      iconAt: 0,
       heading: 0,
       phase: (p.id * 1.7) % 6.28,
       baseX: 0,
@@ -375,6 +382,7 @@ export class PeopleLayer {
       clip: idle ? 'Idle' : '',
       icon,
       iconKey: '',
+      iconAt: 0,
       heading: 0,
       phase: (p.id * 1.7) % 6.28,
       baseX: 0,
@@ -408,7 +416,31 @@ function addAccessories(root: THREE.Group, outfit: PersonView['outfit']): void {
 }
 
 const iconMats = new Map<string, THREE.SpriteMaterial>();
-/** Emoji in a white bubble, rendered once to a canvas texture per icon. */
+
+/**
+ * Bubble colour per symbol, so a glance at the room tells the mood: red is
+ * trouble, green is happy or paying, amber is waiting, blue is ordering,
+ * orange is food and kitchen work.
+ */
+const BUBBLE_COLOR: Record<string, string> = {
+  '😠': '#d9473b',
+  '😤': '#d9473b',
+  '😖': '#d9473b',
+  '🥵': '#e9732e',
+  '😊': '#3da35d',
+  '😋': '#3da35d',
+  '💶': '#3da35d',
+  '⏳': '#e0a526',
+  '✋': '#3f7fd1',
+  '📝': '#3f7fd1',
+  '🍽': '#e9732e',
+  '🍲': '#e9732e',
+  '🔥': '#e0562b',
+  '🧽': '#2f9c9a',
+  '☕': '#8a5a3c',
+};
+
+/** Symbol in a coloured speech bubble, rendered once to a canvas texture per icon. */
 export function iconMaterial(emoji: string): THREE.SpriteMaterial {
   let m = iconMats.get(emoji);
   if (m) return m;
@@ -417,17 +449,33 @@ export function iconMaterial(emoji: string): THREE.SpriteMaterial {
   c.width = c.height = size;
   const ctx = c.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = 'rgba(255,250,242,0.95)';
+    const r = size / 2 - 10;
+    const cx = size / 2;
+    const cy = size / 2 - 4;
+    // Bubble with a small tail pointing down at the person.
     ctx.beginPath();
-    ctx.arc(size / 2, size / 2, size / 2 - 4, 0, Math.PI * 2);
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.moveTo(cx - 9, cy + r - 3);
+    ctx.lineTo(cx, cy + r + 10);
+    ctx.lineTo(cx + 9, cy + r - 3);
+    ctx.closePath();
+    ctx.fillStyle = BUBBLE_COLOR[emoji] ?? '#4a3a32';
+    ctx.shadowColor = 'rgba(0,0,0,0.3)';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetY = 2;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(74,58,50,0.25)';
-    ctx.lineWidth = 3;
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#fffaf2';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.font = `600 ${size * 0.52}px ${CANVAS_FONT}`;
+    // The icon font is monochrome: it takes the fill colour (white on colour).
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `600 ${size * 0.44}px ${CANVAS_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(emoji, size / 2, size / 2 + 3);
+    ctx.fillText(emoji, cx, cy + 3);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
