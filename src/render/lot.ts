@@ -49,6 +49,20 @@ export class LotLayer {
     this.sunPatchMat.opacity = 0.22 * Math.max(0, 1 - lamps * 1.6) * Math.min(1, sun / 2.6);
   }
 
+  /** Hints that only matter while building (locked areas, storage) are hidden in play mode. */
+  private buildLabels = false;
+  setBuildLabels(on: boolean): void {
+    this.buildLabels = on;
+    this.group.traverse((o) => {
+      if (o.userData.buildOnly) o.visible = on;
+    });
+  }
+  private buildOnly(sprite: THREE.Sprite): THREE.Sprite {
+    sprite.userData.buildOnly = true;
+    sprite.visible = this.buildLabels;
+    return sprite;
+  }
+
   update(sim: SimState): void {
     const e = sim.expansions;
     const key = `${sim.layout}|${sim.setup.theme}|${e.terrace.level}|${e.garden.level}|${outdoorOpen(sim, 'terrace')}|${outdoorOpen(sim, 'garden')}|${e.cellar.dug}|${e.cellar.club}|${premisesKey(sim)}|${sim.setup.location}`;
@@ -336,7 +350,7 @@ export class LotLayer {
       c.castShadow = true;
       g.add(c);
     }
-    const sign = labelSprite(t('📦 Lager'));
+    const sign = this.buildOnly(labelSprite(t('📦 Lager')));
     if (z0 > 0) sign.position.set(6, 1.4, z0 / 2);
     else sign.position.set((MAIN_W + x1) / 2, 1.4, 3);
     g.add(sign);
@@ -623,7 +637,7 @@ export class LotLayer {
     if (lvl === 0) text = zone === 'terrace' ? t('🔒 Terrasse · 🏢 Ausbau') : t('🔒 Biergarten · 🏢 Ausbau');
     else if (!outdoorOpen(sim, zone)) text = zone === 'terrace' ? t('⛔ Terrasse geschlossen') : t('⛔ Biergarten zu');
     if (!text) return;
-    const sprite = labelSprite(text);
+    const sprite = lvl === 0 ? this.buildOnly(labelSprite(text)) : labelSprite(text);
     if (zone === 'terrace') sprite.position.set(3, 1.1, MAIN_D + 1.2);
     else sprite.position.set(lvl === 0 ? MAIN_W + 4 : (MAIN_W + gardenOwnedTo) / 2, 1.3, 6);
     this.group.add(sprite);

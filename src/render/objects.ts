@@ -305,6 +305,8 @@ function lockMaterial(): THREE.SpriteMaterial {
     ctx.beginPath();
     ctx.arc(32, 32, 29, 0, Math.PI * 2);
     ctx.fill();
+    // The icon font is monochrome and takes the fill colour.
+    ctx.fillStyle = '#4a3a32';
     ctx.font = `600 34px ${CANVAS_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
