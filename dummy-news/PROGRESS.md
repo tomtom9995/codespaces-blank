@@ -3,7 +3,7 @@
 Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 
 ## Nächster konkreter Schritt
-**1.1** Xcode-Projekt `App/DummyNews` anlegen (SwiftUI, iOS 17, lokales Package `../SDK` eingebunden), TabBar mit drei leeren Tabs (Start, Ressorts, Konto).
+**1.2a** `scripts/generate_articles.py` schreiben → `App/DummyNews/Resources/articles.json`.
 
 ## Fortsetzungs-Prompt
 > Lies `dummy-news/PROGRESS.md` und `git log --oneline -20` und arbeite am nächsten offenen Schritt weiter, bis das Projekt laut Definition of Done fertig ist.
@@ -13,7 +13,7 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - [x] 0.2 Repo-Struktur, `PROGRESS.md`, SDK-Package-Skelett (`swift build` / `swift test` grün)
 
 ## Phase 1 – Dummy-App
-- [ ] 1.1 Xcode-Projekt + TabBar (Start, Ressorts, Konto)
+- [x] 1.1 Xcode-Projekt + Navigation (Kopfzeile, Ressort-Leiste, schwebende Tab-Leiste Start/Ressorts/Konto, Menü- und Profil-Sheet) + Paket `DummyNewsCore`
 - [ ] 1.2a Generator-Skript `scripts/generate_articles.py` → `articles.json` (100 Artikel, `faz-0001`…`faz-0100`, ~30 % Plus); zusätzlich zu den Pflichtfeldern: `kicker` (Dachzeile), `lead` (fetter Einstieg), `imageCaption`, `imageCredit`, `readingTimeMinutes`; einzelne Artikel mit mehreren Autoren, 1–2 Liveblogs (`isLiveblog`)
 - [x] 1.2c Bilder: `scripts/fetch_images.py` lädt 100 Picsum-Fotos (Seed = Artikel-ID) nach `App/DummyNews/Resources/Images/` + `credits.json`
 - [ ] 1.2b Modell `Article` + `ArticleStore` (lädt JSON aus dem Bundle), Bild aus Bundle, Fallback: gezeichneter Platzhalter (Ressortfarbe + SF Symbol)
@@ -66,14 +66,18 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - **Bilder:** Picsum (Unsplash-Fotos), per Seed deterministisch, einmalig geladen und im Bundle (offline, reproduzierbar, ~5 MB). `imageName` = Artikel-ID. Motive sind zufällig, nicht ressortbezogen. 94 verschiedene Fotos auf 100 Artikel (Picsum liefert für manche Seeds dasselbe Foto). Urheber in `credits.json`, Nennung im Konto-Tab unter „Bildnachweise“ (Schritt 1.5). Fehlt ein Bild → gezeichneter Platzhalter.
 - **Optik/Navigation:** nach `docs/design-reference.md` (Screenshots vom Nutzer). Navigation: Kopfzeile mit ☰ (Menü-Sheet = Ressorts) und Profil-Knopf (Sheet = Konto), Ressort-Leiste oben, schwebende Tab-Leiste unten (Start, Ressorts, Konto). Damit bleiben die drei Tabs aus dem Auftrag erhalten. Keine Werbeflächen.
 - **`nachrichtenzeile`:** wie im Screenshot Kicker + fetter Titel ohne Bild; die im Auftrag geforderte Uhrzeit steht klein vor dem Kicker („11:09 · KICKER“).
-- **App-Projekt:** `.xcodeproj` wird von Hand geschrieben (kein XcodeGen, keine Third-Party-Tools).
+- **App-Projekt:** `.xcodeproj` von Hand geschrieben, Format Xcode 16 (`objectVersion 77`, `PBXFileSystemSynchronizedRootGroup`): alle Dateien unter `App/DummyNews/` gehören automatisch zum Target, auch Bilder/JSON als Ressourcen. **Braucht Xcode 16 oder neuer.** Prüfung unter Linux: `scripts/check_pbxproj.py`.
+- **`App/DummyNewsCore`:** lokales Swift Package mit der UI-freien App-Logik (Modelle, Consent, Data Layer, Tracking), hängt vom SDK ab und ist unter Linux mit `swift test` prüfbar. Die App-Target enthält nur SwiftUI-Views. `@Observable` (Observation) läuft auch unter Linux.
+- **Alle Prüfungen:** `scripts/check.sh` (pbxproj + `swift build`/`swift test` für SDK und Core).
 
 ## Nur auf dem Mac verifizierbar
-- Bauen und Starten der App (`xcodebuild`, iOS-Simulator), SwiftUI-Optik, Debug-Menü-Bedienung.
+- Bauen und Starten der App (`xcodebuild`, iOS-Simulator), SwiftUI-Code (wird unter Linux nicht übersetzt!), Optik, Debug-Menü-Bedienung.
+- Erster Mac-Test: `App/DummyNews.xcodeproj` in Xcode 16+ öffnen, Schema „DummyNews“, iPhone-Simulator, ⌘R. Signing: unter „Signing & Capabilities“ ein Team wählen (für den Simulator nicht nötig).
 - Hintergrund-Flush des SDK über App-Lifecycle.
 
 ## Offene Fragen
-- Soll das Projekt später in ein eigenes Repo umziehen? (Anlegen muss der Nutzer selbst auf GitHub.)
+- Repo: Nutzer hat entschieden, im Unterordner zu bleiben.
+- Geplante Folgeaufgabe: Nutzer hat noch nicht zugestimmt → nicht anlegen.
 
 ## Swift unter Linux neu installieren
 ```bash
