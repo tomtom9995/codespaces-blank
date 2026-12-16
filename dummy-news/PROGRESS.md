@@ -1,0 +1,78 @@
+# PROGRESS – Dummy News + PersonalizationSDK
+
+Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
+
+## Nächster konkreter Schritt
+**1.1** Xcode-Projekt `App/DummyNews` anlegen (SwiftUI, iOS 17, lokales Package `../SDK` eingebunden), TabBar mit drei leeren Tabs (Start, Ressorts, Konto).
+
+## Fortsetzungs-Prompt
+> Lies `dummy-news/PROGRESS.md` und `git log --oneline -20` und arbeite am nächsten offenen Schritt weiter, bis das Projekt laut Definition of Done fertig ist.
+
+## Phase 0 – Setup
+- [x] 0.1 Umgebung prüfen
+- [x] 0.2 Repo-Struktur, `PROGRESS.md`, SDK-Package-Skelett (`swift build` / `swift test` grün)
+
+## Phase 1 – Dummy-App
+- [ ] 1.1 Xcode-Projekt + TabBar (Start, Ressorts, Konto)
+- [ ] 1.2a Generator-Skript `scripts/generate_articles.py` → `articles.json` (100 Artikel, `faz-0001`…`faz-0100`, ~30 % Plus)
+- [ ] 1.2b Modell `Article` + `ArticleStore` (lädt JSON aus dem Bundle), Platzhalterbilder lokal/SF Symbols
+- [ ] 1.3a Startseite: `top7`, `bildplatz`, `nachrichtenzeile`, `plusbox` als eigene Views mit `slotId`, darunter Ressort-Blöcke
+- [ ] 1.3b Ressortseiten + Artikelseite
+- [ ] 1.4 Consent-Banner + `ConsentManager` (necessary/analytics/personalization, persistent, im Konto änderbar)
+- [ ] 1.5 Fake-Login/Registrierung, SSO-ID (`sso-<hash>`), Plus-Abo-Schalter, Logout
+- [ ] 1.6 Paywall (`PaywallType.hard`, vorbereitet für `metered`)
+- [ ] 1.7 `DataLayer` (page/user/consent/app/session)
+
+## Phase 2 – Tracking (Dry Mode)
+- [ ] 2.1 `TrackingService` + `TrackingDestination`, Consent-Gating (analytics)
+- [ ] 2.2 Destinations: Console, DryRun (In-App-Log), MockHTTP
+- [ ] 2.3 Events: page_view, paywall_view, article_open (inkl. source/slotId), login, registration, logout
+- [ ] 2.4 article_read (≥ 75 % Scroll und ≥ 15 s, konfigurierbar)
+- [ ] 2.5 JSON-Schema der Events in `docs/`
+
+## Phase 3 – PersonalizationSDK
+- [ ] 3.1 Grundgerüst: öffentliche API, Actor, Logger, Header `X-SDK-Version`/`X-SDK-Platform`
+- [ ] 3.2 `configure(PersonalizationConfig)`
+- [ ] 3.3 Consent-Schnittstelle (`setConsent`, Signale löschen bei Widerruf)
+- [ ] 3.4 Identität (`setUser`, anonyme Geräte-ID, Reset bei Widerruf)
+- [ ] 3.5 Signale `track(...)` + Batching (10 Events / 30 s / Hintergrund)
+- [ ] 3.6 Slots: `registerSlots`, Remote-Config `/v1/config` mit TTL-Cache
+- [ ] 3.7 `recommendations(for:context:)` mit `.personalized` / `.fallback(reason)`, Impression/Click
+- [ ] 3.8 `Transport`: `URLSessionTransport`, `MockTransport` (deterministisch, Latenz, Fehler) + `MockBackend/openapi.yaml`
+- [ ] 3.9 SemVer, tolerantes Parsen, `minSdkVersion`-Check
+- [ ] 3.10 Unit-Tests (Consent, Slot-Filter, Fallbacks, Batching, Parsing, Versions-Check)
+
+## Phase 4 – Integration + Debug-Menü
+- [ ] 4.1 Adapter `TrackingService` → SDK
+- [ ] 4.2 Startseite belegt Flächen aus SDK, Badge „P“ / Fallback-Grund im Debug-Modus
+- [ ] 4.3 Debug-Menü (5× auf Titel): Mock-Config, Fehler-Simulation, Data Layer, Event-Logs, Requests/Responses, Reset-Buttons
+
+## Phase 5 – Doku (DE + EN, laufend)
+- [ ] 5.1 README.md (inkl. Mermaid-Architektur)
+- [ ] 5.2 integration-guide.md
+- [ ] 5.3 consent.md
+- [ ] 5.4 tracking.md
+- [ ] 5.5 slots-contract.md
+- [ ] 5.6 api.md
+- [ ] 5.7 versioning.md
+- [ ] 5.8 checklist.md
+
+## Entscheidungen
+- **Ort:** Projekt liegt im Unterordner `dummy-news/` des Repos `codespaces-blank` (Branch `claude/eager-brahmagupta-tskfxh`), weil das Anlegen eines eigenen Repos aus der Cloud-Session verweigert wurde (HTTP 403). Der Ordner ist eigenständig und kann 1:1 in ein eigenes Repo verschoben werden.
+- **Umgebung:** Linux (Ubuntu 24.04), kein Xcode. Swift 6.0.3 unter `/opt/swift/usr/bin` installiert (nicht persistent – in neuer Session erneut installieren, siehe unten). Package nutzt `swift-tools-version:5.9`.
+- **SDK** baut mit reinem Swift + Foundation (Plattformen iOS 17 / macOS 14), damit `swift build` / `swift test` unter Linux laufen. UIKit/SwiftUI nur in der App.
+- **App-Projekt:** `.xcodeproj` wird von Hand geschrieben (kein XcodeGen, keine Third-Party-Tools).
+
+## Nur auf dem Mac verifizierbar
+- Bauen und Starten der App (`xcodebuild`, iOS-Simulator), SwiftUI-Optik, Debug-Menü-Bedienung.
+- Hintergrund-Flush des SDK über App-Lifecycle.
+
+## Offene Fragen
+- Soll das Projekt später in ein eigenes Repo umziehen? (Anlegen muss der Nutzer selbst auf GitHub.)
+
+## Swift unter Linux neu installieren
+```bash
+curl -sSL -o /tmp/swift.tgz https://download.swift.org/swift-6.0.3-release/ubuntu2404/swift-6.0.3-RELEASE/swift-6.0.3-RELEASE-ubuntu24.04.tar.gz
+mkdir -p /opt/swift && tar xzf /tmp/swift.tgz -C /opt/swift --strip-components=1
+cd dummy-news/SDK && /opt/swift/usr/bin/swift test
+```
