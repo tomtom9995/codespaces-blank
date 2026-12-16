@@ -3,7 +3,7 @@
 Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 
 ## Nächster konkreter Schritt
-**4.3** Debug-Menü ausbauen: Mock-Config je Slot (an/aus, `maxItems`, `strategy`, `minSdkVersion`) + global `minSdkVersion`, Fehler-Simulation (Timeout/500/leer), SDK-Zustand (Geräte-ID, Consent, Puffer, Config-Cache, Profil), SDK-Signal-Log, Netzwerk-Log mit Payloads, Schalter „Markierungen“, Paywall-Typ, Lese-Definition, Buttons Consent/Geräte-ID/Alles löschen. Danach Startseite neu laden.
+**5.2–5.8** Doku DE + EN: `integration-guide.md`, `consent.md`, `tracking.md`, `slots-contract.md`, `api.md`, `versioning.md`, `checklist.md` (je Sprache gleich gegliedert, Code-Beispiele aus der Dummy-App).
 
 ## Fortsetzungs-Prompt
 > Lies `dummy-news/PROGRESS.md` und `git log --oneline -20` und arbeite am nächsten offenen Schritt weiter, bis das Projekt laut Definition of Done fertig ist.
@@ -47,7 +47,7 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 ## Phase 4 – Integration + Debug-Menü
 - [x] 4.1 Adapter `TrackingService` → SDK
 - [x] 4.2 Startseite belegt Flächen aus SDK, Badge „P“ / Fallback-Grund im Debug-Modus
-- [ ] 4.3 Debug-Menü (5× auf Titel): Mock-Config, Fehler-Simulation, Data Layer, Event-Logs, Requests/Responses, Reset-Buttons
+- [x] 4.3 Debug-Menü (5× auf Titel): Mock-Config, Fehler-Simulation, Data Layer, Event-Logs, Requests/Responses, Reset-Buttons
 
 ## Phase 5 – Doku (DE + EN, laufend)
 - [x] 5.1 README.md (inkl. Mermaid-Architektur)
@@ -86,6 +86,7 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - **Verträge abgesichert:** `scripts/validate_openapi.py` prüft Beispiele der `openapi.yaml` und echten SDK-Verkehr (Dump aus `WireDumpTests`) gegen die Schemas; läuft in `check.sh`.
 - **Integration:** `PersonalizationBridge` in Core (configure, registerSlots, Consent/Account → SDK, Tracking-Observer → `SignalMapper` → `track`). `TrackingService`-Observer bekommen Events **vor** der Analytics-Prüfung (SDK prüft `personalization` selbst). Klick-Meldung sitzt in `ArticleView` direkt neben `tracking.articleOpen`; Impression beim Erscheinen einer personalisierten Fläche (einmal pro Laden). Hinter einem Protokoll `PersonalizationClient`, damit Core-Tests einen Spy nutzen.
 - **Flächen belegen (`HomeFeed`):** erst personalisierte Slots (IDs auflösen, Unbekannte und plusOnly-Verstöße weglassen, mit Standard auffüllen), dann Fallback-Slots; keine Dubletten über die vier Flächen. Neu laden: App-Start, Herunterziehen, Consent-/Login-Änderung. `recommendationId` nur an Artikeln aus der Personalisierung.
+- **Debug-Menü (4.3):** Anzeige/Regeln (Markierungen, Paywall-Typ, Lese-Definition), Mock-Backend (je Slot an/aus, `maxItems`, Strategie, `minSdkVersion`; global `minSdkVersion`, Cache-Dauer; Fehler Timeout/500/leer; Latenz), SDK-Zustand (live, inkl. Mock-Profil), Data Layer, Tracking-Log, SDK-Signale, SDK-Netzwerk mit Payloads, Zurücksetzen (Consent, Geräte-ID, alles). Schließen lädt die Startseite neu. Mock-Änderungen leeren den Config-Cache sofort.
 - **App-Projekt:** `.xcodeproj` von Hand geschrieben, Format Xcode 16 (`objectVersion 77`, `PBXFileSystemSynchronizedRootGroup`): alle Dateien unter `App/DummyNews/` gehören automatisch zum Target, auch Bilder/JSON als Ressourcen. **Braucht Xcode 16 oder neuer.** Prüfung unter Linux: `scripts/check_pbxproj.py`.
 - **`App/DummyNewsCore`:** lokales Swift Package mit der UI-freien App-Logik (Modelle, Consent, Data Layer, Tracking), hängt vom SDK ab und ist unter Linux mit `swift test` prüfbar. Die App-Target enthält nur SwiftUI-Views. `@Observable` (Observation) läuft auch unter Linux.
 - **Alle Prüfungen:** `scripts/check.sh` (pbxproj + `swift build`/`swift test` für SDK und Core).

@@ -67,6 +67,20 @@ public final class AppModel {
         await homeFeed.load()
     }
 
+    /// Debug: deletes consent, login, subscription, tracking log and all SDK data
+    /// (including the mock backend), then restores the mock defaults.
+    @MainActor
+    public func resetAllLocalData(resetSDK: Bool = true) async {
+        consent.reset()
+        account.logout()
+        trackingLog.clear()
+        if resetSDK {
+            await PersonalizationSDK.Debug.clearAllData(mockDefaults: PersonalizationBridge.defaultMockSettings)
+            await PersonalizationBridge.prepareMockBackend(store: store)
+        }
+        await homeFeed.load()
+    }
+
     /// Reloads the home slots in the background (after consent/login changes or debug edits).
     public func reloadHome() {
         guard started else { return }

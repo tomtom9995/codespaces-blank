@@ -157,4 +157,18 @@ final class PersonalizationIntegrationTests: XCTestCase {
         XCTAssertEqual(spy.requests.count, 1)
         XCTAssertEqual(spy.requests.first, ["top7", "bildplatz", "nachrichtenzeile", "plusbox"])
     }
+
+    func testResetAllLocalData() async throws {
+        let spy = SpyClient()
+        let model = try makeModel(spy: spy)
+        model.consent.acceptAll()
+        try model.account.login(email: "a@b.de", password: "x")
+        model.account.setSubscribed(true)
+        await model.resetAllLocalData(resetSDK: false)
+        XCTAssertTrue(model.consent.needsBanner)
+        XCTAssertEqual(model.account.state, .loggedOut)
+        XCTAssertTrue(model.trackingLog.entries.isEmpty)
+        XCTAssertEqual(spy.consents.last?.0, false)
+        XCTAssertEqual(spy.users.last, .some(nil))
+    }
 }
