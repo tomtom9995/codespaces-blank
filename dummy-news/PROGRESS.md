@@ -3,7 +3,7 @@
 Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 
 ## Nächster konkreter Schritt
-**1.3a** Startseite: Views für `top7`, `bildplatz`, `nachrichtenzeile`, `plusbox` (je mit `slotId`) + Ressort-Blöcke, befüllt aus `AppModel.editorialHome`.
+**1.3c** Menü-Sheet: Suchfeld (filtert Titel/Teaser/Kicker), „Aktuell“, Ressortliste.
 
 ## Fortsetzungs-Prompt
 > Lies `dummy-news/PROGRESS.md` und `git log --oneline -20` und arbeite am nächsten offenen Schritt weiter, bis das Projekt laut Definition of Done fertig ist.
@@ -17,8 +17,8 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - [x] 1.2a Generator-Skript `scripts/generate_articles.py` → `articles.json` (100 Artikel, `faz-0001`…`faz-0100`, ~30 % Plus); zusätzlich zu den Pflichtfeldern: `kicker` (Dachzeile), `lead` (fetter Einstieg), `imageCaption`, `imageCredit`, `readingTimeMinutes`; einzelne Artikel mit mehreren Autoren, 1–2 Liveblogs (`isLiveblog`)
 - [x] 1.2c Bilder: `scripts/fetch_images.py` lädt 100 Picsum-Fotos (Seed = Artikel-ID) nach `App/DummyNews/Resources/Images/` + `credits.json`
 - [x] 1.2b Modell `Article` + `ArticleStore` (lädt JSON aus dem Bundle), Bild aus Bundle, Fallback: gezeichneter Platzhalter (Ressortfarbe + SF Symbol)
-- [ ] 1.3a Startseite: `top7`, `bildplatz`, `nachrichtenzeile`, `plusbox` als eigene Views mit `slotId`, darunter Ressort-Blöcke
-- [ ] 1.3b Ressortseiten + Artikelseite (Kicker, Lesezeit, Bildunterschrift + Quelle, Lead, Autorenbox, schwebende Aktionsleiste)
+- [x] 1.3a Startseite: `top7`, `bildplatz`, `nachrichtenzeile`, `plusbox` als eigene Views mit `slotId`, darunter Ressort-Blöcke
+- [x] 1.3b Ressortseiten + Artikelseite (Kicker, Lesezeit, Bildunterschrift + Quelle, Lead, Autorenbox, schwebende Aktionsleiste)
 - [ ] 1.3c Menü-Sheet (Suche, Ressorts)
 - [ ] 1.4 Consent-Banner + `ConsentManager` (necessary/analytics/personalization, persistent, im Konto änderbar)
 - [ ] 1.5 Login-Sheet (Registrieren | Login, Passwort-Auge, Knopf erst bei Eingabe aktiv), Profil-Sheet, Fake-Login/Registrierung, SSO-ID (`sso-<hash>`), Plus-Abo-Schalter, Logout
@@ -68,6 +68,7 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - **`nachrichtenzeile`:** wie im Screenshot Kicker + fetter Titel ohne Bild; die im Auftrag geforderte Uhrzeit steht klein vor dem Kicker („11:09 · KICKER“).
 - **Artikel:** `body` ist ein Array von Absätzen. Mehrere Autoren stehen kommagetrennt in `author`. Zusatzfelder: `kicker`, `lead`, `authorLocation`, `imageCaption`, `imageCredit` (Picsum-Fotograf), `isLiveblog` (faz-0003, faz-0041), `readingTimeMinutes`. Alles erfunden, fester Seed.
 - **Redaktionelle Standardbelegung:** `EditorialHome` in Core (top7 = 7 neueste, nachrichtenzeile = Liveblogs + nächste, bildplatz 6, plusbox 4 Plus, je Ressort 4), keine Dubletten. Dient später als Fallback.
+- **Navigation:** ein `NavigationStack(path:)` in `RootView`; Ziele `ArticleRoute(articleId, source)` und `Ressort`. `source` = `slotId` auf der Startseite, `ressort-<name>` in Ressort-Blöcken der Startseite, `nil` auf Ressortseiten. Artikelseite nutzt die System-Navigationsleiste (Wisch-Zurück bleibt erhalten), Teilen/Merken in schwebender Leiste.
 - **App-Projekt:** `.xcodeproj` von Hand geschrieben, Format Xcode 16 (`objectVersion 77`, `PBXFileSystemSynchronizedRootGroup`): alle Dateien unter `App/DummyNews/` gehören automatisch zum Target, auch Bilder/JSON als Ressourcen. **Braucht Xcode 16 oder neuer.** Prüfung unter Linux: `scripts/check_pbxproj.py`.
 - **`App/DummyNewsCore`:** lokales Swift Package mit der UI-freien App-Logik (Modelle, Consent, Data Layer, Tracking), hängt vom SDK ab und ist unter Linux mit `swift test` prüfbar. Die App-Target enthält nur SwiftUI-Views. `@Observable` (Observation) läuft auch unter Linux.
 - **Alle Prüfungen:** `scripts/check.sh` (pbxproj + `swift build`/`swift test` für SDK und Core).

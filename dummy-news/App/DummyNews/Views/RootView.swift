@@ -6,9 +6,10 @@ struct RootView: View {
     @State private var selectedTab: AppTab = .start
     @State private var showMenu = false
     @State private var showProfile = false
+    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             VStack(spacing: 0) {
                 HeaderBar(onMenu: { showMenu = true }, onProfile: { showProfile = true })
                 content
@@ -18,12 +19,18 @@ struct RootView: View {
             .safeAreaInset(edge: .bottom) {
                 FloatingTabBar(selection: $selectedTab)
             }
+            .navigationDestination(for: ArticleRoute.self) { route in
+                ArticleView(route: route)
+            }
+            .navigationDestination(for: Ressort.self) { ressort in
+                RessortPageView(ressort: ressort)
+            }
         }
         .tint(Theme.ink)
         .sheet(isPresented: $showMenu) {
-            MenuSheet(onSelect: { _ in
+            MenuSheet(onSelect: { ressort in
                 showMenu = false
-                selectedTab = .ressorts
+                path.append(ressort)
             })
         }
         .sheet(isPresented: $showProfile) {
@@ -34,7 +41,7 @@ struct RootView: View {
     @ViewBuilder
     private var content: some View {
         switch selectedTab {
-        case .start: HomeView()
+        case .start: HomeView(path: $path)
         case .ressorts: RessortsView()
         case .konto: AccountView()
         }

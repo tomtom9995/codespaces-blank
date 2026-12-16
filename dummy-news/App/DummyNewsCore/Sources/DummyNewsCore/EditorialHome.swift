@@ -16,11 +16,18 @@ public enum HomeSlot: String, CaseIterable, Sendable {
     public var plusOnly: Bool { self == .plusbox }
 }
 
+/// Articles of one ressort shown below the home slots.
+public struct RessortBlock: Identifiable, Sendable {
+    public let ressort: Ressort
+    public let articles: [Article]
+    public var id: Ressort { ressort }
+}
+
 /// Default editorial assignment of the home page (used when not personalized).
 /// Every article appears at most once across all slots and ressort blocks.
 public struct EditorialHome: Sendable {
     public let slots: [HomeSlot: [Article]]
-    public let ressortBlocks: [(ressort: Ressort, articles: [Article])]
+    public let ressortBlocks: [RessortBlock]
 
     public static let ressortBlockSize = 4
 
@@ -44,7 +51,7 @@ public struct EditorialHome: Sendable {
         slots[.plusbox] = take(store.plusArticles, HomeSlot.plusbox.capacity)
         self.slots = slots
         self.ressortBlocks = Ressort.allCases.map { ressort in
-            (ressort, take(store.articles(in: ressort), Self.ressortBlockSize))
+            RessortBlock(ressort: ressort, articles: take(store.articles(in: ressort), Self.ressortBlockSize))
         }
     }
 

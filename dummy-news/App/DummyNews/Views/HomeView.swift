@@ -1,16 +1,29 @@
 import SwiftUI
 import DummyNewsCore
 
-/// Start page. Slots are filled in step 1.3a.
+/// Start page: four personalizable slots, then ressort blocks.
 struct HomeView: View {
+    @Environment(AppModel.self) private var model
+    @Binding var path: NavigationPath
+
     var body: some View {
+        let home = model.editorialHome
         VStack(spacing: 0) {
-            RessortStrip(selected: nil, onSelect: { _ in })
+            RessortStrip(selected: nil) { ressort in
+                if let ressort { path.append(ressort) }
+            }
             ScrollView {
-                Text("Startseite")
-                    .font(Theme.serif(28, weight: .semibold))
-                    .padding(Theme.margin)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                LazyVStack(alignment: .leading, spacing: 56) {
+                    Top7SlotView(articles: home.articles(for: .top7))
+                    NachrichtenzeileSlotView(articles: home.articles(for: .nachrichtenzeile))
+                    BildplatzSlotView(articles: home.articles(for: .bildplatz))
+                    PlusboxSlotView(articles: home.articles(for: .plusbox))
+                    ForEach(home.ressortBlocks) { block in
+                        RessortBlockView(ressort: block.ressort, articles: block.articles)
+                    }
+                }
+                .padding(.top, 20)
+                .padding(.bottom, 100)
             }
         }
     }
