@@ -3,7 +3,7 @@
 Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 
 ## Nächster konkreter Schritt
-**1.2a** `scripts/generate_articles.py` schreiben → `App/DummyNews/Resources/articles.json`.
+**1.3a** Startseite: Views für `top7`, `bildplatz`, `nachrichtenzeile`, `plusbox` (je mit `slotId`) + Ressort-Blöcke, befüllt aus `AppModel.editorialHome`.
 
 ## Fortsetzungs-Prompt
 > Lies `dummy-news/PROGRESS.md` und `git log --oneline -20` und arbeite am nächsten offenen Schritt weiter, bis das Projekt laut Definition of Done fertig ist.
@@ -14,9 +14,9 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 
 ## Phase 1 – Dummy-App
 - [x] 1.1 Xcode-Projekt + Navigation (Kopfzeile, Ressort-Leiste, schwebende Tab-Leiste Start/Ressorts/Konto, Menü- und Profil-Sheet) + Paket `DummyNewsCore`
-- [ ] 1.2a Generator-Skript `scripts/generate_articles.py` → `articles.json` (100 Artikel, `faz-0001`…`faz-0100`, ~30 % Plus); zusätzlich zu den Pflichtfeldern: `kicker` (Dachzeile), `lead` (fetter Einstieg), `imageCaption`, `imageCredit`, `readingTimeMinutes`; einzelne Artikel mit mehreren Autoren, 1–2 Liveblogs (`isLiveblog`)
+- [x] 1.2a Generator-Skript `scripts/generate_articles.py` → `articles.json` (100 Artikel, `faz-0001`…`faz-0100`, ~30 % Plus); zusätzlich zu den Pflichtfeldern: `kicker` (Dachzeile), `lead` (fetter Einstieg), `imageCaption`, `imageCredit`, `readingTimeMinutes`; einzelne Artikel mit mehreren Autoren, 1–2 Liveblogs (`isLiveblog`)
 - [x] 1.2c Bilder: `scripts/fetch_images.py` lädt 100 Picsum-Fotos (Seed = Artikel-ID) nach `App/DummyNews/Resources/Images/` + `credits.json`
-- [ ] 1.2b Modell `Article` + `ArticleStore` (lädt JSON aus dem Bundle), Bild aus Bundle, Fallback: gezeichneter Platzhalter (Ressortfarbe + SF Symbol)
+- [x] 1.2b Modell `Article` + `ArticleStore` (lädt JSON aus dem Bundle), Bild aus Bundle, Fallback: gezeichneter Platzhalter (Ressortfarbe + SF Symbol)
 - [ ] 1.3a Startseite: `top7`, `bildplatz`, `nachrichtenzeile`, `plusbox` als eigene Views mit `slotId`, darunter Ressort-Blöcke
 - [ ] 1.3b Ressortseiten + Artikelseite (Kicker, Lesezeit, Bildunterschrift + Quelle, Lead, Autorenbox, schwebende Aktionsleiste)
 - [ ] 1.3c Menü-Sheet (Suche, Ressorts)
@@ -66,6 +66,8 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - **Bilder:** Picsum (Unsplash-Fotos), per Seed deterministisch, einmalig geladen und im Bundle (offline, reproduzierbar, ~5 MB). `imageName` = Artikel-ID. Motive sind zufällig, nicht ressortbezogen. 94 verschiedene Fotos auf 100 Artikel (Picsum liefert für manche Seeds dasselbe Foto). Urheber in `credits.json`, Nennung im Konto-Tab unter „Bildnachweise“ (Schritt 1.5). Fehlt ein Bild → gezeichneter Platzhalter.
 - **Optik/Navigation:** nach `docs/design-reference.md` (Screenshots vom Nutzer). Navigation: Kopfzeile mit ☰ (Menü-Sheet = Ressorts) und Profil-Knopf (Sheet = Konto), Ressort-Leiste oben, schwebende Tab-Leiste unten (Start, Ressorts, Konto). Damit bleiben die drei Tabs aus dem Auftrag erhalten. Keine Werbeflächen.
 - **`nachrichtenzeile`:** wie im Screenshot Kicker + fetter Titel ohne Bild; die im Auftrag geforderte Uhrzeit steht klein vor dem Kicker („11:09 · KICKER“).
+- **Artikel:** `body` ist ein Array von Absätzen. Mehrere Autoren stehen kommagetrennt in `author`. Zusatzfelder: `kicker`, `lead`, `authorLocation`, `imageCaption`, `imageCredit` (Picsum-Fotograf), `isLiveblog` (faz-0003, faz-0041), `readingTimeMinutes`. Alles erfunden, fester Seed.
+- **Redaktionelle Standardbelegung:** `EditorialHome` in Core (top7 = 7 neueste, nachrichtenzeile = Liveblogs + nächste, bildplatz 6, plusbox 4 Plus, je Ressort 4), keine Dubletten. Dient später als Fallback.
 - **App-Projekt:** `.xcodeproj` von Hand geschrieben, Format Xcode 16 (`objectVersion 77`, `PBXFileSystemSynchronizedRootGroup`): alle Dateien unter `App/DummyNews/` gehören automatisch zum Target, auch Bilder/JSON als Ressourcen. **Braucht Xcode 16 oder neuer.** Prüfung unter Linux: `scripts/check_pbxproj.py`.
 - **`App/DummyNewsCore`:** lokales Swift Package mit der UI-freien App-Logik (Modelle, Consent, Data Layer, Tracking), hängt vom SDK ab und ist unter Linux mit `swift test` prüfbar. Die App-Target enthält nur SwiftUI-Views. `@Observable` (Observation) läuft auch unter Linux.
 - **Alle Prüfungen:** `scripts/check.sh` (pbxproj + `swift build`/`swift test` für SDK und Core).

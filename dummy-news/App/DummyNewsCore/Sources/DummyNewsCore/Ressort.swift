@@ -20,3 +20,19 @@ public enum Ressort: String, CaseIterable, Codable, Sendable, Identifiable {
         }
     }
 }
+
+extension Ressort {
+    /// SF Symbol used for drawn placeholder images.
+    public var systemImage: String {
+        switch self {
+        case .politik: "building.columns"
+        case .wirtschaft: "chart.bar"
+        case .finanzen: "eurosign.circle"
+        case .feuilleton: "theatermasks"
+        case .sport: "figure.run"
+        case .gesellschaft: "person.3"
+        case .wissen: "atom"
+        case .technik: "cpu"
+        }
+    }
+}
