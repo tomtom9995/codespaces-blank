@@ -3,7 +3,15 @@
 Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 
 ## Nächster konkreter Schritt
-**5.2–5.8** Doku DE + EN: `integration-guide.md`, `consent.md`, `tracking.md`, `slots-contract.md`, `api.md`, `versioning.md`, `checklist.md` (je Sprache gleich gegliedert, Code-Beispiele aus der Dummy-App).
+Alle Schritte 0.1–5.8 sind erledigt; unter Linux ist alles grün. Offen ist nur die **Prüfung auf dem Mac** (siehe „Nur auf dem Mac verifizierbar“): App in Xcode 16+ bauen, SwiftUI-Kompilierfehler beheben, Abnahme mit `docs/de/checklist.md` durchgehen. Ohne Mac: nur Feinschliff nach Rückmeldung des Nutzers.
+
+## Definition of Done – Stand
+- [x] App mit 100 Artikeln, Startseiten-Flächen, Ressorts, Artikelseite, Consent, Fake-Login/SSO-ID, Plus-Abo, Paywall, Data Layer
+- [x] Tracking im Dry Mode mit JSON-Schema, geprüft gegen echte Events
+- [x] SDK mit Consent, Identität, Signalen/Batching, Slots/Remote-Config, Empfehlungen mit Fallbacks, Transports inkl. Mock, OpenAPI, Versionierung; 34 SDK-Tests + 65 Core-Tests grün
+- [x] Integration + Debug-Menü (5× auf den Titel)
+- [x] Doku DE + EN: README, integration-guide, consent, tracking, slots-contract, api, versioning, checklist
+- [ ] App auf dem Mac gebaut und im Simulator abgenommen (hier nicht möglich)
 
 ## Fortsetzungs-Prompt
 > Lies `dummy-news/PROGRESS.md` und `git log --oneline -20` und arbeite am nächsten offenen Schritt weiter, bis das Projekt laut Definition of Done fertig ist.
@@ -51,13 +59,13 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 
 ## Phase 5 – Doku (DE + EN, laufend)
 - [x] 5.1 README.md (inkl. Mermaid-Architektur)
-- [ ] 5.2 integration-guide.md
-- [ ] 5.3 consent.md
-- [ ] 5.4 tracking.md
-- [ ] 5.5 slots-contract.md
-- [ ] 5.6 api.md
-- [ ] 5.7 versioning.md
-- [ ] 5.8 checklist.md
+- [x] 5.2 integration-guide.md
+- [x] 5.3 consent.md
+- [x] 5.4 tracking.md
+- [x] 5.5 slots-contract.md
+- [x] 5.6 api.md
+- [x] 5.7 versioning.md
+- [x] 5.8 checklist.md
 
 ## Entscheidungen
 - **Ort:** Projekt liegt im Unterordner `dummy-news/` des Repos `codespaces-blank` (Branch `claude/eager-brahmagupta-tskfxh`), weil das Anlegen eines eigenen Repos aus der Cloud-Session verweigert wurde (HTTP 403). Der Ordner ist eigenständig und kann 1:1 in ein eigenes Repo verschoben werden.
@@ -89,7 +97,8 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - **Debug-Menü (4.3):** Anzeige/Regeln (Markierungen, Paywall-Typ, Lese-Definition), Mock-Backend (je Slot an/aus, `maxItems`, Strategie, `minSdkVersion`; global `minSdkVersion`, Cache-Dauer; Fehler Timeout/500/leer; Latenz), SDK-Zustand (live, inkl. Mock-Profil), Data Layer, Tracking-Log, SDK-Signale, SDK-Netzwerk mit Payloads, Zurücksetzen (Consent, Geräte-ID, alles). Schließen lädt die Startseite neu. Mock-Änderungen leeren den Config-Cache sofort.
 - **App-Projekt:** `.xcodeproj` von Hand geschrieben, Format Xcode 16 (`objectVersion 77`, `PBXFileSystemSynchronizedRootGroup`): alle Dateien unter `App/DummyNews/` gehören automatisch zum Target, auch Bilder/JSON als Ressourcen. **Braucht Xcode 16 oder neuer.** Prüfung unter Linux: `scripts/check_pbxproj.py`.
 - **`App/DummyNewsCore`:** lokales Swift Package mit der UI-freien App-Logik (Modelle, Consent, Data Layer, Tracking), hängt vom SDK ab und ist unter Linux mit `swift test` prüfbar. Die App-Target enthält nur SwiftUI-Views. `@Observable` (Observation) läuft auch unter Linux.
-- **Alle Prüfungen:** `scripts/check.sh` (pbxproj + `swift build`/`swift test` für SDK und Core).
+- **Alle Prüfungen:** `scripts/check.sh` (pbxproj + `swift build`/`swift test` für SDK und Core + Event- und OpenAPI-Validierung).
+- **Doku:** `docs/de` und `docs/en` gleich gegliedert; UI-Bezeichnungen in der englischen Doku auf Deutsch zitiert (die App-Oberfläche ist deutsch), mit englischer Erklärung in Klammern.
 
 ## Nur auf dem Mac verifizierbar
 - Bauen und Starten der App (`xcodebuild`, iOS-Simulator), SwiftUI-Code (wird unter Linux nicht übersetzt!), Optik, Debug-Menü-Bedienung.
