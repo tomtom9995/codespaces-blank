@@ -6,9 +6,11 @@ import Observation
 public final class AppModel {
     public let store: ArticleStore
     public let editorialHome: EditorialHome
+    public let consent: ConsentManager
 
-    public init(store: ArticleStore) {
+    public init(store: ArticleStore, storage: KeyValueStore = UserDefaultsStore()) {
         self.store = store
         self.editorialHome = EditorialHome(store: store)
+        self.consent = ConsentManager(store: storage)
     }
 }

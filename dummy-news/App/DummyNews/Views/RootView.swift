@@ -3,6 +3,7 @@ import DummyNewsCore
 
 /// App shell: header, content of the selected tab, floating tab bar.
 struct RootView: View {
+    @Environment(AppModel.self) private var model
     @State private var selectedTab: AppTab = .start
     @State private var showMenu = false
     @State private var showProfile = false
@@ -26,6 +27,9 @@ struct RootView: View {
                 RessortPageView(ressort: ressort)
             }
         }
+        .sheet(isPresented: consentBannerBinding) {
+            ConsentBannerView()
+        }
         .tint(Theme.ink)
         .sheet(isPresented: $showMenu) {
             MenuSheet(
@@ -44,6 +48,11 @@ struct RootView: View {
         .sheet(isPresented: $showProfile) {
             NavigationStack { AccountView() }
         }
+    }
+
+    /// Shown while no consent decision exists; closes itself once decided.
+    private var consentBannerBinding: Binding<Bool> {
+        Binding(get: { model.consent.needsBanner }, set: { _ in })
     }
 
     @ViewBuilder

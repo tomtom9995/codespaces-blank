@@ -3,7 +3,7 @@
 Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 
 ## Nächster konkreter Schritt
-**1.4** `ConsentManager` in Core (Purposes necessary/analytics/personalization, persistent über austauschbaren Speicher, beobachtbar) + Consent-Banner beim ersten Start + Einstellungen im Konto.
+**1.5** `AccountManager` in Core (Fake-Login/Registrierung, SSO-ID `sso-<hash>` aus E-Mail, Plus-Abo-Schalter, Logout, persistent) + Login-Sheet und Profil im Konto-Tab, Bildnachweise.
 
 ## Fortsetzungs-Prompt
 > Lies `dummy-news/PROGRESS.md` und `git log --oneline -20` und arbeite am nächsten offenen Schritt weiter, bis das Projekt laut Definition of Done fertig ist.
@@ -20,7 +20,7 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - [x] 1.3a Startseite: `top7`, `bildplatz`, `nachrichtenzeile`, `plusbox` als eigene Views mit `slotId`, darunter Ressort-Blöcke
 - [x] 1.3b Ressortseiten + Artikelseite (Kicker, Lesezeit, Bildunterschrift + Quelle, Lead, Autorenbox, schwebende Aktionsleiste)
 - [x] 1.3c Menü-Sheet (Suche, Ressorts)
-- [ ] 1.4 Consent-Banner + `ConsentManager` (necessary/analytics/personalization, persistent, im Konto änderbar)
+- [x] 1.4 Consent-Banner + `ConsentManager` (necessary/analytics/personalization, persistent, im Konto änderbar)
 - [ ] 1.5 Login-Sheet (Registrieren | Login, Passwort-Auge, Knopf erst bei Eingabe aktiv), Profil-Sheet, Fake-Login/Registrierung, SSO-ID (`sso-<hash>`), Plus-Abo-Schalter, Logout
 - [ ] 1.6 Paywall (`PaywallType.hard`, vorbereitet für `metered`): Text ausgeblendet, graue Box mit Preis, 3 Vorteilen, „WEITER“, Login
 - [ ] 1.7 `DataLayer` (page/user/consent/app/session)
@@ -69,6 +69,8 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - **Artikel:** `body` ist ein Array von Absätzen. Mehrere Autoren stehen kommagetrennt in `author`. Zusatzfelder: `kicker`, `lead`, `authorLocation`, `imageCaption`, `imageCredit` (Picsum-Fotograf), `isLiveblog` (faz-0003, faz-0041), `readingTimeMinutes`. Alles erfunden, fester Seed.
 - **Redaktionelle Standardbelegung:** `EditorialHome` in Core (top7 = 7 neueste, nachrichtenzeile = Liveblogs + nächste, bildplatz 6, plusbox 4 Plus, je Ressort 4), keine Dubletten. Dient später als Fallback.
 - **Navigation:** ein `NavigationStack(path:)` in `RootView`; Ziele `ArticleRoute(articleId, source)` und `Ressort`. `source` = `slotId` auf der Startseite, `ressort-<name>` in Ressort-Blöcken der Startseite, `nil` auf Ressortseiten. Artikelseite nutzt die System-Navigationsleiste (Wisch-Zurück bleibt erhalten), Teilen/Merken in schwebender Leiste.
+- **Speicher:** `KeyValueStore`-Protokoll (`UserDefaultsStore` in der App, `InMemoryStore` in Tests), Werte als JSON.
+- **Consent:** `ConsentManager` (`@Observable`) mit `addObserver` für Tracking/SDK; Banner als nicht wegwischbares Sheet, solange `needsBanner`; `reset()` zeigt es wieder.
 - **App-Projekt:** `.xcodeproj` von Hand geschrieben, Format Xcode 16 (`objectVersion 77`, `PBXFileSystemSynchronizedRootGroup`): alle Dateien unter `App/DummyNews/` gehören automatisch zum Target, auch Bilder/JSON als Ressourcen. **Braucht Xcode 16 oder neuer.** Prüfung unter Linux: `scripts/check_pbxproj.py`.
 - **`App/DummyNewsCore`:** lokales Swift Package mit der UI-freien App-Logik (Modelle, Consent, Data Layer, Tracking), hängt vom SDK ab und ist unter Linux mit `swift test` prüfbar. Die App-Target enthält nur SwiftUI-Views. `@Observable` (Observation) läuft auch unter Linux.
 - **Alle Prüfungen:** `scripts/check.sh` (pbxproj + `swift build`/`swift test` für SDK und Core).
