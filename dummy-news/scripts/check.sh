@@ -14,3 +14,9 @@ EVENTS="$(mktemp)"
 (cd App/DummyNewsCore && DUMMY_NEWS_DUMP_EVENTS="$EVENTS" "$SWIFT" test -q --filter TrackingSchemaTests.testDumpEventsForExternalValidation >/dev/null)
 python3 -I scripts/validate_events.py "$EVENTS"
 rm -f "$EVENTS"
+
+# Validate MockBackend/openapi.yaml against its examples and real SDK traffic.
+WIRE="$(mktemp)"
+(cd SDK && PSDK_DUMP_WIRE="$WIRE" "$SWIFT" test -q --filter WireDumpTests >/dev/null)
+python3 -I scripts/validate_openapi.py "$WIRE"
+rm -f "$WIRE"

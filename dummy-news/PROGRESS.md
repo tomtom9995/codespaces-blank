@@ -3,7 +3,7 @@
 Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 
 ## Nächster konkreter Schritt
-**3.1** SDK-Grundgerüst in `SDK/`: öffentliche Fassade `PersonalizationSDK` (statische Methoden, intern ein `actor`), `Logger` mit `LogLevel`, Header `X-SDK-Version`/`X-SDK-Platform`, `#if canImport(FoundationNetworking)` für Linux. Danach 3.2 `configure`.
+**4.1** Adapter `TrackingService` → SDK in Core (`PersonalizationBridge`): Consent- und Account-Observer → `setConsent`/`setUser`, Tracking-Observer → `track(...)`; `configure` + `registerSlots` + Mock-Katalog/-Slots beim App-Start; `flush` beim Wechsel in den Hintergrund.
 
 ## Fortsetzungs-Prompt
 > Lies `dummy-news/PROGRESS.md` und `git log --oneline -20` und arbeite am nächsten offenen Schritt weiter, bis das Projekt laut Definition of Done fertig ist.
@@ -33,16 +33,16 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - [x] 2.5 JSON-Schema der Events in `docs/`
 
 ## Phase 3 – PersonalizationSDK
-- [ ] 3.1 Grundgerüst: öffentliche API, Actor, Logger, Header `X-SDK-Version`/`X-SDK-Platform`
-- [ ] 3.2 `configure(PersonalizationConfig)`
-- [ ] 3.3 Consent-Schnittstelle (`setConsent`, Signale löschen bei Widerruf)
-- [ ] 3.4 Identität (`setUser`, anonyme Geräte-ID, Reset bei Widerruf)
-- [ ] 3.5 Signale `track(...)` + Batching (10 Events / 30 s / Hintergrund)
-- [ ] 3.6 Slots: `registerSlots`, Remote-Config `/v1/config` mit TTL-Cache
-- [ ] 3.7 `recommendations(for:context:)` mit `.personalized` / `.fallback(reason)`, Impression/Click
-- [ ] 3.8 `Transport`: `URLSessionTransport`, `MockTransport` (deterministisch, Latenz, Fehler) + `MockBackend/openapi.yaml`
-- [ ] 3.9 SemVer, tolerantes Parsen, `minSdkVersion`-Check
-- [ ] 3.10 Unit-Tests (Consent, Slot-Filter, Fallbacks, Batching, Parsing, Versions-Check)
+- [x] 3.1 Grundgerüst: öffentliche API, Actor, Logger, Header `X-SDK-Version`/`X-SDK-Platform`
+- [x] 3.2 `configure(PersonalizationConfig)`
+- [x] 3.3 Consent-Schnittstelle (`setConsent`, Signale löschen bei Widerruf)
+- [x] 3.4 Identität (`setUser`, anonyme Geräte-ID, Reset bei Widerruf)
+- [x] 3.5 Signale `track(...)` + Batching (10 Events / 30 s / Hintergrund)
+- [x] 3.6 Slots: `registerSlots`, Remote-Config `/v1/config` mit TTL-Cache
+- [x] 3.7 `recommendations(for:context:)` mit `.personalized` / `.fallback(reason)`, Impression/Click
+- [x] 3.8 `Transport`: `URLSessionTransport`, `MockTransport` (deterministisch, Latenz, Fehler) + `MockBackend/openapi.yaml`
+- [x] 3.9 SemVer, tolerantes Parsen, `minSdkVersion`-Check
+- [x] 3.10 Unit-Tests (Consent, Slot-Filter, Fallbacks, Batching, Parsing, Versions-Check)
 
 ## Phase 4 – Integration + Debug-Menü
 - [ ] 4.1 Adapter `TrackingService` → SDK
@@ -50,7 +50,7 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - [ ] 4.3 Debug-Menü (5× auf Titel): Mock-Config, Fehler-Simulation, Data Layer, Event-Logs, Requests/Responses, Reset-Buttons
 
 ## Phase 5 – Doku (DE + EN, laufend)
-- [ ] 5.1 README.md (inkl. Mermaid-Architektur)
+- [x] 5.1 README.md (inkl. Mermaid-Architektur)
 - [ ] 5.2 integration-guide.md
 - [ ] 5.3 consent.md
 - [ ] 5.4 tracking.md
@@ -79,6 +79,11 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - **article_open:** einmal pro Artikelaufruf (`@State didTrackOpen`), `source` aus `ArticleRoute`.
 - **paywall_view / article_read:** Scroll-Positionen über `PreferenceKey` im benannten Koordinatenraum der ScrollView (iOS 17 hat kein `onScrollGeometryChange`). Paywall zählt, sobald sie im Bild ist. „Gelesen“ = `ReadDefinition` (Standard ≥ 75 % des Textblocks Lead+Body, ≥ 15 s, einstellbar über `AppModel.readDefinition`), 1-s-Tick für reine Verweildauer. Gesperrte Plus-Artikel lösen nie `article_read` aus.
 - **Event-Schema:** `docs/tracking-events.schema.json` (Draft 2020-12, je Event eigene Parameter-Definition). Abgesichert doppelt: Swift-Test vergleicht Felder, `scripts/validate_events.py` validiert echte Events mit `jsonschema` (läuft in `check.sh`, wird ohne Paket übersprungen).
+- **SDK-Aufbau:** statische Fassade `PersonalizationSDK` → `Client` (eine Instanz, in Tests mehrere). Sync-Aufrufe laufen über `CommandQueue` (`AsyncStream`, strikt geordnet) in den `actor Engine` (Zustand, kein Netz). Netz außerhalb der Queue. `withTimeout` kehrt garantiert pünktlich zurück, auch wenn die Operation Abbruch ignoriert. Konfigurations-Abruf wird zwischen Vorladen und Abfrage geteilt.
+- **SDK-Fallback-Gründe:** wie Auftrag plus `notConfigured`. Kaputtes JSON bei Empfehlungen → `emptyResponse`, HTTP ≠ 2xx/Transportfehler → `networkError`.
+- **SDK-Consent:** ohne `personalization` nichts speichern/senden, Widerruf löscht Puffer und Geräte-ID. Impressions/Klicks brauchen zusätzlich `analytics` (Messung).
+- **Mock-Backend:** im SDK (`MockBackend` actor + `MockTransport`), Einstellungen und Profile persistent. App übergibt Katalog (`Debug.setMockCatalog`) und Start-Slots (`Debug.seedMockSlots`). Regel: Ressort-Affinität (geöffnet +1, gelesen +2) + Aktualität + nutzerspezifischer Jitter, gelesene Artikel raus, keine Dubletten über Slots; `strategy: recency` = nur Aktualität.
+- **Verträge abgesichert:** `scripts/validate_openapi.py` prüft Beispiele der `openapi.yaml` und echten SDK-Verkehr (Dump aus `WireDumpTests`) gegen die Schemas; läuft in `check.sh`.
 - **App-Projekt:** `.xcodeproj` von Hand geschrieben, Format Xcode 16 (`objectVersion 77`, `PBXFileSystemSynchronizedRootGroup`): alle Dateien unter `App/DummyNews/` gehören automatisch zum Target, auch Bilder/JSON als Ressourcen. **Braucht Xcode 16 oder neuer.** Prüfung unter Linux: `scripts/check_pbxproj.py`.
 - **`App/DummyNewsCore`:** lokales Swift Package mit der UI-freien App-Logik (Modelle, Consent, Data Layer, Tracking), hängt vom SDK ab und ist unter Linux mit `swift test` prüfbar. Die App-Target enthält nur SwiftUI-Views. `@Observable` (Observation) läuft auch unter Linux.
 - **Alle Prüfungen:** `scripts/check.sh` (pbxproj + `swift build`/`swift test` für SDK und Core).
