@@ -4,18 +4,19 @@ import DummyNewsCore
 /// `top7`: lead story large, 2–4 medium cards, 5–7 compact rows.
 struct Top7SlotView: View {
     let slotId = HomeSlot.top7.rawValue
-    let articles: [Article]
+    let items: [SlotItem]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 36) {
-            ForEach(Array(articles.prefix(7).enumerated()), id: \.element.id) { index, article in
+            ForEach(Array(items.prefix(7).enumerated()), id: \.element.id) { index, item in
                 switch index {
                 case 0:
-                    ArticleCard(article: article, source: slotId, fullBleedImage: true, titleSize: 32)
+                    ArticleCard(article: item.article, source: slotId, recommendationId: item.recommendationId,
+                                fullBleedImage: true, titleSize: 32)
                 case 1...3:
-                    ArticleCard(article: article, source: slotId)
+                    ArticleCard(article: item.article, source: slotId, recommendationId: item.recommendationId)
                 default:
-                    CompactArticleRow(article: article, source: slotId)
+                    CompactArticleRow(article: item.article, source: slotId, recommendationId: item.recommendationId)
                 }
             }
         }
@@ -26,21 +27,22 @@ struct Top7SlotView: View {
 /// `bildplatz`: horizontal carousel of large images with short titles.
 struct BildplatzSlotView: View {
     let slotId = HomeSlot.bildplatz.rawValue
-    let articles: [Article]
+    let items: [SlotItem]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             SectionHeader(title: "Bilder des Tages")
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 12) {
-                    ForEach(articles) { article in
-                        NavigationLink(value: ArticleRoute(articleId: article.id, source: slotId)) {
+                    ForEach(items) { item in
+                        NavigationLink(value: ArticleRoute(articleId: item.article.id, source: slotId,
+                                                           recommendationId: item.recommendationId)) {
                             ZStack(alignment: .bottomLeading) {
-                                ArticleImage(article: article, aspectRatio: 3.0 / 4.0)
+                                ArticleImage(article: item.article, aspectRatio: 3.0 / 4.0)
                                 LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom)
                                 VStack(alignment: .leading, spacing: 6) {
-                                    if article.isPlus { PlusBadge(size: 11) }
-                                    Text(article.title)
+                                    if item.article.isPlus { PlusBadge(size: 11) }
+                                    Text(item.article.title)
                                         .font(Theme.serif(19, weight: .semibold))
                                         .foregroundStyle(.white)
                                         .lineLimit(3)
@@ -64,16 +66,18 @@ struct BildplatzSlotView: View {
 /// `nachrichtenzeile`: 8 text-only items (time · kicker, bold title).
 struct NachrichtenzeileSlotView: View {
     let slotId = HomeSlot.nachrichtenzeile.rawValue
-    let articles: [Article]
+    let items: [SlotItem]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader(title: "Nachrichten")
                 .padding(.bottom, 12)
-            ForEach(articles.prefix(8)) { article in
+            ForEach(items.prefix(8)) { item in
+                let article = item.article
                 VStack(alignment: .leading, spacing: 4) {
                     KickerRow(article: article, showTime: true)
-                    NavigationLink(value: ArticleRoute(articleId: article.id, source: slotId)) {
+                    NavigationLink(value: ArticleRoute(articleId: article.id, source: slotId,
+                                                       recommendationId: item.recommendationId)) {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(article.title)
                                 .font(Theme.sans(20, weight: .bold))
@@ -101,13 +105,13 @@ struct NachrichtenzeileSlotView: View {
 /// `plusbox`: Plus articles only, under "Das Beste von Plus".
 struct PlusboxSlotView: View {
     let slotId = HomeSlot.plusbox.rawValue
-    let articles: [Article]
+    let items: [SlotItem]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 32) {
             SectionHeader(title: "Das Beste von", withPlusBadge: true)
-            ForEach(articles.filter(\.isPlus)) { article in
-                ArticleCard(article: article, source: slotId)
+            ForEach(items.filter(\.article.isPlus)) { item in
+                ArticleCard(article: item.article, source: slotId, recommendationId: item.recommendationId)
             }
         }
         .accessibilityIdentifier("slot-\(slotId)")
@@ -140,5 +144,34 @@ struct RessortBlockView: View {
                 }
             }
         }
+    }
+}
+
+/// Debug marker above a slot: "P" when personalized, otherwise the fallback reason.
+struct SlotDebugBadge: View {
+    let content: SlotContent
+
+    var body: some View {
+        HStack(spacing: 6) {
+            switch content.status {
+            case .personalized:
+                Text("P")
+                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white)
+                    .frame(width: 22, height: 22)
+                    .background(Circle().fill(Color.green))
+                Text(content.slot.rawValue)
+            case .fallback(let reason):
+                Text("Fallback: \(reason.rawValue)")
+                    .foregroundStyle(.orange)
+                Text(content.slot.rawValue)
+            case .editorial:
+                Text("Redaktion (lädt …)")
+                Text(content.slot.rawValue)
+            }
+        }
+        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+        .padding(.horizontal, Theme.margin)
+        .accessibilityElement(children: .combine)
     }
 }

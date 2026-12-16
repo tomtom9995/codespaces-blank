@@ -34,7 +34,9 @@ public final class TrackingService {
 
     public var hasConsent: Bool { dataLayer.snapshot.consent[ConsentPurpose.analytics.rawValue] == true }
 
-    /// Called for every recorded event (after consent check), e.g. by the SDK adapter.
+    /// Called for every tracked event *before* the analytics consent check.
+    /// Used by the personalization adapter, which applies its own consent
+    /// (`personalization`) inside the SDK.
     public func addObserver(_ observer: @escaping (TrackingEvent) -> Void) {
         observers.append(observer)
     }
@@ -42,12 +44,12 @@ public final class TrackingService {
     @discardableResult
     public func track(_ name: TrackingEventName, _ parameters: [String: JSONValue] = [:]) -> TrackingEvent {
         let event = TrackingEvent(name: name, timestamp: now(), parameters: parameters, dataLayer: dataLayer.snapshot)
+        observers.forEach { $0(event) }
         guard hasConsent else {
             log.append(event, outcome: .dropped(reason: Self.droppedNoConsent))
             return event
         }
         destinations.forEach { $0.send(event) }
-        observers.forEach { $0(event) }
         return event
     }
 

@@ -120,6 +120,10 @@ extension ArticleView {
         didTrackOpen = true
         readTracker = ReadTracker(definition: model.readDefinition, startedAt: Date())
         model.tracking.articleOpen(article, source: route.source)
+        // Click on a personalized recommendation: one extra line next to the analytics call.
+        if let recommendationId = route.recommendationId, let slotId = route.source {
+            model.personalization.recommendationClick(slotId: slotId, recommendationId: recommendationId, articleId: article.id)
+        }
     }
 
     private func handleScroll(_ positions: [String: ArticleScroll.Frame], article: Article, paywall: PaywallDecision) {

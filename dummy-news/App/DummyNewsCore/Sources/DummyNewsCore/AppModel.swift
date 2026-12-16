@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import PersonalizationSDK
 
 /// Root state object of the app, injected into the SwiftUI environment.
 @Observable
@@ -17,9 +18,15 @@ public final class AppModel {
     public var paywallType: PaywallType = .hard
     /// When `article_read` fires.
     public var readDefinition: ReadDefinition = .standard
+    public let personalization: PersonalizationBridge
+    public let homeFeed: HomeFeed
+    /// Debug menu option: mark personalized ("P") and fallback slots on the home page.
+    public var showDebugBadges = false
+    @ObservationIgnored private var started = false
 
     public init(store: ArticleStore, storage: KeyValueStore = UserDefaultsStore(), app: AppInfo = .from(bundle: .main),
-                trackingDestinations: [TrackingDestination]? = nil) {
+                trackingDestinations: [TrackingDestination]? = nil,
+                personalizationClient: PersonalizationClient = SDKPersonalizationClient()) {
         self.store = store
         self.editorialHome = EditorialHome(store: store)
         self.consent = ConsentManager(store: storage)
@@ -38,5 +45,32 @@ public final class AppModel {
             log: log
         )
         tracking.bind(account: account)
+        personalization = PersonalizationBridge(
+            client: personalizationClient, config: PersonalizationBridge.config(clientId: Self.clientId),
+            consent: consent, account: account, tracking: tracking
+        )
+        homeFeed = HomeFeed(store: store, editorial: editorialHome, client: personalizationClient)
+        // Consent or identity changes change what the home page may show.
+        consent.addObserver { [weak self] _ in self?.reloadHome() }
+        account.addObserver { [weak self] event in
+            if case .subscriptionChanged = event { return }
+            self?.reloadHome()
+        }
+    }
+
+    /// First launch work: prepare the mock backend, then personalize the home page.
+    @MainActor
+    public func startIfNeeded(prepareMock: Bool = true) async {
+        guard !started else { return }
+        started = true
+        if prepareMock { await PersonalizationBridge.prepareMockBackend(store: store) }
+        await homeFeed.load()
+    }
+
+    /// Reloads the home slots in the background (after consent/login changes or debug edits).
+    public func reloadHome() {
+        guard started else { return }
+        let feed = homeFeed
+        Task { @MainActor in await feed.load() }
     }
 }

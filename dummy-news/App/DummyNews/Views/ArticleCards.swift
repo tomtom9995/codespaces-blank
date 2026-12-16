@@ -5,6 +5,7 @@ import DummyNewsCore
 struct ArticleCard: View {
     let article: Article
     let source: String?
+    var recommendationId: String? = nil
     var fullBleedImage = false
     var titleSize: CGFloat = 26
 
@@ -36,7 +37,7 @@ struct ArticleCard: View {
     }
 
     private func link<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        NavigationLink(value: ArticleRoute(articleId: article.id, source: source)) {
+        NavigationLink(value: ArticleRoute(articleId: article.id, source: source, recommendationId: recommendationId)) {
             content()
                 .foregroundStyle(Theme.ink)
                 .contentShape(Rectangle())
@@ -49,9 +50,10 @@ struct ArticleCard: View {
 struct CompactArticleRow: View {
     let article: Article
     let source: String?
+    var recommendationId: String? = nil
 
     var body: some View {
-        NavigationLink(value: ArticleRoute(articleId: article.id, source: source)) {
+        NavigationLink(value: ArticleRoute(articleId: article.id, source: source, recommendationId: recommendationId)) {
             HStack(alignment: .top, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {

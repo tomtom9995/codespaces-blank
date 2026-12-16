@@ -3,7 +3,7 @@
 Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 
 ## Nächster konkreter Schritt
-**4.1** Adapter `TrackingService` → SDK in Core (`PersonalizationBridge`): Consent- und Account-Observer → `setConsent`/`setUser`, Tracking-Observer → `track(...)`; `configure` + `registerSlots` + Mock-Katalog/-Slots beim App-Start; `flush` beim Wechsel in den Hintergrund.
+**4.3** Debug-Menü ausbauen: Mock-Config je Slot (an/aus, `maxItems`, `strategy`, `minSdkVersion`) + global `minSdkVersion`, Fehler-Simulation (Timeout/500/leer), SDK-Zustand (Geräte-ID, Consent, Puffer, Config-Cache, Profil), SDK-Signal-Log, Netzwerk-Log mit Payloads, Schalter „Markierungen“, Paywall-Typ, Lese-Definition, Buttons Consent/Geräte-ID/Alles löschen. Danach Startseite neu laden.
 
 ## Fortsetzungs-Prompt
 > Lies `dummy-news/PROGRESS.md` und `git log --oneline -20` und arbeite am nächsten offenen Schritt weiter, bis das Projekt laut Definition of Done fertig ist.
@@ -45,8 +45,8 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - [x] 3.10 Unit-Tests (Consent, Slot-Filter, Fallbacks, Batching, Parsing, Versions-Check)
 
 ## Phase 4 – Integration + Debug-Menü
-- [ ] 4.1 Adapter `TrackingService` → SDK
-- [ ] 4.2 Startseite belegt Flächen aus SDK, Badge „P“ / Fallback-Grund im Debug-Modus
+- [x] 4.1 Adapter `TrackingService` → SDK
+- [x] 4.2 Startseite belegt Flächen aus SDK, Badge „P“ / Fallback-Grund im Debug-Modus
 - [ ] 4.3 Debug-Menü (5× auf Titel): Mock-Config, Fehler-Simulation, Data Layer, Event-Logs, Requests/Responses, Reset-Buttons
 
 ## Phase 5 – Doku (DE + EN, laufend)
@@ -84,6 +84,8 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - **SDK-Consent:** ohne `personalization` nichts speichern/senden, Widerruf löscht Puffer und Geräte-ID. Impressions/Klicks brauchen zusätzlich `analytics` (Messung).
 - **Mock-Backend:** im SDK (`MockBackend` actor + `MockTransport`), Einstellungen und Profile persistent. App übergibt Katalog (`Debug.setMockCatalog`) und Start-Slots (`Debug.seedMockSlots`). Regel: Ressort-Affinität (geöffnet +1, gelesen +2) + Aktualität + nutzerspezifischer Jitter, gelesene Artikel raus, keine Dubletten über Slots; `strategy: recency` = nur Aktualität.
 - **Verträge abgesichert:** `scripts/validate_openapi.py` prüft Beispiele der `openapi.yaml` und echten SDK-Verkehr (Dump aus `WireDumpTests`) gegen die Schemas; läuft in `check.sh`.
+- **Integration:** `PersonalizationBridge` in Core (configure, registerSlots, Consent/Account → SDK, Tracking-Observer → `SignalMapper` → `track`). `TrackingService`-Observer bekommen Events **vor** der Analytics-Prüfung (SDK prüft `personalization` selbst). Klick-Meldung sitzt in `ArticleView` direkt neben `tracking.articleOpen`; Impression beim Erscheinen einer personalisierten Fläche (einmal pro Laden). Hinter einem Protokoll `PersonalizationClient`, damit Core-Tests einen Spy nutzen.
+- **Flächen belegen (`HomeFeed`):** erst personalisierte Slots (IDs auflösen, Unbekannte und plusOnly-Verstöße weglassen, mit Standard auffüllen), dann Fallback-Slots; keine Dubletten über die vier Flächen. Neu laden: App-Start, Herunterziehen, Consent-/Login-Änderung. `recommendationId` nur an Artikeln aus der Personalisierung.
 - **App-Projekt:** `.xcodeproj` von Hand geschrieben, Format Xcode 16 (`objectVersion 77`, `PBXFileSystemSynchronizedRootGroup`): alle Dateien unter `App/DummyNews/` gehören automatisch zum Target, auch Bilder/JSON als Ressourcen. **Braucht Xcode 16 oder neuer.** Prüfung unter Linux: `scripts/check_pbxproj.py`.
 - **`App/DummyNewsCore`:** lokales Swift Package mit der UI-freien App-Logik (Modelle, Consent, Data Layer, Tracking), hängt vom SDK ab und ist unter Linux mit `swift test` prüfbar. Die App-Target enthält nur SwiftUI-Views. `@Observable` (Observation) läuft auch unter Linux.
 - **Alle Prüfungen:** `scripts/check.sh` (pbxproj + `swift build`/`swift test` für SDK und Core).
