@@ -3,7 +3,7 @@
 Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 
 ## Nächster konkreter Schritt
-**1.3c** Menü-Sheet: Suchfeld (filtert Titel/Teaser/Kicker), „Aktuell“, Ressortliste.
+**1.4** `ConsentManager` in Core (Purposes necessary/analytics/personalization, persistent über austauschbaren Speicher, beobachtbar) + Consent-Banner beim ersten Start + Einstellungen im Konto.
 
 ## Fortsetzungs-Prompt
 > Lies `dummy-news/PROGRESS.md` und `git log --oneline -20` und arbeite am nächsten offenen Schritt weiter, bis das Projekt laut Definition of Done fertig ist.
@@ -19,7 +19,7 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - [x] 1.2b Modell `Article` + `ArticleStore` (lädt JSON aus dem Bundle), Bild aus Bundle, Fallback: gezeichneter Platzhalter (Ressortfarbe + SF Symbol)
 - [x] 1.3a Startseite: `top7`, `bildplatz`, `nachrichtenzeile`, `plusbox` als eigene Views mit `slotId`, darunter Ressort-Blöcke
 - [x] 1.3b Ressortseiten + Artikelseite (Kicker, Lesezeit, Bildunterschrift + Quelle, Lead, Autorenbox, schwebende Aktionsleiste)
-- [ ] 1.3c Menü-Sheet (Suche, Ressorts)
+- [x] 1.3c Menü-Sheet (Suche, Ressorts)
 - [ ] 1.4 Consent-Banner + `ConsentManager` (necessary/analytics/personalization, persistent, im Konto änderbar)
 - [ ] 1.5 Login-Sheet (Registrieren | Login, Passwort-Auge, Knopf erst bei Eingabe aktiv), Profil-Sheet, Fake-Login/Registrierung, SSO-ID (`sso-<hash>`), Plus-Abo-Schalter, Logout
 - [ ] 1.6 Paywall (`PaywallType.hard`, vorbereitet für `metered`): Text ausgeblendet, graue Box mit Preis, 3 Vorteilen, „WEITER“, Login

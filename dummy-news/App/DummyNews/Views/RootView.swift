@@ -28,10 +28,18 @@ struct RootView: View {
         }
         .tint(Theme.ink)
         .sheet(isPresented: $showMenu) {
-            MenuSheet(onSelect: { ressort in
-                showMenu = false
-                path.append(ressort)
-            })
+            MenuSheet(
+                onSelect: { ressort in
+                    showMenu = false
+                    path = NavigationPath()
+                    selectedTab = .start
+                    if let ressort { path.append(ressort) }
+                },
+                onOpenArticle: { route in
+                    showMenu = false
+                    path.append(route)
+                }
+            )
         }
         .sheet(isPresented: $showProfile) {
             NavigationStack { AccountView() }

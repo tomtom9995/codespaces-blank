@@ -40,3 +40,16 @@ public struct ArticleStore: Sendable {
 
     public var plusArticles: [Article] { articles.filter(\.isPlus) }
 }
+
+extension ArticleStore {
+    /// Case- and diacritic-insensitive search over title, kicker, teaser and tags.
+    /// All words of the query must match. Empty query returns no results.
+    public func search(_ query: String) -> [Article] {
+        let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard !words.isEmpty else { return [] }
+        return articles.filter { article in
+            let haystack = ([article.title, article.kicker, article.teaser] + article.tags).joined(separator: " ")
+            return words.allSatisfy { haystack.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        }
+    }
+}
