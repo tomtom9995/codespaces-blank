@@ -14,7 +14,7 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 
 ## Phase 1 – Dummy-App
 - [ ] 1.1 Xcode-Projekt + TabBar (Start, Ressorts, Konto)
-- [ ] 1.2a Generator-Skript `scripts/generate_articles.py` → `articles.json` (100 Artikel, `faz-0001`…`faz-0100`, ~30 % Plus)
+- [ ] 1.2a Generator-Skript `scripts/generate_articles.py` → `articles.json` (100 Artikel, `faz-0001`…`faz-0100`, ~30 % Plus); zusätzlich zu den Pflichtfeldern: `kicker` (Dachzeile), `lead` (fetter Einstieg), `imageCaption`, `imageCredit`, `readingTimeMinutes`; einzelne Artikel mit mehreren Autoren, 1–2 Liveblogs (`isLiveblog`)
 - [x] 1.2c Bilder: `scripts/fetch_images.py` lädt 100 Picsum-Fotos (Seed = Artikel-ID) nach `App/DummyNews/Resources/Images/` + `credits.json`
 - [ ] 1.2b Modell `Article` + `ArticleStore` (lädt JSON aus dem Bundle), Bild aus Bundle, Fallback: gezeichneter Platzhalter (Ressortfarbe + SF Symbol)
 - [ ] 1.3a Startseite: `top7`, `bildplatz`, `nachrichtenzeile`, `plusbox` als eigene Views mit `slotId`, darunter Ressort-Blöcke
@@ -65,6 +65,7 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - **SDK** baut mit reinem Swift + Foundation (Plattformen iOS 17 / macOS 14), damit `swift build` / `swift test` unter Linux laufen. UIKit/SwiftUI nur in der App.
 - **Bilder:** Picsum (Unsplash-Fotos), per Seed deterministisch, einmalig geladen und im Bundle (offline, reproduzierbar, ~5 MB). `imageName` = Artikel-ID. Motive sind zufällig, nicht ressortbezogen. 94 verschiedene Fotos auf 100 Artikel (Picsum liefert für manche Seeds dasselbe Foto). Urheber in `credits.json`, Nennung im Konto-Tab unter „Bildnachweise“ (Schritt 1.5). Fehlt ein Bild → gezeichneter Platzhalter.
 - **Optik/Navigation:** nach `docs/design-reference.md` (Screenshots vom Nutzer). Navigation: Kopfzeile mit ☰ (Menü-Sheet = Ressorts) und Profil-Knopf (Sheet = Konto), Ressort-Leiste oben, schwebende Tab-Leiste unten (Start, Ressorts, Konto). Damit bleiben die drei Tabs aus dem Auftrag erhalten. Dummy-Werbeflächen „ANZEIGE“ ohne echte Marken.
+- **`nachrichtenzeile`:** wie im Screenshot Kicker + fetter Titel ohne Bild; die im Auftrag geforderte Uhrzeit steht klein vor dem Kicker („11:09 · KICKER“).
 - **App-Projekt:** `.xcodeproj` wird von Hand geschrieben (kein XcodeGen, keine Third-Party-Tools).
 
 ## Nur auf dem Mac verifizierbar

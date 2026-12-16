@@ -14,6 +14,12 @@ Abgeleitet aus Screenshots einer deutschen Nachrichten-App (Dez. 2026). Übernom
 - Werbeflächen mit Label „ANZEIGE“ auf hellgrauem Grund zwischen Blöcken → Dummy-Werbeflächen ohne echte Marken.
 - Unten schwebende, abgerundete Leiste (Glas-Optik) mit Tabs.
 
+## Startseiten-Bausteine (zweite Screenshot-Runde)
+- **Standard-Teaserkarte** (Ressort-Blöcke, `top7` Nr. 2–4): Bild mit Seitenrand (nicht randlos), darunter Kicker (+ Plus-Badge), Titel Serif ~28 pt, Teaser Serif, Autor(en) fett Sans. Rechts neben dem Kicker „…“-Knopf (Merken, Teilen). Großzügiger Abstand zwischen Karten.
+- **Abschnittskopf** z. B. für `plusbox`: große Serif-Headline „Das Beste von“ + Plus-Badge, darunter kurzer grauer Balken (ca. 60 pt breit, 3 pt hoch).
+- **`nachrichtenzeile`**: reine Textliste ohne Bilder. Je Eintrag: Kicker in Großbuchstaben (Sans, klein, ggf. mit Plus-Badge und Uhrzeit), darunter Titel fett Sans, rechts „…“-Knopf. Erster Eintrag kann ein Liveblog sein: Titel fett + Serif-Teaser mit „+++“-Trennern.
+- **Werbefläche „ANZEIGE“**: auch als zwei Produktkacheln nebeneinander (Dummy-Produkte, gezeichnete Platzhalter).
+
 ## Menü (Sheet, von ☰)
 - Titel, Suchfeld, „Aktuell“ mit Haus-Symbol, Ressortliste mit Aufklapp-Pfeilen (Unterressorts), darunter Premium-Bereiche mit runden Gold-Icons.
 
