@@ -49,16 +49,32 @@ struct ArticleView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 28)
 
+                let paywall = PaywallPolicy.decide(
+                    article: article,
+                    isSubscribed: model.account.state.isSubscribed,
+                    type: model.paywallType
+                )
                 VStack(alignment: .leading, spacing: 24) {
                     Text(article.lead)
                         .font(Theme.sans(19, weight: .bold))
                         .lineSpacing(6)
-                    ArticleBody(paragraphs: article.body)
-                    AuthorBox(article: article)
-                        .padding(.top, 24)
+                    ArticleBody(paragraphs: Array(article.body.prefix(paywall.visibleParagraphs)))
+                        .overlay(alignment: .bottom) {
+                            if paywall.isBlocked { PaywallFade() }
+                        }
                 }
                 .padding(.horizontal, Theme.margin)
-                .padding(.bottom, 120)
+                .padding(.bottom, 24)
+
+                if let paywallType = paywall.paywallType {
+                    PaywallView(paywallType: paywallType)
+                        .padding(.bottom, 120)
+                } else {
+                    AuthorBox(article: article)
+                        .padding(.horizontal, Theme.margin)
+                        .padding(.top, 24)
+                        .padding(.bottom, 120)
+                }
             }
             .foregroundStyle(Theme.ink)
         }

@@ -3,7 +3,7 @@
 Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 
 ## Nächster konkreter Schritt
-**1.6** Paywall: `PaywallType` (`hard`, vorbereitet `metered`) + `PaywallPolicy` in Core; in `ArticleView` nach Lead + 1 Absatz ausblenden, graue Box (Preis, 3 Vorteile, „WEITER“ = Abo setzen, „Login“).
+**1.7** `DataLayer` in Core (`@Observable`): page/user/consent/app/session, aktualisiert aus Consent-/Account-Observern und Screen-Aufrufen (`setPage`), JSON-Snapshot für Tracking; Screens melden sich per `.onAppear`.
 
 ## Fortsetzungs-Prompt
 > Lies `dummy-news/PROGRESS.md` und `git log --oneline -20` und arbeite am nächsten offenen Schritt weiter, bis das Projekt laut Definition of Done fertig ist.
@@ -22,7 +22,7 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - [x] 1.3c Menü-Sheet (Suche, Ressorts)
 - [x] 1.4 Consent-Banner + `ConsentManager` (necessary/analytics/personalization, persistent, im Konto änderbar)
 - [x] 1.5 Login-Sheet (Registrieren | Login, Passwort-Auge, Knopf erst bei Eingabe aktiv), Profil-Sheet, Fake-Login/Registrierung, SSO-ID (`sso-<hash>`), Plus-Abo-Schalter, Logout
-- [ ] 1.6 Paywall (`PaywallType.hard`, vorbereitet für `metered`): Text ausgeblendet, graue Box mit Preis, 3 Vorteilen, „WEITER“, Login
+- [x] 1.6 Paywall (`PaywallType.hard`, vorbereitet für `metered`): Text ausgeblendet, graue Box mit Preis, 3 Vorteilen, „WEITER“, Login
 - [ ] 1.7 `DataLayer` (page/user/consent/app/session)
 
 ## Phase 2 – Tracking (Dry Mode)
@@ -72,6 +72,7 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - **Speicher:** `KeyValueStore`-Protokoll (`UserDefaultsStore` in der App, `InMemoryStore` in Tests), Werte als JSON.
 - **Consent:** `ConsentManager` (`@Observable`) mit `addObserver` für Tracking/SDK; Banner als nicht wegwischbares Sheet, solange `needsBanner`; `reset()` zeigt es wieder.
 - **Konto:** `AccountManager` (Fake): Login braucht gültige E-Mail + beliebiges Passwort, Registrierung ≥ 6 Zeichen. SSO-ID = `sso-` + FNV-1a-64 (hex) der normalisierten E-Mail (CryptoKit fehlt unter Linux). Abo auch ohne Login möglich; Logout setzt beides zurück. Events über `addObserver` (`login`, `registration`, `logout`, `subscriptionChanged`). Fehler als Codes (`AccountError`), Texte in der App.
+- **Paywall:** `PaywallPolicy.decide` in Core; sichtbar bleiben Lead + 1 Absatz. `metered` existiert als Typ, verhält sich aber wie `hard`. Typ hängt an `AppModel.paywallType` (später im Debug-Menü umschaltbar). „WEITER“ setzt das simulierte Abo.
 - **App-Projekt:** `.xcodeproj` von Hand geschrieben, Format Xcode 16 (`objectVersion 77`, `PBXFileSystemSynchronizedRootGroup`): alle Dateien unter `App/DummyNews/` gehören automatisch zum Target, auch Bilder/JSON als Ressourcen. **Braucht Xcode 16 oder neuer.** Prüfung unter Linux: `scripts/check_pbxproj.py`.
 - **`App/DummyNewsCore`:** lokales Swift Package mit der UI-freien App-Logik (Modelle, Consent, Data Layer, Tracking), hängt vom SDK ab und ist unter Linux mit `swift test` prüfbar. Die App-Target enthält nur SwiftUI-Views. `@Observable` (Observation) läuft auch unter Linux.
 - **Alle Prüfungen:** `scripts/check.sh` (pbxproj + `swift build`/`swift test` für SDK und Core).

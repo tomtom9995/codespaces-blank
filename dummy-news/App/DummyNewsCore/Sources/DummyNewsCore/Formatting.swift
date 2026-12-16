@@ -23,3 +23,14 @@ public enum Formatting {
         return formatter.string(from: date)
     }
 }
+
+extension Formatting {
+    /// "21,99 €"
+    public static func euro(_ amount: Decimal) -> String {
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.numberStyle = .currency
+        formatter.currencyCode = "EUR"
+        return formatter.string(from: amount as NSDecimalNumber) ?? "\(amount) €"
+    }
+}
