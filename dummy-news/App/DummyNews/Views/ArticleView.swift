@@ -104,7 +104,9 @@ struct ArticleView: View {
             }
         }
         .onPreferenceChange(ArticleScroll.PositionsKey.self) { positions in
-            handleScroll(positions, article: article, paywall: paywall)
+            MainActor.assumeIsolated {
+                handleScroll(positions, article: article, paywall: paywall)
+            }
         }
         .safeAreaInset(edge: .bottom) {
             ArticleActionBar(article: article, isBookmarked: $isBookmarked)
@@ -155,7 +157,7 @@ enum ArticleScroll {
     }
 
     struct PositionsKey: PreferenceKey {
-        static var defaultValue: [String: Frame] = [:]
+        static let defaultValue: [String: Frame] = [:]
         static func reduce(value: inout [String: Frame], nextValue: () -> [String: Frame]) {
             value.merge(nextValue()) { $1 }
         }
@@ -203,7 +205,7 @@ struct AuthorBox: View {
     }
 
     private var initials: String {
-        name.split(separator: " ").compactMap(\.first).prefix(2).map(String.init).joined()
+        name.split(separator: " ").compactMap(\.first).prefix(2).map { String($0) }.joined()
     }
 
     var body: some View {

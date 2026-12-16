@@ -156,8 +156,7 @@ struct NetworkEntryView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                block("Request", "\(entry.method) \(entry.path)\n" +
-                      entry.requestHeaders.keys.sorted().map { "\($0): \(entry.requestHeaders[$0] ?? "")" }.joined(separator: "\n"))
+                block("Request", requestText)
                 if let body = entry.requestBody { block("Request-Body", prettyJSON(body)) }
                 block("Antwort", entry.statusCode.map { "HTTP \($0) in \(entry.durationMs) ms" } ?? (entry.error ?? "keine"))
                 if let body = entry.responseBody { block("Response-Body", prettyJSON(body)) }
@@ -166,6 +165,13 @@ struct NetworkEntryView: View {
         }
         .navigationTitle(entry.path)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var requestText: String {
+        let headers: [String] = entry.requestHeaders.keys.sorted().map { key in
+            "\(key): \(entry.requestHeaders[key] ?? "")"
+        }
+        return ([entry.method + " " + entry.path] + headers).joined(separator: "\n")
     }
 
     private func block(_ title: String, _ text: String) -> some View {

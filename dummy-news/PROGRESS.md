@@ -98,6 +98,7 @@ Alle Schritte 0.1–5.8 sind erledigt; unter Linux ist alles grün. Offen ist nu
 - **App-Projekt:** `.xcodeproj` von Hand geschrieben, Format Xcode 16 (`objectVersion 77`, `PBXFileSystemSynchronizedRootGroup`): alle Dateien unter `App/DummyNews/` gehören automatisch zum Target, auch Bilder/JSON als Ressourcen. **Braucht Xcode 16 oder neuer.** Prüfung unter Linux: `scripts/check_pbxproj.py`.
 - **`App/DummyNewsCore`:** lokales Swift Package mit der UI-freien App-Logik (Modelle, Consent, Data Layer, Tracking), hängt vom SDK ab und ist unter Linux mit `swift test` prüfbar. Die App-Target enthält nur SwiftUI-Views. `@Observable` (Observation) läuft auch unter Linux.
 - **Alle Prüfungen:** `scripts/check.sh` (pbxproj + `swift build`/`swift test` für SDK und Core + Event- und OpenAPI-Validierung).
+- **SwiftUI-Prüfdurchgang (ohne Compiler):** alle 21 Dateien gegen die öffentlichen Schnittstellen von Core/SDK abgeglichen (Signaturen, Enum-Fälle, Identifiable/Hashable, iOS-17-APIs). Kein sicherer Kompilierfehler gefunden. Gehärtet: `onPreferenceChange` mit `MainActor.assumeIsolated` (Xcode-16-SDK übergibt einen `@Sendable`-Closure), `PreferenceKey.defaultValue` als `let`, Vorschau von `RootView` mit `AppModel`, lange String-Ausdrücke aufgeteilt. App-Target: `SWIFT_VERSION = 5.0`, Concurrency-Hinweise sind dort Warnungen.
 - **Doku:** `docs/de` und `docs/en` gleich gegliedert; UI-Bezeichnungen in der englischen Doku auf Deutsch zitiert (die App-Oberfläche ist deutsch), mit englischer Erklärung in Klammern.
 
 ## Nur auf dem Mac verifizierbar
@@ -107,7 +108,7 @@ Alle Schritte 0.1–5.8 sind erledigt; unter Linux ist alles grün. Offen ist nu
 
 ## Offene Fragen
 - Repo: Nutzer hat entschieden, im Unterordner zu bleiben.
-- Geplante Folgeaufgabe: vom Nutzer gewünscht; angelegt für 16.12.2026 12:35 UTC (Prüfdurchgang SwiftUI-Code auf Kompilierfehler).
+- Geplante Folgeaufgabe: vom Nutzer gewünscht, am 16.12.2026 12:35 UTC gelaufen (Prüfdurchgang SwiftUI-Code, siehe Entscheidungen). Keine weitere geplant.
 
 ## Swift unter Linux neu installieren
 ```bash

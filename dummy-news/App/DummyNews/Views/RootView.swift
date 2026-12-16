@@ -150,4 +150,5 @@ struct FloatingTabBar: View {
 
 #Preview {
     RootView()
+        .environment(AppModel(store: ArticleStore.load(), storage: InMemoryStore()))
 }
