@@ -18,10 +18,11 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - [x] 1.2c Bilder: `scripts/fetch_images.py` lädt 100 Picsum-Fotos (Seed = Artikel-ID) nach `App/DummyNews/Resources/Images/` + `credits.json`
 - [ ] 1.2b Modell `Article` + `ArticleStore` (lädt JSON aus dem Bundle), Bild aus Bundle, Fallback: gezeichneter Platzhalter (Ressortfarbe + SF Symbol)
 - [ ] 1.3a Startseite: `top7`, `bildplatz`, `nachrichtenzeile`, `plusbox` als eigene Views mit `slotId`, darunter Ressort-Blöcke
-- [ ] 1.3b Ressortseiten + Artikelseite
+- [ ] 1.3b Ressortseiten + Artikelseite (Kicker, Lesezeit, Bildunterschrift + Quelle, Lead, Autorenbox, schwebende Aktionsleiste)
+- [ ] 1.3c Menü-Sheet (Suche, Ressorts) + Dummy-Werbeflächen
 - [ ] 1.4 Consent-Banner + `ConsentManager` (necessary/analytics/personalization, persistent, im Konto änderbar)
-- [ ] 1.5 Fake-Login/Registrierung, SSO-ID (`sso-<hash>`), Plus-Abo-Schalter, Logout
-- [ ] 1.6 Paywall (`PaywallType.hard`, vorbereitet für `metered`)
+- [ ] 1.5 Login-Sheet (Registrieren | Login, Passwort-Auge, Knopf erst bei Eingabe aktiv), Profil-Sheet, Fake-Login/Registrierung, SSO-ID (`sso-<hash>`), Plus-Abo-Schalter, Logout
+- [ ] 1.6 Paywall (`PaywallType.hard`, vorbereitet für `metered`): Text ausgeblendet, graue Box mit Preis, 3 Vorteilen, „WEITER“, Login
 - [ ] 1.7 `DataLayer` (page/user/consent/app/session)
 
 ## Phase 2 – Tracking (Dry Mode)
@@ -63,6 +64,7 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - **Umgebung:** Linux (Ubuntu 24.04), kein Xcode. Swift 6.0.3 unter `/opt/swift/usr/bin` installiert (nicht persistent – in neuer Session erneut installieren, siehe unten). Package nutzt `swift-tools-version:5.9`.
 - **SDK** baut mit reinem Swift + Foundation (Plattformen iOS 17 / macOS 14), damit `swift build` / `swift test` unter Linux laufen. UIKit/SwiftUI nur in der App.
 - **Bilder:** Picsum (Unsplash-Fotos), per Seed deterministisch, einmalig geladen und im Bundle (offline, reproduzierbar, ~5 MB). `imageName` = Artikel-ID. Motive sind zufällig, nicht ressortbezogen. 94 verschiedene Fotos auf 100 Artikel (Picsum liefert für manche Seeds dasselbe Foto). Urheber in `credits.json`, Nennung im Konto-Tab unter „Bildnachweise“ (Schritt 1.5). Fehlt ein Bild → gezeichneter Platzhalter.
+- **Optik/Navigation:** nach `docs/design-reference.md` (Screenshots vom Nutzer). Navigation: Kopfzeile mit ☰ (Menü-Sheet = Ressorts) und Profil-Knopf (Sheet = Konto), Ressort-Leiste oben, schwebende Tab-Leiste unten (Start, Ressorts, Konto). Damit bleiben die drei Tabs aus dem Auftrag erhalten. Dummy-Werbeflächen „ANZEIGE“ ohne echte Marken.
 - **App-Projekt:** `.xcodeproj` wird von Hand geschrieben (kein XcodeGen, keine Third-Party-Tools).
 
 ## Nur auf dem Mac verifizierbar
