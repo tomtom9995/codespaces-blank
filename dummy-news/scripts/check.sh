@@ -8,3 +8,9 @@ for pkg in SDK App/DummyNewsCore; do
   echo "== $pkg"
   (cd "$pkg" && "$SWIFT" build -q && "$SWIFT" test -q 2>&1 | grep -E "Executed .* tests|error" | tail -1)
 done
+
+# Validate real events against docs/tracking-events.schema.json.
+EVENTS="$(mktemp)"
+(cd App/DummyNewsCore && DUMMY_NEWS_DUMP_EVENTS="$EVENTS" "$SWIFT" test -q --filter TrackingSchemaTests.testDumpEventsForExternalValidation >/dev/null)
+python3 -I scripts/validate_events.py "$EVENTS"
+rm -f "$EVENTS"

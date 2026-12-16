@@ -3,7 +3,7 @@
 Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 
 ## Nächster konkreter Schritt
-**2.5** JSON-Schema der Tracking-Events nach `docs/tracking-events.schema.json` (aus `TrackingEvent`/`DataLayerSnapshot` abgeleitet) + Test, der echte Events gegen die Pflichtfelder prüft.
+**3.1** SDK-Grundgerüst in `SDK/`: öffentliche Fassade `PersonalizationSDK` (statische Methoden, intern ein `actor`), `Logger` mit `LogLevel`, Header `X-SDK-Version`/`X-SDK-Platform`, `#if canImport(FoundationNetworking)` für Linux. Danach 3.2 `configure`.
 
 ## Fortsetzungs-Prompt
 > Lies `dummy-news/PROGRESS.md` und `git log --oneline -20` und arbeite am nächsten offenen Schritt weiter, bis das Projekt laut Definition of Done fertig ist.
@@ -30,7 +30,7 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - [x] 2.2 Destinations: Console, DryRun (In-App-Log), MockHTTP
 - [x] 2.3 Events: page_view, paywall_view, article_open (inkl. source/slotId), login, registration, logout
 - [x] 2.4 article_read (≥ 75 % Scroll und ≥ 15 s, konfigurierbar)
-- [ ] 2.5 JSON-Schema der Events in `docs/`
+- [x] 2.5 JSON-Schema der Events in `docs/`
 
 ## Phase 3 – PersonalizationSDK
 - [ ] 3.1 Grundgerüst: öffentliche API, Actor, Logger, Header `X-SDK-Version`/`X-SDK-Platform`
@@ -78,6 +78,7 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - **Tracking:** `TrackingService` in Core, Consent `analytics` aus dem Data Layer gelesen. Verworfene Events landen mit `dropped(consent_missing)` im `TrackingLog`, erfasste über `DryRunDestination`. Destinations: Console, DryRun, MockHTTP (ohne Endpoint nur geloggt, Header `Content-Type`, `X-Client-Id`). `page_view` automatisch über `DataLayer.addPageObserver`, `login`/`registration`/`logout` über Account-Observer.
 - **article_open:** einmal pro Artikelaufruf (`@State didTrackOpen`), `source` aus `ArticleRoute`.
 - **paywall_view / article_read:** Scroll-Positionen über `PreferenceKey` im benannten Koordinatenraum der ScrollView (iOS 17 hat kein `onScrollGeometryChange`). Paywall zählt, sobald sie im Bild ist. „Gelesen“ = `ReadDefinition` (Standard ≥ 75 % des Textblocks Lead+Body, ≥ 15 s, einstellbar über `AppModel.readDefinition`), 1-s-Tick für reine Verweildauer. Gesperrte Plus-Artikel lösen nie `article_read` aus.
+- **Event-Schema:** `docs/tracking-events.schema.json` (Draft 2020-12, je Event eigene Parameter-Definition). Abgesichert doppelt: Swift-Test vergleicht Felder, `scripts/validate_events.py` validiert echte Events mit `jsonschema` (läuft in `check.sh`, wird ohne Paket übersprungen).
 - **App-Projekt:** `.xcodeproj` von Hand geschrieben, Format Xcode 16 (`objectVersion 77`, `PBXFileSystemSynchronizedRootGroup`): alle Dateien unter `App/DummyNews/` gehören automatisch zum Target, auch Bilder/JSON als Ressourcen. **Braucht Xcode 16 oder neuer.** Prüfung unter Linux: `scripts/check_pbxproj.py`.
 - **`App/DummyNewsCore`:** lokales Swift Package mit der UI-freien App-Logik (Modelle, Consent, Data Layer, Tracking), hängt vom SDK ab und ist unter Linux mit `swift test` prüfbar. Die App-Target enthält nur SwiftUI-Views. `@Observable` (Observation) läuft auch unter Linux.
 - **Alle Prüfungen:** `scripts/check.sh` (pbxproj + `swift build`/`swift test` für SDK und Core).
