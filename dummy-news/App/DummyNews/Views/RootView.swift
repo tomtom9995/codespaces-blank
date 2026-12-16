@@ -7,12 +7,13 @@ struct RootView: View {
     @State private var selectedTab: AppTab = .start
     @State private var showMenu = false
     @State private var showProfile = false
+    @State private var showDebug = false
     @State private var path = NavigationPath()
 
     var body: some View {
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
-                HeaderBar(onMenu: { showMenu = true }, onProfile: { showProfile = true })
+                HeaderBar(onMenu: { showMenu = true }, onProfile: { showProfile = true }, onSecretTap: { showDebug = true })
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -46,7 +47,10 @@ struct RootView: View {
             )
         }
         .sheet(isPresented: $showProfile) {
-            NavigationStack { AccountView() }
+            NavigationStack { AccountView(isSheet: true) }
+        }
+        .sheet(isPresented: $showDebug) {
+            DebugMenuView()
         }
     }
 
@@ -69,6 +73,8 @@ struct RootView: View {
 struct HeaderBar: View {
     var onMenu: () -> Void
     var onProfile: () -> Void
+    /// Easter egg: five taps on the wordmark open the debug menu.
+    var onSecretTap: () -> Void
 
     var body: some View {
         HStack {
@@ -78,6 +84,7 @@ struct HeaderBar: View {
                 .font(Theme.serif(28, weight: .bold))
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
+                .onTapGesture(count: 5, perform: onSecretTap)
             Spacer()
             CircleIconButton(systemImage: "person", label: "Profil", action: onProfile)
         }

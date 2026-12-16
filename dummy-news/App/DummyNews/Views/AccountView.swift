@@ -5,6 +5,9 @@ import DummyNewsCore
 struct AccountView: View {
     @Environment(AppModel.self) private var model
     @State private var loginMode: LoginSheet.Mode?
+    /// True when shown as profile sheet: the page below is restored on close.
+    var isSheet = false
+    @State private var pageBelow: PageInfo?
 
     var body: some View {
         let account = model.account.state
@@ -76,6 +79,13 @@ struct AccountView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $loginMode) { mode in
             LoginSheet(mode: mode)
+        }
+        .onAppear {
+            if isSheet, pageBelow == nil { pageBelow = model.dataLayer.snapshot.page }
+            if model.dataLayer.snapshot.page.type != .account { model.dataLayer.setPage(.account()) }
+        }
+        .onDisappear {
+            if isSheet, let pageBelow { model.dataLayer.setPage(pageBelow, notify: false) }
         }
     }
 

@@ -11,6 +11,7 @@ struct ArticleView: View {
         Group {
             if let article = model.store.article(id: route.articleId) {
                 content(article)
+                    .onAppear { model.dataLayer.setPage(.article(article)) }
             } else {
                 ContentUnavailableView("Artikel nicht gefunden", systemImage: "doc.questionmark")
             }

@@ -22,6 +22,7 @@ struct RessortPageView: View {
             .padding(.top, 16)
             .padding(.bottom, 40)
         }
+        .onAppear { model.dataLayer.setPage(.ressort(ressort)) }
         .navigationTitle(ressort.title)
         .navigationBarTitleDisplayMode(.inline)
     }

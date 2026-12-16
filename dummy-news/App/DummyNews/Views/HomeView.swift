@@ -26,5 +26,6 @@ struct HomeView: View {
                 .padding(.bottom, 100)
             }
         }
+        .onAppear { model.dataLayer.setPage(.home()) }
     }
 }
