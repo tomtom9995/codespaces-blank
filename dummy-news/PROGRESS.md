@@ -107,7 +107,7 @@ Alle Schritte 0.1–5.8 sind erledigt; unter Linux ist alles grün. Offen ist nu
 
 ## Offene Fragen
 - Repo: Nutzer hat entschieden, im Unterordner zu bleiben.
-- Geplante Folgeaufgabe: Nutzer hat noch nicht zugestimmt → nicht anlegen.
+- Geplante Folgeaufgabe: vom Nutzer gewünscht; angelegt für 16.12.2026 12:35 UTC (Prüfdurchgang SwiftUI-Code auf Kompilierfehler).
 
 ## Swift unter Linux neu installieren
 ```bash
