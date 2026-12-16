@@ -12,6 +12,10 @@ struct DebugMenuView: View {
                     NavigationLink("Data Layer") { DataLayerDebugView() }
                         .frame(minHeight: 44)
                 }
+                Section("Tracking (Dry Run)") {
+                    NavigationLink("Tracking-Log") { TrackingLogView() }
+                        .frame(minHeight: 44)
+                }
             }
             .navigationTitle("Debug")
             .navigationBarTitleDisplayMode(.inline)

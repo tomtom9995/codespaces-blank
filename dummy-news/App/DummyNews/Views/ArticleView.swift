@@ -6,12 +6,26 @@ struct ArticleView: View {
     @Environment(AppModel.self) private var model
     let route: ArticleRoute
     @State private var isBookmarked = false
+    @State private var didTrackOpen = false
+    @State private var didTrackPaywall = false
+    @State private var readTracker: ReadTracker?
+    @State private var viewportHeight: CGFloat = 0
 
     var body: some View {
         Group {
             if let article = model.store.article(id: route.articleId) {
                 content(article)
-                    .onAppear { model.dataLayer.setPage(.article(article)) }
+                    .onAppear {
+                        model.dataLayer.setPage(.article(article))
+                        trackOpenOnce(article)
+                    }
+                    .task(id: article.id) {
+                        // Dwell time can complete the read condition without further scrolling.
+                        while !Task.isCancelled {
+                            try? await Task.sleep(for: .seconds(1))
+                            if let result = readTracker?.tick(now: Date()) { reportRead(article, result) }
+                        }
+                    }
             } else {
                 ContentUnavailableView("Artikel nicht gefunden", systemImage: "doc.questionmark")
             }
@@ -21,7 +35,12 @@ struct ArticleView: View {
     }
 
     private func content(_ article: Article) -> some View {
-        ScrollView {
+        let paywall = PaywallPolicy.decide(
+            article: article,
+            isSubscribed: model.account.state.isSubscribed,
+            type: model.paywallType
+        )
+        return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 8) {
@@ -50,11 +69,6 @@ struct ArticleView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 28)
 
-                let paywall = PaywallPolicy.decide(
-                    article: article,
-                    isSubscribed: model.account.state.isSubscribed,
-                    type: model.paywallType
-                )
                 VStack(alignment: .leading, spacing: 24) {
                     Text(article.lead)
                         .font(Theme.sans(19, weight: .bold))
@@ -65,10 +79,12 @@ struct ArticleView: View {
                         }
                 }
                 .padding(.horizontal, Theme.margin)
+                .reportPosition("text")
                 .padding(.bottom, 24)
 
                 if let paywallType = paywall.paywallType {
                     PaywallView(paywallType: paywallType)
+                        .reportPosition("paywall")
                         .padding(.bottom, 120)
                 } else {
                     AuthorBox(article: article)
@@ -79,8 +95,80 @@ struct ArticleView: View {
             }
             .foregroundStyle(Theme.ink)
         }
+        .coordinateSpace(.named(ArticleScroll.space))
+        .background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { viewportHeight = proxy.size.height }
+                    .onChange(of: proxy.size.height) { viewportHeight = proxy.size.height }
+            }
+        }
+        .onPreferenceChange(ArticleScroll.PositionsKey.self) { positions in
+            handleScroll(positions, article: article, paywall: paywall)
+        }
         .safeAreaInset(edge: .bottom) {
             ArticleActionBar(article: article, isBookmarked: $isBookmarked)
+        }
+    }
+}
+
+// MARK: - Tracking
+
+extension ArticleView {
+    private func trackOpenOnce(_ article: Article) {
+        guard !didTrackOpen else { return }
+        didTrackOpen = true
+        readTracker = ReadTracker(definition: model.readDefinition, startedAt: Date())
+        model.tracking.articleOpen(article, source: route.source)
+    }
+
+    private func handleScroll(_ positions: [String: ArticleScroll.Frame], article: Article, paywall: PaywallDecision) {
+        guard viewportHeight > 0 else { return }
+        if let paywallFrame = positions["paywall"], let type = paywall.paywallType,
+           !didTrackPaywall, paywallFrame.minY < viewportHeight, paywallFrame.maxY > 0 {
+            didTrackPaywall = true
+            model.tracking.paywallView(articleId: article.id, type: type)
+        }
+        // Blocked articles cannot be read completely, so they never count as read.
+        guard !paywall.isBlocked, let text = positions["text"] else { return }
+        let fraction = ScrollDepth.fraction(textTop: text.minY, textBottom: text.maxY, viewportHeight: viewportHeight)
+        if let result = readTracker?.update(fraction: fraction, now: Date()) { reportRead(article, result) }
+    }
+
+    private func reportRead(_ article: Article, _ result: ReadTracker.Result) {
+        guard !PaywallPolicy.decide(article: article, isSubscribed: model.account.state.isSubscribed).isBlocked else { return }
+        model.tracking.articleRead(article, readPercentage: result.readPercentage, dwellTimeSeconds: result.dwellTimeSeconds)
+    }
+}
+
+/// Positions of marked views inside the article scroll view.
+enum ArticleScroll {
+    static let space = "articleScroll"
+
+    struct Frame: Equatable {
+        let minY: CGFloat
+        let maxY: CGFloat
+    }
+
+    struct PositionsKey: PreferenceKey {
+        static var defaultValue: [String: Frame] = [:]
+        static func reduce(value: inout [String: Frame], nextValue: () -> [String: Frame]) {
+            value.merge(nextValue()) { $1 }
+        }
+    }
+}
+
+private extension View {
+    /// Reports this view's vertical position in the article scroll view.
+    func reportPosition(_ key: String) -> some View {
+        background {
+            GeometryReader { proxy in
+                let frame = proxy.frame(in: .named(ArticleScroll.space))
+                Color.clear.preference(
+                    key: ArticleScroll.PositionsKey.self,
+                    value: [key: ArticleScroll.Frame(minY: frame.minY, maxY: frame.maxY)]
+                )
+            }
         }
     }
 }

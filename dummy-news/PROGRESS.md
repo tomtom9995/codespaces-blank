@@ -3,7 +3,7 @@
 Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 
 ## Nächster konkreter Schritt
-**2.1** `TrackingService` + Protokoll `TrackingDestination` in Core, `TrackingEvent` (Name, Zeit, Parameter, Data-Layer-Snapshot), Consent-Gating `analytics` (verworfene Events im Log vermerken).
+**2.5** JSON-Schema der Tracking-Events nach `docs/tracking-events.schema.json` (aus `TrackingEvent`/`DataLayerSnapshot` abgeleitet) + Test, der echte Events gegen die Pflichtfelder prüft.
 
 ## Fortsetzungs-Prompt
 > Lies `dummy-news/PROGRESS.md` und `git log --oneline -20` und arbeite am nächsten offenen Schritt weiter, bis das Projekt laut Definition of Done fertig ist.
@@ -26,10 +26,10 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - [x] 1.7 `DataLayer` (page/user/consent/app/session)
 
 ## Phase 2 – Tracking (Dry Mode)
-- [ ] 2.1 `TrackingService` + `TrackingDestination`, Consent-Gating (analytics)
-- [ ] 2.2 Destinations: Console, DryRun (In-App-Log), MockHTTP
-- [ ] 2.3 Events: page_view, paywall_view, article_open (inkl. source/slotId), login, registration, logout
-- [ ] 2.4 article_read (≥ 75 % Scroll und ≥ 15 s, konfigurierbar)
+- [x] 2.1 `TrackingService` + `TrackingDestination`, Consent-Gating (analytics)
+- [x] 2.2 Destinations: Console, DryRun (In-App-Log), MockHTTP
+- [x] 2.3 Events: page_view, paywall_view, article_open (inkl. source/slotId), login, registration, logout
+- [x] 2.4 article_read (≥ 75 % Scroll und ≥ 15 s, konfigurierbar)
 - [ ] 2.5 JSON-Schema der Events in `docs/`
 
 ## Phase 3 – PersonalizationSDK
@@ -75,6 +75,9 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - **Paywall:** `PaywallPolicy.decide` in Core; sichtbar bleiben Lead + 1 Absatz. `metered` existiert als Typ, verhält sich aber wie `hard`. Typ hängt an `AppModel.paywallType` (später im Debug-Menü umschaltbar). „WEITER“ setzt das simulierte Abo.
 - **Data Layer:** `DataLayer` in Core, Snapshot `page/user/consent/app/session` (JSON mit sortierten Schlüsseln). Consent/Account fließen über Observer ein (vor Tracking registriert). Screens rufen `setPage` in `.onAppear`; das Profil-Sheet stellt beim Schließen die Seite darunter ohne neuen Seitenaufruf wieder her (`notify: false`). Sitzung = App-Start.
 - **Debug-Menü:** Grundgerüst schon in 1.7 (5× auf den Titel tippen, `onTapGesture(count: 5)`), bisher nur „Data Layer“ live.
+- **Tracking:** `TrackingService` in Core, Consent `analytics` aus dem Data Layer gelesen. Verworfene Events landen mit `dropped(consent_missing)` im `TrackingLog`, erfasste über `DryRunDestination`. Destinations: Console, DryRun, MockHTTP (ohne Endpoint nur geloggt, Header `Content-Type`, `X-Client-Id`). `page_view` automatisch über `DataLayer.addPageObserver`, `login`/`registration`/`logout` über Account-Observer.
+- **article_open:** einmal pro Artikelaufruf (`@State didTrackOpen`), `source` aus `ArticleRoute`.
+- **paywall_view / article_read:** Scroll-Positionen über `PreferenceKey` im benannten Koordinatenraum der ScrollView (iOS 17 hat kein `onScrollGeometryChange`). Paywall zählt, sobald sie im Bild ist. „Gelesen“ = `ReadDefinition` (Standard ≥ 75 % des Textblocks Lead+Body, ≥ 15 s, einstellbar über `AppModel.readDefinition`), 1-s-Tick für reine Verweildauer. Gesperrte Plus-Artikel lösen nie `article_read` aus.
 - **App-Projekt:** `.xcodeproj` von Hand geschrieben, Format Xcode 16 (`objectVersion 77`, `PBXFileSystemSynchronizedRootGroup`): alle Dateien unter `App/DummyNews/` gehören automatisch zum Target, auch Bilder/JSON als Ressourcen. **Braucht Xcode 16 oder neuer.** Prüfung unter Linux: `scripts/check_pbxproj.py`.
 - **`App/DummyNewsCore`:** lokales Swift Package mit der UI-freien App-Logik (Modelle, Consent, Data Layer, Tracking), hängt vom SDK ab und ist unter Linux mit `swift test` prüfbar. Die App-Target enthält nur SwiftUI-Views. `@Observable` (Observation) läuft auch unter Linux.
 - **Alle Prüfungen:** `scripts/check.sh` (pbxproj + `swift build`/`swift test` für SDK und Core).
