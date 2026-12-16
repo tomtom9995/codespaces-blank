@@ -15,7 +15,8 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 ## Phase 1 – Dummy-App
 - [ ] 1.1 Xcode-Projekt + TabBar (Start, Ressorts, Konto)
 - [ ] 1.2a Generator-Skript `scripts/generate_articles.py` → `articles.json` (100 Artikel, `faz-0001`…`faz-0100`, ~30 % Plus)
-- [ ] 1.2b Modell `Article` + `ArticleStore` (lädt JSON aus dem Bundle), Platzhalterbilder lokal/SF Symbols
+- [x] 1.2c Bilder: `scripts/fetch_images.py` lädt 100 Picsum-Fotos (Seed = Artikel-ID) nach `App/DummyNews/Resources/Images/` + `credits.json`
+- [ ] 1.2b Modell `Article` + `ArticleStore` (lädt JSON aus dem Bundle), Bild aus Bundle, Fallback: gezeichneter Platzhalter (Ressortfarbe + SF Symbol)
 - [ ] 1.3a Startseite: `top7`, `bildplatz`, `nachrichtenzeile`, `plusbox` als eigene Views mit `slotId`, darunter Ressort-Blöcke
 - [ ] 1.3b Ressortseiten + Artikelseite
 - [ ] 1.4 Consent-Banner + `ConsentManager` (necessary/analytics/personalization, persistent, im Konto änderbar)
@@ -61,6 +62,7 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` fertig
 - **Ort:** Projekt liegt im Unterordner `dummy-news/` des Repos `codespaces-blank` (Branch `claude/eager-brahmagupta-tskfxh`), weil das Anlegen eines eigenen Repos aus der Cloud-Session verweigert wurde (HTTP 403). Der Ordner ist eigenständig und kann 1:1 in ein eigenes Repo verschoben werden.
 - **Umgebung:** Linux (Ubuntu 24.04), kein Xcode. Swift 6.0.3 unter `/opt/swift/usr/bin` installiert (nicht persistent – in neuer Session erneut installieren, siehe unten). Package nutzt `swift-tools-version:5.9`.
 - **SDK** baut mit reinem Swift + Foundation (Plattformen iOS 17 / macOS 14), damit `swift build` / `swift test` unter Linux laufen. UIKit/SwiftUI nur in der App.
+- **Bilder:** Picsum (Unsplash-Fotos), per Seed deterministisch, einmalig geladen und im Bundle (offline, reproduzierbar, ~5 MB). `imageName` = Artikel-ID. Motive sind zufällig, nicht ressortbezogen. 94 verschiedene Fotos auf 100 Artikel (Picsum liefert für manche Seeds dasselbe Foto). Urheber in `credits.json`, Nennung im Konto-Tab unter „Bildnachweise“ (Schritt 1.5). Fehlt ein Bild → gezeichneter Platzhalter.
 - **App-Projekt:** `.xcodeproj` wird von Hand geschrieben (kein XcodeGen, keine Third-Party-Tools).
 
 ## Nur auf dem Mac verifizierbar
